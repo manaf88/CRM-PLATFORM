@@ -26,6 +26,7 @@ const ASSIGNABLE_MEMBER_ROLES: CompanyMembershipRole[] = [
   CompanyMembershipRole.ACCOUNT_MANAGER,
   CompanyMembershipRole.COPYWRITER,
   CompanyMembershipRole.DESIGNER,
+  CompanyMembershipRole.ART_DIRECTOR,
   CompanyMembershipRole.SOCIAL_MEDIA_MANAGER,
   CompanyMembershipRole.SALES_AGENT,
 ];
@@ -231,21 +232,21 @@ export class ResponsibilityAssignmentsService {
     return { items, total, limit, offset };
   }
 
-async findOne(
-  companyId: string,
-  assignmentId: string,
-): Promise<ResponsibilityAssignment> {
-  const assignment = await this.assignmentsRepository.findOne({
-    where: { id: assignmentId, companyId },
-    relations: { area: true, memberUser: true },
-  });
+  async findOne(
+    companyId: string,
+    assignmentId: string,
+  ): Promise<ResponsibilityAssignment> {
+    const assignment = await this.assignmentsRepository.findOne({
+      where: { id: assignmentId, companyId },
+      relations: { area: true, memberUser: true },
+    });
 
-  if (!assignment) {
-    throw new NotFoundException('Responsibility assignment not found');
+    if (!assignment) {
+      throw new NotFoundException('Responsibility assignment not found');
+    }
+
+    return assignment;
   }
-
-  return assignment;
-}
 
   async update(
     companyId: string,
@@ -259,7 +260,9 @@ async findOne(
 
     if (dto.type !== undefined || dto.customLabel !== undefined) {
       const nextLabelInput =
-        dto.customLabel !== undefined ? dto.customLabel : assignment.customLabel;
+        dto.customLabel !== undefined
+          ? dto.customLabel
+          : assignment.customLabel;
 
       assignment.customLabel = this.resolveCustomLabel(
         nextType,
@@ -338,9 +341,7 @@ async findOne(
     });
 
     const cells = assignments
-      .filter(
-        (a) => areaIds.has(a.areaId) && memberIdSet.has(a.memberUserId),
-      )
+      .filter((a) => areaIds.has(a.areaId) && memberIdSet.has(a.memberUserId))
       .map((a) => ({
         assignmentId: a.id,
         areaId: a.areaId,

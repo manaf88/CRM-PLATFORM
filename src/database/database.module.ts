@@ -6,6 +6,7 @@ import { AddMembershipRoles1756900000000 } from './migrations/1756900000000-AddM
 import { AddTaskApprovalFlow1789776000000 } from './migrations/1789776000000-AddTaskApprovalFlow';
 import { AddFrontendSeams1790000000000 } from './migrations/1790000000000-AddFrontendSeams';
 import { AddEntityAttachments1790100000000 } from './migrations/1790100000000-AddEntityAttachments';
+import { TaskAdjustments1790200000000 } from './migrations/1790200000000-TaskAdjustments';
 
 @Module({
   imports: [
@@ -29,6 +30,7 @@ import { AddEntityAttachments1790100000000 } from './migrations/1790100000000-Ad
           AddTaskApprovalFlow1789776000000,
           AddFrontendSeams1790000000000,
           AddEntityAttachments1790100000000,
+          TaskAdjustments1790200000000,
         ],
 
         // Production has no other way to change the schema — there is no

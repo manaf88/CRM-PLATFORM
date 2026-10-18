@@ -29,14 +29,13 @@ const RESPONSIBILITY_VIEW_ROLES = [
   CompanyMembershipRole.SOCIAL_MEDIA_MANAGER,
   CompanyMembershipRole.COPYWRITER,
   CompanyMembershipRole.DESIGNER,
+  CompanyMembershipRole.ART_DIRECTOR,
   CompanyMembershipRole.CLIENT_OWNER,
   CompanyMembershipRole.CLIENT_REVIEWER,
   CompanyMembershipRole.SALES_AGENT,
 ];
 
-const RESPONSIBILITY_MANAGE_ROLES = [
-  CompanyMembershipRole.ACCOUNT_MANAGER,
-];
+const RESPONSIBILITY_MANAGE_ROLES = [CompanyMembershipRole.ACCOUNT_MANAGER];
 
 @UseGuards(JwtAuthGuard, CompanyAccessGuard, CompanyRolesGuard)
 @Controller('companies/:companyId/responsibility-assignments')

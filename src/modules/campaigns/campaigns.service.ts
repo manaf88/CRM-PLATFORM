@@ -75,6 +75,8 @@ export class CampaignsService {
         entityType: AttachmentEntityType.CAMPAIGN,
         entityId: savedCampaign.id,
         fileIds: dto.attachmentFileIds ?? [],
+        links: dto.attachmentLinks ?? [],
+        texts: dto.attachmentTexts ?? [],
         uploadedById: currentUser.id,
       });
 
@@ -251,6 +253,7 @@ export class CampaignsService {
         where: {
           companyId,
           campaignId,
+          isDraft: false,
         },
       }),
       this.countPostsByStatus(companyId, campaignId),
@@ -474,6 +477,7 @@ export class CampaignsService {
           companyId,
           campaignId,
           status,
+          isDraft: false,
         },
       });
     }

@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
@@ -33,6 +34,7 @@ const TASK_VIEW_ROLES = [
   CompanyMembershipRole.ACCOUNT_MANAGER,
   CompanyMembershipRole.COPYWRITER,
   CompanyMembershipRole.DESIGNER,
+  CompanyMembershipRole.ART_DIRECTOR,
   CompanyMembershipRole.SOCIAL_MEDIA_MANAGER,
   CompanyMembershipRole.CLIENT_OWNER,
   CompanyMembershipRole.CLIENT_REVIEWER,
@@ -42,12 +44,15 @@ const TASK_VIEW_ROLES = [
 const TASK_ASSIGN_ROLES = [
   CompanyMembershipRole.ACCOUNT_MANAGER,
   CompanyMembershipRole.SOCIAL_MEDIA_MANAGER,
+  // The design lead passes design work to the designers.
+  CompanyMembershipRole.ART_DIRECTOR,
 ];
 
 const TASK_WORK_ROLES = [
   CompanyMembershipRole.ACCOUNT_MANAGER,
   CompanyMembershipRole.COPYWRITER,
   CompanyMembershipRole.DESIGNER,
+  CompanyMembershipRole.ART_DIRECTOR,
   CompanyMembershipRole.SOCIAL_MEDIA_MANAGER,
   CompanyMembershipRole.SALES_AGENT,
 ];
@@ -72,8 +77,9 @@ export class TasksController {
   findAll(
     @Param('companyId', ParseUUIDPipe) companyId: string,
     @Query() query: FindTasksQueryDto,
+    @CurrentUser() currentUser: RequestUser,
   ) {
-    return this.tasksService.findAll(companyId, query);
+    return this.tasksService.findAll(companyId, query, currentUser);
   }
   @CompanyRoles(...TASK_VIEW_ROLES)
   @Get('my')
@@ -82,10 +88,14 @@ export class TasksController {
     @Query() query: FindTasksQueryDto,
     @CurrentUser() currentUser: RequestUser,
   ) {
-    return this.tasksService.findAll(companyId, {
-      ...query,
-      assignedToId: currentUser.id,
-    });
+    return this.tasksService.findAll(
+      companyId,
+      {
+        ...query,
+        assignedToId: currentUser.id,
+      },
+      currentUser,
+    );
   }
   /**
    * Everything waiting on the caller. Kept to the people who do the work:
@@ -108,7 +118,7 @@ export class TasksController {
     @Param('companyId', ParseUUIDPipe) companyId: string,
     @Query() query: ResolveApproverQueryDto,
   ) {
-    return this.tasksService.resolveApprover(companyId, query.taskType);
+    return this.tasksService.resolveApprover(companyId, query);
   }
 
   @CompanyRoles(...TASK_VIEW_ROLES)
@@ -116,8 +126,33 @@ export class TasksController {
   findOne(
     @Param('companyId', ParseUUIDPipe) companyId: string,
     @Param('taskId', ParseUUIDPipe) taskId: string,
+    @CurrentUser() currentUser: RequestUser,
   ) {
-    return this.tasksService.findOne(companyId, taskId);
+    return this.tasksService.findOne(companyId, taskId, currentUser);
+  }
+
+  /** Issues a draft. Only its author, or an admin. */
+  @CompanyRoles(...TASK_ASSIGN_ROLES)
+  @HttpCode(HttpStatus.OK)
+  @Post(':taskId/publish-draft')
+  publishDraft(
+    @Param('companyId', ParseUUIDPipe) companyId: string,
+    @Param('taskId', ParseUUIDPipe) taskId: string,
+    @CurrentUser() currentUser: RequestUser,
+  ) {
+    return this.tasksService.publishDraft(companyId, taskId, currentUser);
+  }
+
+  /** Throws a draft away. Issued tasks are cancelled, never deleted. */
+  @CompanyRoles(...TASK_ASSIGN_ROLES)
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Delete(':taskId')
+  deleteDraft(
+    @Param('companyId', ParseUUIDPipe) companyId: string,
+    @Param('taskId', ParseUUIDPipe) taskId: string,
+    @CurrentUser() currentUser: RequestUser,
+  ) {
+    return this.tasksService.deleteDraft(companyId, taskId, currentUser);
   }
 
   @CompanyRoles(...TASK_ASSIGN_ROLES)

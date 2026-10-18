@@ -76,6 +76,8 @@ export class LeadsService {
         entityType: AttachmentEntityType.LEAD,
         entityId: savedLead.id,
         fileIds: dto.attachmentFileIds ?? [],
+        links: dto.attachmentLinks ?? [],
+        texts: dto.attachmentTexts ?? [],
         uploadedById: currentUser.id,
       });
 

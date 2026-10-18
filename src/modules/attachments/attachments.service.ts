@@ -23,10 +23,21 @@ import { TaskAttachment } from '../tasks/entities/task-attachment.entity';
 import { Task } from '../tasks/entities/task.entity';
 import { TaskActivityAction } from '../tasks/enums/task-activity-action.enum';
 import { PlatformRole } from '../users/enums/platform-role.enum';
+import {
+  AttachmentLinkInputDto,
+  AttachmentTextInputDto,
+} from './dto/attachment-inputs.dto';
 import { CreateAttachmentDto } from './dto/create-attachment.dto';
 import { EntityAttachment } from './entities/entity-attachment.entity';
 import { AttachmentEntityType } from './enums/attachment-entity-type.enum';
 import { AttachmentErrorCode } from './enums/attachment-error-code.enum';
+import { AttachmentKind } from './enums/attachment-kind.enum';
+
+/** What one attachment slot holds, before it is written. */
+type AttachmentPayload =
+  | { kind: AttachmentKind.FILE; fileId: string }
+  | { kind: AttachmentKind.LINK; url: string }
+  | { kind: AttachmentKind.TEXT; text: string };
 
 export const MAX_ATTACHMENTS_PER_ENTITY = 20;
 export const MAX_ATTACHMENT_BYTES = 25 * 1024 * 1024;
@@ -112,17 +123,14 @@ export class AttachmentsService {
       entityId,
     );
 
-    const attachment = await this.attach(
-      this.attachmentsRepository.manager,
-      {
-        companyId,
-        entityType,
-        entityId: resolvedId,
-        fileId: dto.fileId,
-        label: dto.label ?? null,
-        uploadedById: currentUser.id,
-      },
-    );
+    const attachment = await this.attach(this.attachmentsRepository.manager, {
+      companyId,
+      entityType,
+      entityId: resolvedId,
+      payload: this.payloadFrom(dto),
+      label: dto.label ?? null,
+      uploadedById: currentUser.id,
+    });
 
     await this.logTaskActivity(
       entityType,
@@ -130,7 +138,12 @@ export class AttachmentsService {
       companyId,
       currentUser.id,
       TaskActivityAction.ATTACHMENT_ADDED,
-      { attachmentId: attachment.id, fileId: dto.fileId },
+      {
+        attachmentId: attachment.id,
+        kind: attachment.kind,
+        fileId: attachment.fileId,
+        url: attachment.url,
+      },
     );
 
     const saved = await this.attachmentsRepository.findOne({
@@ -142,8 +155,9 @@ export class AttachmentsService {
   }
 
   /**
-   * Attaching several files as part of creating the parent record. Runs in
-   * the caller's transaction so a failed create leaves no attachment rows.
+   * Everything picked in a create form — files, links and text — attached as
+   * part of creating the parent record. Runs in the caller's transaction so a
+   * failed create leaves no attachment rows.
    */
   async attachMany(
     manager: EntityManager,
@@ -151,30 +165,60 @@ export class AttachmentsService {
       companyId: string;
       entityType: AttachmentEntityType;
       entityId: string;
-      fileIds: string[];
+      fileIds?: string[];
+      links?: AttachmentLinkInputDto[];
+      texts?: AttachmentTextInputDto[];
       uploadedById: string;
     },
   ): Promise<void> {
-    const fileIds = [...new Set(input.fileIds)];
+    const items: { payload: AttachmentPayload; label: string | null }[] = [
+      ...[...new Set(input.fileIds ?? [])].map((fileId) => ({
+        payload: { kind: AttachmentKind.FILE as const, fileId },
+        label: null,
+      })),
+      ...(input.links ?? []).map((link) => ({
+        payload: { kind: AttachmentKind.LINK as const, url: link.url.trim() },
+        label: link.label?.trim() || null,
+      })),
+      ...(input.texts ?? []).map((text) => ({
+        payload: { kind: AttachmentKind.TEXT as const, text: text.text.trim() },
+        label: text.label?.trim() || null,
+      })),
+    ];
 
-    if (fileIds.length === 0) {
+    if (items.length === 0) {
       return;
     }
 
-    if (fileIds.length > MAX_ATTACHMENTS_PER_ENTITY) {
-      throw this.limitError(fileIds.length);
+    if (items.length > MAX_ATTACHMENTS_PER_ENTITY) {
+      throw this.limitError(items.length);
     }
 
-    for (const fileId of fileIds) {
+    for (const item of items) {
       await this.attach(manager, {
         companyId: input.companyId,
         entityType: input.entityType,
         entityId: input.entityId,
-        fileId,
-        label: null,
+        payload: item.payload,
+        label: item.label,
         uploadedById: input.uploadedById,
       });
     }
+  }
+
+  /**
+   * Drops every attachment on a record that is being deleted. The files they
+   * pointed at are left for the nightly sweep, which removes any that nothing
+   * else still uses.
+   */
+  async removeAllFor(
+    manager: EntityManager,
+    entityType: AttachmentEntityType,
+    entityId: string,
+  ): Promise<void> {
+    await manager
+      .getRepository(EntityAttachment)
+      .delete({ entityType, entityId });
   }
 
   async remove(
@@ -213,12 +257,19 @@ export class AttachmentsService {
       companyId,
       currentUser.id,
       TaskActivityAction.ATTACHMENT_REMOVED,
-      { attachmentId, fileId: attachment.fileId },
+      {
+        attachmentId,
+        kind: attachment.kind,
+        fileId: attachment.fileId,
+        url: attachment.url,
+      },
     );
 
     // The same file can hang off a task and its post. It only leaves storage
     // when the last thing pointing at it lets go.
-    await this.deleteFileIfOrphaned(attachment.fileId);
+    if (attachment.fileId) {
+      await this.deleteFileIfOrphaned(attachment.fileId);
+    }
   }
 
   /**
@@ -255,42 +306,51 @@ export class AttachmentsService {
       companyId: string;
       entityType: AttachmentEntityType;
       entityId: string;
-      fileId: string;
+      payload: AttachmentPayload;
       label: string | null;
       uploadedById: string;
     },
   ): Promise<EntityAttachment> {
     const repository = manager.getRepository(EntityAttachment);
+    const { payload } = input;
 
-    const file = await manager.getRepository(FileEntity).findOne({
-      where: { id: input.fileId, companyId: input.companyId },
-    });
-
-    if (!file) {
-      throw new NotFoundException('File not found');
-    }
-
-    if (file.sizeBytes > MAX_ATTACHMENT_BYTES) {
-      throw new UnprocessableEntityException({
-        statusCode: 422,
-        error: 'Unprocessable Entity',
-        code: AttachmentErrorCode.FILE_TOO_LARGE,
-        message: 'Attachments are limited to 25MB',
-        sizeBytes: file.sizeBytes,
-        maxBytes: MAX_ATTACHMENT_BYTES,
+    if (payload.kind === AttachmentKind.FILE) {
+      const file = await manager.getRepository(FileEntity).findOne({
+        where: { id: payload.fileId, companyId: input.companyId },
       });
+
+      if (!file) {
+        throw new NotFoundException('File not found');
+      }
+
+      if (file.sizeBytes > MAX_ATTACHMENT_BYTES) {
+        throw new UnprocessableEntityException({
+          statusCode: 422,
+          error: 'Unprocessable Entity',
+          code: AttachmentErrorCode.FILE_TOO_LARGE,
+          message: 'Attachments are limited to 25MB',
+          sizeBytes: file.sizeBytes,
+          maxBytes: MAX_ATTACHMENT_BYTES,
+        });
+      }
     }
 
-    const existing = await repository.findOne({
-      where: {
-        entityType: input.entityType,
-        entityId: input.entityId,
-        fileId: input.fileId,
-      },
-    });
+    // The same file, or the same link, twice on one record is a double click,
+    // not a second attachment.
+    if (payload.kind !== AttachmentKind.TEXT) {
+      const existing = await repository.findOne({
+        where: {
+          entityType: input.entityType,
+          entityId: input.entityId,
+          ...(payload.kind === AttachmentKind.FILE
+            ? { fileId: payload.fileId }
+            : { url: payload.url }),
+        },
+      });
 
-    if (existing) {
-      return existing;
+      if (existing) {
+        return existing;
+      }
     }
 
     const count = await repository.count({
@@ -304,7 +364,47 @@ export class AttachmentsService {
       throw this.limitError(count + 1);
     }
 
-    return repository.save(repository.create(input));
+    return repository.save(
+      repository.create({
+        companyId: input.companyId,
+        entityType: input.entityType,
+        entityId: input.entityId,
+        kind: payload.kind,
+        fileId: payload.kind === AttachmentKind.FILE ? payload.fileId : null,
+        url: payload.kind === AttachmentKind.LINK ? payload.url : null,
+        text: payload.kind === AttachmentKind.TEXT ? payload.text : null,
+        label: input.label,
+        uploadedById: input.uploadedById,
+      }),
+    );
+  }
+
+  /** Exactly one of file, link or text — anything else is a malformed request. */
+  private payloadFrom(dto: CreateAttachmentDto): AttachmentPayload {
+    const fileId = dto.fileId;
+    const url = dto.url?.trim();
+    const text = dto.text?.trim();
+
+    const given = [fileId, url, text].filter(Boolean).length;
+
+    if (given !== 1) {
+      throw new UnprocessableEntityException({
+        statusCode: 422,
+        error: 'Unprocessable Entity',
+        code: AttachmentErrorCode.ATTACHMENT_PAYLOAD_INVALID,
+        message: 'Send exactly one of fileId, url or text',
+      });
+    }
+
+    if (fileId) {
+      return { kind: AttachmentKind.FILE, fileId };
+    }
+
+    if (url) {
+      return { kind: AttachmentKind.LINK, url };
+    }
+
+    return { kind: AttachmentKind.TEXT, text: text as string };
   }
 
   /**
@@ -322,9 +422,7 @@ export class AttachmentsService {
       });
 
       if (!profile) {
-        throw new NotFoundException(
-          'This client has no brand profile yet',
-        );
+        throw new NotFoundException('This client has no brand profile yet');
       }
 
       return profile.id;
@@ -463,9 +561,12 @@ export class AttachmentsService {
   private toView(attachment: EntityAttachment) {
     return {
       id: attachment.id,
+      kind: attachment.kind,
       entityType: attachment.entityType,
       entityId: attachment.entityId,
       label: attachment.label,
+      url: attachment.url,
+      text: attachment.text,
       uploadedById: attachment.uploadedById,
       uploadedBy: attachment.uploadedBy
         ? {

@@ -232,6 +232,7 @@ export class AdminDashboardService {
       .addSelect('COUNT(*) FILTER (WHERE t.dueDate < :now)', 'overdue')
       .addSelect('COUNT(*) FILTER (WHERE t.status = :blocked)', 'blocked')
       .where('t.status IN (:...open)', { open: OPEN_TASK_STATUSES })
+      .andWhere('t.isDraft = false')
       .setParameters({ start, end, now, blocked: TaskStatus.BLOCKED });
 
     this.scopeToClient(tasksQb, 't', filters.clientId);
@@ -379,6 +380,7 @@ export class AdminDashboardService {
       });
 
     this.scopeToClient(qb, 't', filters.clientId);
+    qb.andWhere('t.isDraft = false');
 
     if (filters.employeeId) {
       qb.andWhere('t.assignedToId = :employeeId', {
@@ -419,6 +421,7 @@ export class AdminDashboardService {
       )
       .where('t.status = :inReview')
       .andWhere('t.approverId IS NOT NULL')
+      .andWhere('t.isDraft = false')
       .groupBy('t.approverId')
       .addGroupBy('u.full_name')
       .setParameters({
@@ -536,6 +539,7 @@ export class AdminDashboardService {
         'activeClients',
       )
       .where('t.assignedToId IN (:...userIds)', { userIds })
+      .andWhere('t.isDraft = false')
       .groupBy('t.assignedToId')
       .setParameters({
         open: OPEN_TASK_STATUSES,
@@ -1146,6 +1150,7 @@ export class AdminDashboardService {
           'overdue',
         )
         .where('t.campaignId IN (:...campaignIds)', { campaignIds })
+        .andWhere('t.isDraft = false')
         .groupBy('t.campaignId')
         .setParameters({ done: TaskStatus.DONE, open: OPEN_TASK_STATUSES, now })
         .getRawMany<CampaignTaskRow>(),
@@ -1315,6 +1320,7 @@ export class AdminDashboardService {
           )
           .addSelect('COUNT(*) FILTER (WHERE t.status = :blocked)', 'blocked')
           .where('t.companyId IN (:...clientIds)', { clientIds })
+          .andWhere('t.isDraft = false')
           .groupBy('t.companyId')
           .setParameters({
             open: OPEN_TASK_STATUSES,

@@ -1,3 +1,4 @@
+import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   IsArray,
@@ -10,7 +11,13 @@ import {
   MaxLength,
   Min,
   MinLength,
+  ValidateNested,
 } from 'class-validator';
+
+import {
+  AttachmentLinkInputDto,
+  AttachmentTextInputDto,
+} from '../../attachments/dto/attachment-inputs.dto';
 
 import { CampaignObjective } from '../enums/campaign-objective.enum';
 
@@ -67,4 +74,19 @@ export class CreateCampaignDto {
   @ArrayMaxSize(20)
   @IsUUID('4', { each: true })
   attachmentFileIds?: string[];
+  /** Links put beside the files in the create form. */
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(20)
+  @ValidateNested({ each: true })
+  @Type(() => AttachmentLinkInputDto)
+  attachmentLinks?: AttachmentLinkInputDto[];
+
+  /** Text put beside the files in the create form. */
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(20)
+  @ValidateNested({ each: true })
+  @Type(() => AttachmentTextInputDto)
+  attachmentTexts?: AttachmentTextInputDto[];
 }

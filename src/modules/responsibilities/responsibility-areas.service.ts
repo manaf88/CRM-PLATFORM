@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
@@ -11,6 +12,17 @@ import { CreateResponsibilityAreaDto } from './dto/create-responsibility-area.dt
 import { FindResponsibilityAreasQueryDto } from './dto/find-responsibility-areas-query.dto';
 import { UpdateResponsibilityAreaDto } from './dto/update-responsibility-area.dto';
 import { ResponsibilityArea } from './entities/responsibility-area.entity';
+import {
+  CUSTOM_SERVICE_AREA,
+  SERVICE_AREA_CATALOGUE,
+  ServiceAreaKey,
+  findServiceArea,
+} from './service-area-catalogue';
+
+type AreaIdentity = {
+  areaKey: ServiceAreaKey | null;
+  name: string;
+};
 
 @Injectable()
 export class ResponsibilityAreasService {
@@ -24,8 +36,7 @@ export class ResponsibilityAreasService {
     dto: CreateResponsibilityAreaDto,
     currentUser: RequestUser,
   ): Promise<ResponsibilityArea> {
-    const name = dto.name.trim();
-    const areaKey = this.cleanAreaKey(dto.areaKey);
+    const { areaKey, name } = this.identityFor(dto.areaKey, dto.name);
 
     await this.assertNameAvailable(companyId, name);
 
@@ -104,24 +115,28 @@ export class ResponsibilityAreasService {
   ): Promise<ResponsibilityArea> {
     const area = await this.findOne(companyId, areaId);
 
-    if (dto.name !== undefined) {
-      const name = dto.name.trim();
+    if (dto.areaKey !== undefined || dto.name !== undefined) {
+      // Re-picking from the dropdown, or renaming: either way the pair is
+      // worked out the same way a create does, from what the area has now.
+      const identity =
+        dto.areaKey !== undefined
+          ? this.identityFor(dto.areaKey, dto.name ?? undefined, area.name)
+          : this.identityFor(
+              area.areaKey ?? CUSTOM_SERVICE_AREA,
+              dto.name,
+              area.name,
+            );
 
-      if (name.toLowerCase() !== area.name.toLowerCase()) {
-        await this.assertNameAvailable(companyId, name, areaId);
+      if (identity.name.toLowerCase() !== area.name.toLowerCase()) {
+        await this.assertNameAvailable(companyId, identity.name, areaId);
       }
 
-      area.name = name;
-    }
-
-    if (dto.areaKey !== undefined) {
-      const areaKey = this.cleanAreaKey(dto.areaKey);
-
-      if (areaKey && areaKey !== area.areaKey) {
-        await this.assertKeyAvailable(companyId, areaKey, areaId);
+      if (identity.areaKey && identity.areaKey !== area.areaKey) {
+        await this.assertKeyAvailable(companyId, identity.areaKey, areaId);
       }
 
-      area.areaKey = areaKey;
+      area.name = identity.name;
+      area.areaKey = identity.areaKey;
     }
 
     if (dto.description !== undefined) {
@@ -206,6 +221,84 @@ export class ResponsibilityAreasService {
     }
   }
 
+  /**
+   * The dropdown for the area name: every listed service area, with whether
+   * this client already has it — an area can only exist once per client —
+   * and OTHER last, for a name the list does not have.
+   */
+  async listOptions(companyId: string) {
+    const areas = await this.areasRepository.find({ where: { companyId } });
+
+    const byKey = new Map(
+      areas
+        .filter((area) => area.areaKey)
+        .map((area) => [area.areaKey as string, area]),
+    );
+
+    return [
+      ...SERVICE_AREA_CATALOGUE.map((definition) => {
+        const existing = byKey.get(definition.key);
+
+        return {
+          key: definition.key,
+          name: definition.name,
+          nameAr: definition.nameAr,
+          inUse: Boolean(existing),
+          areaId: existing?.id ?? null,
+          custom: false,
+        };
+      }),
+      {
+        key: CUSTOM_SERVICE_AREA,
+        name: 'Other',
+        nameAr: 'أخرى',
+        inUse: false,
+        areaId: null,
+        custom: true,
+      },
+    ];
+  }
+
+  /**
+   * A listed area is named by the list; OTHER, or no key at all for clients
+   * that have not moved to the dropdown, is named by what was typed. A name
+   * sent with a listed area must agree with the list rather than quietly
+   * losing to it.
+   */
+  private identityFor(
+    areaKey: string | undefined,
+    name: string | undefined,
+    currentName?: string,
+  ): AreaIdentity {
+    const listed = findServiceArea(areaKey);
+
+    if (listed) {
+      const typed = name?.trim();
+
+      if (
+        typed &&
+        typed.toLowerCase() !== listed.name.toLowerCase() &&
+        typed.toLowerCase() !== currentName?.toLowerCase()
+      ) {
+        throw new BadRequestException(
+          `"${listed.name}" is named by the list. Choose ${CUSTOM_SERVICE_AREA} to type your own name.`,
+        );
+      }
+
+      return { areaKey: listed.key, name: listed.name };
+    }
+
+    const typed = (name ?? currentName)?.trim();
+
+    if (!typed || typed.length < 2) {
+      throw new BadRequestException(
+        'Type a name for the area — it is not one of the listed ones',
+      );
+    }
+
+    return { areaKey: null, name: typed };
+  }
+
   private async assertKeyAvailable(
     companyId: string,
     areaKey: string,
@@ -227,17 +320,6 @@ export class ResponsibilityAreasService {
         `Another responsibility area already uses the key "${areaKey}"`,
       );
     }
-  }
-
-  /** Keys are compared exactly, so they are stored in one casing. */
-  private cleanAreaKey(value?: string): string | null {
-    if (value === undefined) {
-      return null;
-    }
-
-    const cleaned = value.trim().toUpperCase();
-
-    return cleaned.length > 0 ? cleaned : null;
   }
 
   private cleanOptionalString(value?: string): string | null {

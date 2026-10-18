@@ -29,6 +29,7 @@ const CAMPAIGN_VIEW_ROLES = [
   CompanyMembershipRole.SOCIAL_MEDIA_MANAGER,
   CompanyMembershipRole.COPYWRITER,
   CompanyMembershipRole.DESIGNER,
+  CompanyMembershipRole.ART_DIRECTOR,
   CompanyMembershipRole.CLIENT_OWNER,
   CompanyMembershipRole.CLIENT_REVIEWER,
   CompanyMembershipRole.SALES_AGENT,
@@ -120,11 +121,7 @@ export class CampaignsController {
     @Param('campaignId', ParseUUIDPipe) campaignId: string,
     @Param('postId', ParseUUIDPipe) postId: string,
   ) {
-    return this.campaignsService.attachPost(
-      companyId,
-      campaignId,
-      postId,
-    );
+    return this.campaignsService.attachPost(companyId, campaignId, postId);
   }
 
   @CompanyRoles(...CAMPAIGN_MANAGE_ROLES)
@@ -134,11 +131,7 @@ export class CampaignsController {
     @Param('campaignId', ParseUUIDPipe) campaignId: string,
     @Param('postId', ParseUUIDPipe) postId: string,
   ) {
-    return this.campaignsService.detachPost(
-      companyId,
-      campaignId,
-      postId,
-    );
+    return this.campaignsService.detachPost(companyId, campaignId, postId);
   }
 
   @CompanyRoles(...CAMPAIGN_MANAGE_ROLES)
@@ -148,11 +141,7 @@ export class CampaignsController {
     @Param('campaignId', ParseUUIDPipe) campaignId: string,
     @Param('leadId', ParseUUIDPipe) leadId: string,
   ) {
-    return this.campaignsService.attachLead(
-      companyId,
-      campaignId,
-      leadId,
-    );
+    return this.campaignsService.attachLead(companyId, campaignId, leadId);
   }
 
   @CompanyRoles(...CAMPAIGN_MANAGE_ROLES)
@@ -162,11 +151,7 @@ export class CampaignsController {
     @Param('campaignId', ParseUUIDPipe) campaignId: string,
     @Param('leadId', ParseUUIDPipe) leadId: string,
   ) {
-    return this.campaignsService.detachLead(
-      companyId,
-      campaignId,
-      leadId,
-    );
+    return this.campaignsService.detachLead(companyId, campaignId, leadId);
   }
 
   @CompanyRoles(...CAMPAIGN_MANAGE_ROLES)
@@ -176,11 +161,7 @@ export class CampaignsController {
     @Param('campaignId', ParseUUIDPipe) campaignId: string,
     @Param('taskId', ParseUUIDPipe) taskId: string,
   ) {
-    return this.campaignsService.attachTask(
-      companyId,
-      campaignId,
-      taskId,
-    );
+    return this.campaignsService.attachTask(companyId, campaignId, taskId);
   }
 
   @CompanyRoles(...CAMPAIGN_MANAGE_ROLES)
@@ -190,10 +171,6 @@ export class CampaignsController {
     @Param('campaignId', ParseUUIDPipe) campaignId: string,
     @Param('taskId', ParseUUIDPipe) taskId: string,
   ) {
-    return this.campaignsService.detachTask(
-      companyId,
-      campaignId,
-      taskId,
-    );
+    return this.campaignsService.detachTask(companyId, campaignId, taskId);
   }
 }

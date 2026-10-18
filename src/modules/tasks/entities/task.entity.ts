@@ -14,11 +14,13 @@ import { User } from '../../users/entities/user.entity';
 import { TaskPriority } from '../enums/task-priority.enum';
 import { TaskRelatedEntityType } from '../enums/task-related-entity-type.enum';
 import { TaskStatus } from '../enums/task-status.enum';
+import { LegacyTaskType } from '../enums/legacy-task-type.enum';
 import { TaskType } from '../enums/task-type.enum';
 import { Campaign } from 'src/modules/campaigns/entities/campaign.entity';
 @Entity('tasks')
 @Index(['companyId'])
 @Index(['companyId', 'status'])
+@Index(['companyId', 'isDraft'])
 @Index(['companyId', 'priority'])
 @Index(['assignedToId'])
 @Index(['approverId'])
@@ -44,13 +46,47 @@ export class Task {
   @Column({ type: 'text', nullable: true })
   description!: string | null;
 
+  /**
+   * The single type from before types became a multi-select. Not read or
+   * returned any more; kept mapped so the column and its data survive until a
+   * later migration drops it.
+   */
   @Column({
     name: 'task_type',
     type: 'enum',
-    enum: TaskType,
-    default: TaskType.GENERAL,
+    enum: LegacyTaskType,
+    enumName: 'tasks_task_type_enum',
+    nullable: true,
+    select: false,
   })
-  taskType!: TaskType;
+  legacyTaskType!: LegacyTaskType | null;
+
+  /** One or more kinds of work. Empty means nobody has said yet. */
+  @Column({
+    name: 'task_types',
+    type: 'enum',
+    enum: TaskType,
+    enumName: 'tasks_task_types_enum',
+    array: true,
+    default: () => "'{}'",
+  })
+  taskTypes!: TaskType[];
+
+  /** The wording for OTHER. Null whenever OTHER is not one of the types. */
+  @Column({
+    name: 'custom_task_type',
+    type: 'varchar',
+    length: 120,
+    nullable: true,
+  })
+  customTaskType!: string | null;
+
+  /**
+   * Saved but not yet issued. A draft is visible to the person who wrote it
+   * and nobody else: no notifications, no queues, no dashboards.
+   */
+  @Column({ name: 'is_draft', type: 'boolean', default: false })
+  isDraft!: boolean;
 
   @Column({
     type: 'enum',
@@ -134,6 +170,14 @@ export class Task {
   @ManyToOne(() => Campaign, { nullable: true, onDelete: 'SET NULL' })
   @JoinColumn({ name: 'campaign_id' })
   campaign!: Campaign | null;
+
+  /**
+   * The first time anybody moved the task to IN_PROGRESS. Set once and never
+   * cleared, so a task that bounces back to TODO does not "start" twice — and
+   * the supervisor is not told twice.
+   */
+  @Column({ name: 'started_at', type: 'timestamptz', nullable: true })
+  startedAt!: Date | null;
 
   @Column({ name: 'completed_at', type: 'timestamptz', nullable: true })
   completedAt!: Date | null;

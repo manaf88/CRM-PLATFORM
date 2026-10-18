@@ -23,18 +23,17 @@ import { CompanyMembershipRole } from '../memberships/enums/company-membership-r
 @UseGuards(JwtAuthGuard, CompanyAccessGuard)
 @Controller('companies/:companyId/posts/:postId')
 export class PostApprovalsController {
-  constructor(
-    private readonly postApprovalsService: PostApprovalsService,
-  ) {}
-@UseGuards(CompanyRolesGuard)
-@CompanyRoles(
-  CompanyMembershipRole.ACCOUNT_MANAGER,
-  CompanyMembershipRole.COPYWRITER,
-  CompanyMembershipRole.DESIGNER,
-  CompanyMembershipRole.SOCIAL_MEDIA_MANAGER,
-  CompanyMembershipRole.CLIENT_OWNER,
-  CompanyMembershipRole.CLIENT_REVIEWER,
-)
+  constructor(private readonly postApprovalsService: PostApprovalsService) {}
+  @UseGuards(CompanyRolesGuard)
+  @CompanyRoles(
+    CompanyMembershipRole.ACCOUNT_MANAGER,
+    CompanyMembershipRole.COPYWRITER,
+    CompanyMembershipRole.DESIGNER,
+    CompanyMembershipRole.ART_DIRECTOR,
+    CompanyMembershipRole.SOCIAL_MEDIA_MANAGER,
+    CompanyMembershipRole.CLIENT_OWNER,
+    CompanyMembershipRole.CLIENT_REVIEWER,
+  )
   @Post('comments')
   addComment(
     @Param('companyId', ParseUUIDPipe) companyId: string,
@@ -57,11 +56,11 @@ export class PostApprovalsController {
   ) {
     return this.postApprovalsService.findComments(companyId, postId);
   }
-@UseGuards(CompanyRolesGuard)
-@CompanyRoles(
-  CompanyMembershipRole.ACCOUNT_MANAGER,
-  CompanyMembershipRole.SOCIAL_MEDIA_MANAGER,
-)
+  @UseGuards(CompanyRolesGuard)
+  @CompanyRoles(
+    CompanyMembershipRole.ACCOUNT_MANAGER,
+    CompanyMembershipRole.SOCIAL_MEDIA_MANAGER,
+  )
   @Post('submit-review')
   submitToClient(
     @Param('companyId', ParseUUIDPipe) companyId: string,
@@ -76,12 +75,12 @@ export class PostApprovalsController {
       currentUser,
     );
   }
-@UseGuards(CompanyRolesGuard)
-@CompanyRoles(
-  CompanyMembershipRole.CLIENT_OWNER,
-  CompanyMembershipRole.CLIENT_REVIEWER,
-  CompanyMembershipRole.ACCOUNT_MANAGER,
-)
+  @UseGuards(CompanyRolesGuard)
+  @CompanyRoles(
+    CompanyMembershipRole.CLIENT_OWNER,
+    CompanyMembershipRole.CLIENT_REVIEWER,
+    CompanyMembershipRole.ACCOUNT_MANAGER,
+  )
   @Post('approve')
   approve(
     @Param('companyId', ParseUUIDPipe) companyId: string,
@@ -96,12 +95,12 @@ export class PostApprovalsController {
       currentUser,
     );
   }
-@UseGuards(CompanyRolesGuard)
-@CompanyRoles(
-  CompanyMembershipRole.CLIENT_OWNER,
-  CompanyMembershipRole.CLIENT_REVIEWER,
-  CompanyMembershipRole.ACCOUNT_MANAGER,
-)
+  @UseGuards(CompanyRolesGuard)
+  @CompanyRoles(
+    CompanyMembershipRole.CLIENT_OWNER,
+    CompanyMembershipRole.CLIENT_REVIEWER,
+    CompanyMembershipRole.ACCOUNT_MANAGER,
+  )
   @Post('request-changes')
   requestChanges(
     @Param('companyId', ParseUUIDPipe) companyId: string,
@@ -131,11 +130,11 @@ export class PostApprovalsController {
       currentUser,
     );
   }
-@UseGuards(CompanyRolesGuard)
-@CompanyRoles(
-  CompanyMembershipRole.ACCOUNT_MANAGER,
-  CompanyMembershipRole.SOCIAL_MEDIA_MANAGER,
-)
+  @UseGuards(CompanyRolesGuard)
+  @CompanyRoles(
+    CompanyMembershipRole.ACCOUNT_MANAGER,
+    CompanyMembershipRole.SOCIAL_MEDIA_MANAGER,
+  )
   @Post('publish')
   publish(
     @Param('companyId', ParseUUIDPipe) companyId: string,

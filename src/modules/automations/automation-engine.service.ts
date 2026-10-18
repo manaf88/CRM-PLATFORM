@@ -1,7 +1,4 @@
-import {
-  Injectable,
-  Logger,
-} from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 
 import { RequestUser } from '../auth/types/request-user.type';
 import { CompanyMembershipRole } from '../memberships/enums/company-membership-role.enum';
@@ -47,11 +44,10 @@ export class AutomationEngineService {
   async handlePostChangesRequested(
     input: PostChangesRequestedInput,
   ): Promise<void> {
-    const rules =
-      await this.automationRulesService.findActiveRulesForTrigger(
-        input.companyId,
-        AutomationTriggerType.POST_CHANGES_REQUESTED,
-      );
+    const rules = await this.automationRulesService.findActiveRulesForTrigger(
+      input.companyId,
+      AutomationTriggerType.POST_CHANGES_REQUESTED,
+    );
 
     for (const rule of rules) {
       await this.executeRuleSafely({
@@ -65,11 +61,10 @@ export class AutomationEngineService {
   async handleLeadBecameInterested(
     input: LeadBecameInterestedInput,
   ): Promise<void> {
-    const rules =
-      await this.automationRulesService.findActiveRulesForTrigger(
-        input.companyId,
-        AutomationTriggerType.LEAD_BECAME_INTERESTED,
-      );
+    const rules = await this.automationRulesService.findActiveRulesForTrigger(
+      input.companyId,
+      AutomationTriggerType.LEAD_BECAME_INTERESTED,
+    );
 
     for (const rule of rules) {
       await this.executeRuleSafely({
@@ -99,11 +94,9 @@ export class AutomationEngineService {
     );
     const designDueInDays = this.parseNumber(config.designDueInDays, 1);
 
-    const shouldCreateCopywritingTask =
-      config.createCopywritingTask !== false;
+    const shouldCreateCopywritingTask = config.createCopywritingTask !== false;
 
-    const shouldCreateDesignTask =
-      config.createDesignTask !== false;
+    const shouldCreateDesignTask = config.createDesignTask !== false;
 
     const createdTasks: Array<{ id: string; title: string }> = [];
 
@@ -119,7 +112,7 @@ export class AutomationEngineService {
           title: `Revise copy for post: ${input.postTitle}`,
           description:
             'Client requested changes. Review the caption and update the copy before resubmitting.',
-          taskType: TaskType.COPYWRITING,
+          taskTypes: [TaskType.CAPTIONS],
           priority,
           assignedToId: assignedToId ?? undefined,
           relatedEntityType: TaskRelatedEntityType.POST,
@@ -148,7 +141,7 @@ export class AutomationEngineService {
           title: `Revise design for post: ${input.postTitle}`,
           description:
             'Client requested changes. Review the design/visual direction before resubmitting.',
-          taskType: TaskType.DESIGN,
+          taskTypes: [TaskType.DESIGN],
           priority,
           assignedToId: assignedToId ?? undefined,
           relatedEntityType: TaskRelatedEntityType.POST,
@@ -174,9 +167,7 @@ export class AutomationEngineService {
     rule: AutomationRule,
     input: LeadBecameInterestedInput,
   ): Promise<Record<string, unknown>> {
-    if (
-      rule.actionType !== AutomationActionType.CREATE_LEAD_FOLLOW_UP_TASK
-    ) {
+    if (rule.actionType !== AutomationActionType.CREATE_LEAD_FOLLOW_UP_TASK) {
       return {
         skipped: true,
         reason: 'Unsupported action for this trigger',
@@ -208,7 +199,8 @@ export class AutomationEngineService {
         title: `${titleTemplate}: ${input.leadName}`,
         description:
           'Lead became interested. Follow up and move the opportunity forward.',
-        taskType: TaskType.FOLLOW_UP,
+        taskTypes: [TaskType.OTHER],
+        customTaskType: 'Follow up',
         priority,
         assignedToId: assignedToId ?? undefined,
         relatedEntityType: TaskRelatedEntityType.LEAD,

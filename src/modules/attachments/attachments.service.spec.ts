@@ -74,7 +74,9 @@ describe('AttachmentsService', () => {
       count: () => Promise.resolve(0),
       remove: () => Promise.resolve({}),
       createQueryBuilder: () => ({
-        where: () => ({ limit: () => ({ getMany: () => Promise.resolve([]) }) }),
+        where: () => ({
+          limit: () => ({ getMany: () => Promise.resolve([]) }),
+        }),
       }),
     };
 
@@ -107,7 +109,10 @@ describe('AttachmentsService', () => {
       zero as never, // brand profiles
       zero as never, // legacy task attachments
       zero as never, // post assets
-      { create: (row: unknown) => row, save: () => Promise.resolve({}) } as never,
+      {
+        create: (row: unknown) => row,
+        save: () => Promise.resolve({}),
+      } as never,
       membershipsService as unknown as MembershipsService,
       storageService as unknown as StorageService,
     );
@@ -177,6 +182,85 @@ describe('AttachmentsService', () => {
           Array.from({ length: 21 }, (_, index) => `file-${index}`),
         ),
       ).toThrow(UnprocessableEntityException);
+    });
+  });
+
+  describe('links and text beside the files', () => {
+    it('stores a link and a note as their own kinds', async () => {
+      const { service, manager, saved } = build({});
+
+      await service.attachMany(manager as never, {
+        companyId: COMPANY,
+        entityType: AttachmentEntityType.TASK,
+        entityId: TASK,
+        links: [{ url: ' https://drive.example.com/brief ', label: 'Brief' }],
+        texts: [{ text: 'Client wants the logo bigger' }],
+        uploadedById: 'user-1',
+      });
+
+      expect(saved).toEqual([
+        expect.objectContaining({
+          kind: 'LINK',
+          url: 'https://drive.example.com/brief',
+          fileId: null,
+          label: 'Brief',
+        }),
+        expect.objectContaining({
+          kind: 'TEXT',
+          text: 'Client wants the logo bigger',
+          fileId: null,
+          url: null,
+        }),
+      ]);
+    });
+
+    it('counts links and text towards the twenty', async () => {
+      const { service, manager } = build({});
+
+      await expect(
+        service.attachMany(manager as never, {
+          companyId: COMPANY,
+          entityType: AttachmentEntityType.TASK,
+          entityId: TASK,
+          fileIds: Array.from({ length: 10 }, (_, i) => `file-${i}`),
+          links: Array.from({ length: 11 }, (_, i) => ({
+            url: `https://example.com/${i}`,
+          })),
+          uploadedById: 'user-1',
+        }),
+      ).rejects.toMatchObject({ response: { code: 'ATTACHMENT_LIMIT' } });
+    });
+
+    it('refuses a request carrying a file and a link at once', async () => {
+      const { service } = build({});
+
+      await expect(
+        service.add(
+          COMPANY,
+          AttachmentEntityType.TASK,
+          TASK,
+          { fileId: 'file-1', url: 'https://example.com' },
+          user('jessika'),
+        ),
+      ).rejects.toMatchObject({
+        response: { code: 'ATTACHMENT_PAYLOAD_INVALID' },
+      });
+    });
+
+    it('refuses a request carrying nothing', async () => {
+      const { service } = build({});
+
+      await expect(
+        service.add(
+          COMPANY,
+          AttachmentEntityType.TASK,
+          TASK,
+          { label: 'Just a label' },
+          user('jessika'),
+        ),
+      ).rejects.toMatchObject({
+        response: { code: 'ATTACHMENT_PAYLOAD_INVALID' },
+      });
     });
   });
 

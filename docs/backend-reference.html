@@ -1,0 +1,725 @@
+<title>Solutions Platform API</title>
+<style>
+  :root {
+    --ink:      #191C21;
+    --muted:    #5E6672;
+    --faint:    #8A9199;
+    --line:     #DCE0E3;
+    --hairline: #EDF0F1;
+    --surface:  #F4F7F7;
+    --accent:   #0F5D62;
+    --accent-d: #0A4347;
+    --good:     #2C6A4E;
+    --partial:  #8A6212;
+    --gap:      #9C382A;
+    --get:      #1F5C8B;
+    --post:     #2C6A4E;
+    --patch:    #8A6212;
+    --del:      #9C382A;
+
+    --serif: Georgia, "Iowan Old Style", "Palatino Linotype", Palatino, serif;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: "Cascadia Mono", Consolas, "SF Mono", Menlo, "DejaVu Sans Mono", monospace;
+    --ar: "Segoe UI", Tahoma, "Noto Naskh Arabic", "Traditional Arabic", Arial, sans-serif;
+  }
+
+  @page { size: A4; margin: 16mm 14mm 14mm; }
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0; background: #FFF; color: var(--ink);
+    font-family: var(--sans); font-size: 9.5pt; line-height: 1.55;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+
+  .cover { page-break-after: always; padding-top: 3mm; }
+  .cover__block { background: var(--accent); color: #FFF; padding: 15mm 12mm 13mm; }
+  .cover__eyebrow {
+    font-family: var(--mono); font-size: 8pt; letter-spacing: .18em;
+    text-transform: uppercase; color: #A7CFD1; margin: 0 0 7mm;
+  }
+  .cover__title { font-family: var(--serif); font-size: 27pt; line-height: 1.1; font-weight: 400; margin: 0 0 3mm; }
+  .cover__title-ar { font-family: var(--ar); font-size: 18pt; margin: 0 0 5mm; direction: rtl; color: #DCEDEE; }
+  .cover__sub { font-size: 10.8pt; line-height: 1.5; color: #CFE3E4; margin: 0; max-width: 118mm; }
+  .cover__meta {
+    margin-top: 11mm; display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 6mm; border-top: 1px solid var(--line); padding-top: 5mm;
+  }
+  .cover__meta dt {
+    font-family: var(--mono); font-size: 7.4pt; letter-spacing: .13em;
+    text-transform: uppercase; color: var(--faint); margin: 0 0 1.5mm;
+  }
+  .cover__meta dd { margin: 0; font-size: 9.5pt; }
+
+  h2 {
+    font-family: var(--serif); font-size: 14pt; font-weight: 400;
+    margin: 9mm 0 3mm; padding-bottom: 1.5mm; border-bottom: 1px solid var(--line);
+    page-break-after: avoid;
+  }
+  h2:first-of-type { margin-top: 0; }
+  h2 .sec { font-family: var(--mono); font-size: 9pt; color: var(--accent); margin-right: 2.5mm; }
+  h3 { font-size: 10.3pt; font-weight: 650; margin: 6mm 0 2mm; page-break-after: avoid; }
+  h4 {
+    font-family: var(--mono); font-size: 8pt; letter-spacing: .1em; text-transform: uppercase;
+    color: var(--muted); font-weight: 600; margin: 4mm 0 1.8mm; page-break-after: avoid;
+  }
+  p { margin: 0 0 2.5mm; max-width: 168mm; }
+  ul, ol { margin: 0 0 3mm; padding-left: 5.5mm; max-width: 168mm; }
+  li { margin-bottom: 1.1mm; }
+  strong { font-weight: 650; }
+  em { color: var(--muted); }
+
+  code {
+    font-family: var(--mono); font-size: .89em; background: var(--surface);
+    padding: .5pt 2pt; border-radius: 2px; word-break: break-word;
+  }
+  pre {
+    font-family: var(--mono); font-size: 7.9pt; line-height: 1.45;
+    background: var(--surface); border-left: 2pt solid var(--accent);
+    padding: 3mm 4mm; margin: 0 0 3mm; white-space: pre-wrap;
+    word-break: break-word; break-inside: avoid;
+  }
+  pre code { background: none; padding: 0; font-size: inherit; }
+  pre .cm { color: var(--faint); }
+  pre .bad { color: var(--gap); }
+  pre .ok { color: var(--good); }
+
+  /* arabic */
+  .ar {
+    direction: rtl; text-align: right; font-family: var(--ar);
+    font-size: 10.2pt; line-height: 1.85; background: var(--surface);
+    border-right: 2.5pt solid var(--accent); padding: 3.5mm 4.5mm;
+    margin: 0 0 4mm; break-inside: avoid;
+  }
+  .ar p { margin: 0 0 2mm; max-width: none; }
+  .ar p:last-child { margin-bottom: 0; }
+  .ar__label {
+    font-family: var(--mono); direction: ltr; text-align: right;
+    font-size: 7.2pt; letter-spacing: .12em; text-transform: uppercase;
+    color: var(--accent); margin: 0 0 2mm; font-weight: 600;
+  }
+  .ar code { direction: ltr; display: inline-block; }
+
+  /* tables */
+  table {
+    width: 100%; border-collapse: collapse; margin: 0 0 3.5mm;
+    font-size: 8.5pt; font-variant-numeric: tabular-nums;
+  }
+  caption {
+    caption-side: top; text-align: left; font-family: var(--mono);
+    font-size: 7.5pt; letter-spacing: .1em; text-transform: uppercase;
+    color: var(--muted); padding-bottom: 1.5mm;
+  }
+  th {
+    text-align: left; font-weight: 650; font-size: 8pt;
+    border-bottom: 1.2pt solid var(--ink); padding: 1.7mm 2mm; vertical-align: bottom;
+  }
+  td { border-bottom: 1px solid var(--hairline); padding: 1.6mm 2mm; vertical-align: top; }
+  tbody tr:nth-child(even) { background: #FAFCFC; }
+  tr { break-inside: avoid; }
+  th.c, td.c { text-align: center; }
+  td.mono, th.mono { font-family: var(--mono); font-size: 7.9pt; }
+  .yes { color: var(--good); font-weight: 650; }
+  .no { color: var(--gap); font-weight: 650; }
+
+  /* endpoint cards */
+  .ep {
+    border: 1px solid var(--line); border-left: 2.5pt solid var(--accent);
+    padding: 3.5mm 4mm 3mm; margin: 0 0 4mm; break-inside: avoid;
+  }
+  .ep--wide { break-inside: auto; }
+  .ep__head { display: flex; align-items: baseline; gap: 2.5mm; margin: 0 0 1.5mm; flex-wrap: wrap; }
+  .ep__url { font-family: var(--mono); font-size: 8.8pt; font-weight: 650; word-break: break-all; }
+  .verb {
+    font-family: var(--mono); font-size: 7.4pt; font-weight: 700; letter-spacing: .08em;
+    color: #FFF; padding: .8mm 2mm; border-radius: 2px;
+  }
+  .verb--get { background: var(--get); }
+  .verb--post { background: var(--post); }
+  .verb--patch { background: var(--patch); }
+  .verb--delete { background: var(--del); }
+  .ep__who {
+    font-family: var(--mono); font-size: 7.6pt; color: var(--muted);
+    margin: 0 0 2.5mm; padding-bottom: 1.5mm; border-bottom: 1px solid var(--hairline);
+  }
+  .ep p:last-child, .ep pre:last-child, .ep ul:last-child { margin-bottom: 0; }
+
+  .chip {
+    display: inline-block; font-family: var(--mono); font-size: 7pt;
+    letter-spacing: .07em; text-transform: uppercase; padding: .7mm 1.7mm;
+    border-radius: 2px; font-weight: 600; white-space: nowrap;
+  }
+  .chip--live { background: #E4EFE9; color: var(--good); }
+  .chip--dep { background: #F6EEDC; color: var(--partial); }
+
+  /* role pills, as the UI should render them */
+  .pill {
+    display: inline-block; font-size: 7.6pt; font-weight: 600;
+    background: #E7EFEF; color: var(--accent-d); border-radius: 9px;
+    padding: .6mm 2.2mm; margin-right: 1.2mm;
+  }
+  .pill--muted { background: var(--hairline); color: var(--muted); }
+
+  .callout {
+    border-left: 2.5pt solid var(--accent); background: var(--surface);
+    padding: 3.5mm 4.5mm; margin: 0 0 4mm; break-inside: avoid;
+  }
+  .callout--warn { border-left-color: var(--partial); background: #FCF8EF; }
+  .callout--good { border-left-color: var(--good); background: #F3F8F5; }
+  .callout--gap { border-left-color: var(--gap); background: #FBF3F1; }
+  .callout p:last-child { margin-bottom: 0; }
+  .callout__label {
+    font-family: var(--mono); font-size: 7.3pt; letter-spacing: .12em;
+    text-transform: uppercase; color: var(--accent); margin: 0 0 1.5mm; font-weight: 600;
+  }
+  .callout--warn .callout__label { color: var(--partial); }
+  .callout--good .callout__label { color: var(--good); }
+  .callout--gap .callout__label { color: var(--gap); }
+
+  .ba { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; margin: 0 0 4mm; break-inside: avoid; }
+  .ba__col { border: 1px solid var(--line); padding: 3mm 3.5mm; }
+  .ba__col h4 { margin-top: 0; }
+  .ba__col--before { border-top: 2.5pt solid var(--faint); }
+  .ba__col--after { border-top: 2.5pt solid var(--good); }
+  .ba__col pre { margin-bottom: 0; border-left-width: 1.5pt; }
+
+  .footer-note {
+    margin-top: 8mm; padding-top: 3mm; border-top: 1px solid var(--line);
+    font-size: 8.3pt; color: var(--faint);
+  }
+
+  /* On a screen this is read in a browser, not printed, so it needs the
+     margins @page only gives to paper. Print output is untouched. */
+  @media screen {
+    body { max-width: 980px; margin: 0 auto; padding: 28px 20px 40px; font-size: 11pt; }
+    pre { font-size: 9.5pt; }
+    table { font-size: 10pt; }
+    .table-wrap { overflow-x: auto; }
+  }
+
+  @media screen and (max-width: 640px) {
+    body { padding: 20px 16px 32px; }
+    .ba, .cover__meta { grid-template-columns: 1fr; }
+    .cover__block { padding: 22px 18px; }
+    .cover__title { font-size: 22pt; }
+    table { display: block; overflow-x: auto; white-space: normal; }
+  }
+</style>
+
+<!-- ================= COVER ================= -->
+<section class="cover">
+  <div class="cover__block">
+    <p class="cover__eyebrow">Backend Reference · Complete</p>
+    <h1 class="cover__title">Solutions Platform API</h1>
+    <p class="cover__sub">Every endpoint, table, enum and rule in the backend as it stands: 153 routes across 21
+      modules, 31 tables, 38 enumerations, three scheduled jobs and the access model that holds them together.</p>
+  </div>
+
+  <dl class="cover__meta">
+    <div><dt>Audience</dt><dd>Backend, frontend, whoever joins next</dd></div>
+    <div><dt>Source of truth</dt><dd>Read from the code, not from memory</dd></div>
+    <div><dt>Date</dt><dd>28 September 2026</dd></div>
+  </dl>
+</section>
+
+<!-- ================= 1 ================= -->
+<h2><span class="sec">1</span>The shape of it</h2>
+
+<p>A single NestJS service over one PostgreSQL database, with S3-compatible object storage for files. There is no
+  queue, no worker process and no second service: scheduled work runs inside the API process on a timer.</p>
+
+<table>
+  <caption>Stack</caption>
+  <thead><tr><th style="width:26%">Piece</th><th>What and where</th></tr></thead>
+  <tbody>
+    <tr><td>Runtime</td><td>Node, NestJS 11, TypeScript</td></tr>
+    <tr><td>Database</td><td>PostgreSQL via TypeORM 0.3 — 31 tables</td></tr>
+    <tr><td>Files</td><td>S3 API (MinIO in development), signed URLs, nothing proxied through the API</td></tr>
+    <tr><td>Auth</td><td>JWT access token in the <code>Authorization</code> header, refresh token in an httpOnly cookie</td></tr>
+    <tr><td>Scheduling</td><td><code>@nestjs/schedule</code> — three cron jobs in-process</td></tr>
+    <tr><td>Mail</td><td>nodemailer, optional: with no SMTP host it logs instead of sending</td></tr>
+    <tr><td>AI</td><td>OpenAI, or a <code>mock</code> provider that needs no key</td></tr>
+    <tr><td>Redis</td><td><b>Configured but unused.</b> The env vars are required and nothing connects; the health endpoint reports <code>NOT_IN_USE</code></td></tr>
+  </tbody>
+</table>
+
+<h4>How a request is handled</h4>
+<p>Everything is under the global prefix <code>/api</code>. Helmet, compression, a CORS allowlist built from
+  <code>FRONTEND_URL</code>, and a global rate limit of 100 requests per minute (login and the public routes are
+  throttled far harder). Then, on almost every route, three guards in order:</p>
+
+<table>
+  <thead><tr><th style="width:26%" class="mono">Guard</th><th>Asks</th></tr></thead>
+  <tbody>
+    <tr><td class="mono">JwtAuthGuard</td><td>Is this a valid, unexpired access token for an active user?</td></tr>
+    <tr><td class="mono">CompanyAccessGuard</td><td>Does the caller belong to the <code>:companyId</code> in the path? Platform admins always pass.</td></tr>
+    <tr><td class="mono">CompanyRolesGuard</td><td>Does the caller hold one of the roles this route names? A person wearing several hats passes if <b>any one</b> of them allows it. Platform admins pass before the check.</td></tr>
+    <tr><td class="mono">PlatformRolesGuard</td><td>Used instead of the company guards on platform-wide routes (users, companies, the admin dashboard).</td></tr>
+  </tbody>
+</table>
+
+<!-- ================= 2 ================= -->
+<h2><span class="sec">2</span>Who can do what</h2>
+
+<p>Two independent role systems. <b>Platform roles</b> live on the user and say what they are in the product.
+  <b>Company roles</b> live on the membership and say what they do for one client.</p>
+
+<div class="ba">
+  <div class="ba__col ba__col--before">
+    <h4>Platform roles · on the user</h4>
+    <p><span class="pill">SUPER_ADMIN</span> everything, including deleting a client and changing platform roles</p>
+    <p><span class="pill">AGENCY_ADMIN</span> everything except those two</p>
+    <p><span class="pill pill--muted">USER</span> ordinary member; reach is decided entirely by memberships</p>
+  </div>
+  <div class="ba__col ba__col--after">
+    <h4>Company roles · on the membership</h4>
+    <p><span class="pill">ACCOUNT_MANAGER</span> <span class="pill">SOCIAL_MEDIA_MANAGER</span>
+      <span class="pill">COPYWRITER</span> <span class="pill">DESIGNER</span>
+      <span class="pill">SALES_AGENT</span></p>
+    <p><span class="pill pill--muted">CLIENT_OWNER</span> <span class="pill pill--muted">CLIENT_REVIEWER</span>
+      — the client's own people, external</p>
+    <p>One person may hold several roles on one client; membership status is
+      <code>ACTIVE</code>, <code>INVITED</code> or <code>SUSPENDED</code>.</p>
+  </div>
+</div>
+
+<div class="callout callout--warn">
+  <p class="callout__label">Both admin roles bypass every company check</p>
+  <p><code>CompanyRolesGuard</code> returns true for <code>SUPER_ADMIN</code> and <code>AGENCY_ADMIN</code> before it
+    looks at memberships. Wherever this document says "or admin", that is what it means. The activity logs keep the
+    actor, so an admin acting for somebody else stays visible.</p>
+</div>
+
+<div class="callout callout--gap">
+  <p class="callout__label">What a client user must never see</p>
+  <p>A member whose roles are only <code>CLIENT_OWNER</code> / <code>CLIENT_REVIEWER</code> is filtered server-side
+    out of <code>DRAFT</code> and <code>IN_INTERNAL_REVIEW</code> posts — the list omits them and fetching one by id
+    answers <b>404</b>, not 403. Attachments are readable on posts only, never on leads, campaigns, tasks or the
+    brand profile.</p>
+</div>
+
+<!-- ================= 3 ================= -->
+<h2><span class="sec">3</span>Authentication</h2>
+
+<table>
+  <thead><tr><th style="width:8%">Verb</th><th style="width:34%" class="mono">Path</th><th>Who · notes</th></tr></thead>
+  <tbody>
+    <tr><td class="mono">POST</td><td class="mono">/api/auth/login</td><td>Public · 5/min · returns <code>{ user, accessToken }</code> and sets the refresh cookie</td></tr>
+    <tr><td class="mono">POST</td><td class="mono">/api/auth/refresh</td><td>Refresh cookie · 20/min · new access token, rotates the cookie</td></tr>
+    <tr><td class="mono">POST</td><td class="mono">/api/auth/logout</td><td>Signed in · clears the cookie and the stored refresh hash</td></tr>
+    <tr><td class="mono">GET</td><td class="mono">/api/auth/me</td><td>Signed in · the current user</td></tr>
+    <tr><td class="mono">POST</td><td class="mono">/api/auth/forgot-password</td><td>Public · 5/min · <b>always 200</b></td></tr>
+    <tr><td class="mono">POST</td><td class="mono">/api/auth/reset-password</td><td>Public · 10/min · single-use token, one hour</td></tr>
+    <tr><td class="mono">POST</td><td class="mono">/api/auth/accept-invitation</td><td>Public · token from the invitation email</td></tr>
+  </tbody>
+</table>
+
+<p>Access tokens last 15 minutes, refresh tokens 30 days. The refresh token is stored hashed on the user row
+  (argon2id) and the cookie is <code>httpOnly</code>, so a token stolen from the database is useless. Passwords are
+  argon2id everywhere, minimum <b>12 characters</b> — creating a user, accepting an invitation, and resetting.</p>
+
+<div class="callout">
+  <p class="callout__label">There is no sign-up</p>
+  <p>Accounts are created by an admin, or by accepting an invitation. On first boot the API creates one platform
+    admin from <code>BOOTSTRAP_ADMIN_EMAIL</code> / <code>BOOTSTRAP_ADMIN_PASSWORD</code>, because otherwise nobody
+    could sign in at all.</p>
+</div>
+
+<!-- ================= 4 ================= -->
+<h2><span class="sec">4</span>The modules</h2>
+
+<table>
+  <caption>What each part owns</caption>
+  <thead><tr><th style="width:20%">Module</th><th style="width:12%" class="c">Routes</th><th>Owns</th></tr></thead>
+  <tbody>
+    <tr><td class="mono">auth</td><td class="c">6</td><td>Sign in, refresh, password reset</td></tr>
+    <tr><td class="mono">users</td><td class="c">5</td><td>Employee accounts and platform roles</td></tr>
+    <tr><td class="mono">companies</td><td class="c">5</td><td>Clients. Every other table hangs off one</td></tr>
+    <tr><td class="mono">memberships</td><td class="c">—</td><td>Who works on which client, in which roles (no routes of its own)</td></tr>
+    <tr><td class="mono">invitations</td><td class="c">7</td><td>Inviting people onto a client, accepting an invitation, and the members list</td></tr>
+    <tr><td class="mono">brand-profiles</td><td class="c">3</td><td>One brand sheet per client</td></tr>
+    <tr><td class="mono">content</td><td class="c">8</td><td>Content plans and the posts under them</td></tr>
+    <tr><td class="mono">approvals</td><td class="c">8</td><td>The post lifecycle: submit, approve, changes, reject, publish</td></tr>
+    <tr><td class="mono">tasks</td><td class="c">15</td><td>Work items, the internal approval flow, the approval queues</td></tr>
+    <tr><td class="mono">attachments</td><td class="c">15</td><td>Files hung off tasks, posts, campaigns, leads, brand profile</td></tr>
+    <tr><td class="mono">files</td><td class="c">6</td><td>Upload, signed URLs, and post assets</td></tr>
+    <tr><td class="mono">leads</td><td class="c">8</td><td>The sales pipeline, notes and status history</td></tr>
+    <tr><td class="mono">campaigns</td><td class="c">12</td><td>Grouping posts, leads and tasks under one campaign</td></tr>
+    <tr><td class="mono">responsibilities</td><td class="c">12</td><td>The matrix: who does and who approves each area, per client</td></tr>
+    <tr><td class="mono">reports</td><td class="c">8</td><td>Monthly reports, the overview, and public share links</td></tr>
+    <tr><td class="mono">notifications</td><td class="c">6</td><td>The bell, and per-person mute settings</td></tr>
+    <tr><td class="mono">reminders</td><td class="c">—</td><td>Ageing reminders and the daily digest (jobs only)</td></tr>
+    <tr><td class="mono">mail</td><td class="c">—</td><td>Sending email, or logging it when SMTP is unset</td></tr>
+    <tr><td class="mono">automations</td><td class="c">6</td><td>Trigger → action rules and their run history</td></tr>
+    <tr><td class="mono">ai</td><td class="c">8</td><td>Generating plans, post ideas and captions, and applying them</td></tr>
+    <tr><td class="mono">admin</td><td class="c">14</td><td>The Super Admin dashboard and the health check</td></tr>
+  </tbody>
+</table>
+
+<!-- ================= 5 ================= -->
+<h2><span class="sec">5</span>Endpoint reference</h2>
+
+<p>All paths carry the <code>/api</code> prefix. "Admin" always means <code>SUPER_ADMIN</code> or
+  <code>AGENCY_ADMIN</code>, who pass every company check. Roles listed are company roles unless marked.</p>
+
+<h3>Platform administration</h3>
+<table>
+  <thead><tr><th style="width:8%">Verb</th><th style="width:40%" class="mono">Path</th><th>Who</th></tr></thead>
+  <tbody>
+    <tr><td class="mono">POST</td><td class="mono">/users</td><td>Admin</td></tr>
+    <tr><td class="mono">GET</td><td class="mono">/users</td><td>Admin</td></tr>
+    <tr><td class="mono">GET</td><td class="mono">/users/:userId</td><td>Admin</td></tr>
+    <tr><td class="mono">PATCH</td><td class="mono">/users/:userId</td><td>Admin</td></tr>
+    <tr><td class="mono">PATCH</td><td class="mono">/users/:userId/platform-role</td><td><b>Super Admin only</b> — and it refuses to demote the last one</td></tr>
+    <tr><td class="mono">POST</td><td class="mono">/companies</td><td>Admin</td></tr>
+    <tr><td class="mono">GET</td><td class="mono">/companies</td><td>Admin</td></tr>
+    <tr><td class="mono">GET</td><td class="mono">/companies/:companyId</td><td>Admin</td></tr>
+    <tr><td class="mono">PATCH</td><td class="mono">/companies/:companyId</td><td>Admin</td></tr>
+    <tr><td class="mono">DELETE</td><td class="mono">/companies/:companyId</td><td><b>Super Admin only</b></td></tr>
+    <tr><td class="mono">GET</td><td class="mono">/admin/system/health</td><td><b>Super Admin only</b> — database and storage really probed</td></tr>
+    <tr><td class="mono">GET</td><td class="mono">/admin/dashboard/{overview, attention, content, approvals, tasks, team-workload, leads, leads/overdue, campaigns, content-plans, clients, automations, activity}</td><td>Admin · 13 read-only widgets, filterable by client, employee, priority and date range</td></tr>
+  </tbody>
+</table>
+
+<h3>People on a client</h3>
+<table>
+  <thead><tr><th style="width:8%">Verb</th><th style="width:40%" class="mono">Path</th><th>Who</th></tr></thead>
+  <tbody>
+    <tr><td class="mono">POST</td><td class="mono">/companies/:cid/members</td><td>Admin</td></tr>
+    <tr><td class="mono">GET</td><td class="mono">/companies/:cid/members</td><td>Account Manager, Admin</td></tr>
+    <tr><td class="mono">PATCH</td><td class="mono">/companies/:cid/members/:membershipId</td><td>Admin · roles and status</td></tr>
+    <tr><td class="mono">DELETE</td><td class="mono">/companies/:cid/members/:membershipId</td><td>Account Manager, Admin · deactivates, does not erase</td></tr>
+    <tr><td class="mono">POST</td><td class="mono">/companies/:cid/invitations</td><td>Account Manager</td></tr>
+    <tr><td class="mono">GET</td><td class="mono">/companies/:cid/invitations</td><td>Account Manager</td></tr>
+  </tbody>
+</table>
+
+<h3>Content and approvals</h3>
+<table>
+  <thead><tr><th style="width:8%">Verb</th><th style="width:40%" class="mono">Path</th><th>Who</th></tr></thead>
+  <tbody>
+    <tr><td class="mono">POST GET PATCH</td><td class="mono">/companies/:cid/content-plans[/:id]</td><td>Account Manager, Social Media Manager</td></tr>
+    <tr><td class="mono">POST GET PATCH</td><td class="mono">/companies/:cid/posts[/:postId]</td><td>Account Manager, Social Media Manager · <code>GET /:postId</code> also returns <code>stages</code></td></tr>
+    <tr><td class="mono">POST</td><td class="mono">/companies/:cid/posts/:postId/submit-review</td><td>AM, SMM · → <code>READY_FOR_CLIENT</code>; <b>409 STAGES_OPEN</b> if staged tasks are unfinished</td></tr>
+    <tr><td class="mono">POST</td><td class="mono">/companies/:cid/posts/:postId/approve</td><td>Client Owner, Client Reviewer, AM</td></tr>
+    <tr><td class="mono">POST</td><td class="mono">/companies/:cid/posts/:postId/request-changes</td><td>Client Owner, Client Reviewer, AM · spawns fix-up tasks</td></tr>
+    <tr><td class="mono">POST</td><td class="mono">/companies/:cid/posts/:postId/reject</td><td>Client Owner, Client Reviewer, AM · terminal</td></tr>
+    <tr><td class="mono">POST</td><td class="mono">/companies/:cid/posts/:postId/publish</td><td>AM, SMM · records the published URL</td></tr>
+    <tr><td class="mono">GET</td><td class="mono">/companies/:cid/posts/:postId/approval-logs</td><td>AM, SMM · the signed trail</td></tr>
+    <tr><td class="mono">POST GET</td><td class="mono">/companies/:cid/posts/:postId/comments</td><td>Every internal role plus the client's</td></tr>
+    <tr><td class="mono">POST GET DELETE</td><td class="mono">/companies/:cid/posts/:postId/assets[/:assetId]</td><td>AM, Designer, SMM · the deliverable files</td></tr>
+  </tbody>
+</table>
+
+<h3>Tasks</h3>
+<table>
+  <thead><tr><th style="width:8%">Verb</th><th style="width:40%" class="mono">Path</th><th>Who</th></tr></thead>
+  <tbody>
+    <tr><td class="mono">POST</td><td class="mono">/companies/:cid/tasks</td><td>AM, SMM · resolves the approver from the matrix, attaches files</td></tr>
+    <tr><td class="mono">GET</td><td class="mono">/companies/:cid/tasks</td><td>All roles · filter by status, priority, type, assignee, related entity, search</td></tr>
+    <tr><td class="mono">GET</td><td class="mono">/companies/:cid/tasks/my</td><td>All roles · the caller's own</td></tr>
+    <tr><td class="mono">GET</td><td class="mono">/companies/:cid/tasks/approval-queue</td><td>Internal roles · waiting on the caller, on this client</td></tr>
+    <tr><td class="mono">GET</td><td class="mono">/companies/:cid/tasks/resolve-approver?taskType=</td><td>AM, SMM · what the matrix says, for the picker</td></tr>
+    <tr><td class="mono">GET PATCH</td><td class="mono">/companies/:cid/tasks/:taskId</td><td>View: all roles · Edit: AM, SMM (approver, sequence, everything else)</td></tr>
+    <tr><td class="mono">PATCH</td><td class="mono">/companies/:cid/tasks/:taskId/status</td><td>Internal roles · <b>cannot touch IN_REVIEW</b> except to cancel</td></tr>
+    <tr><td class="mono">POST</td><td class="mono">/companies/:cid/tasks/:taskId/submit-for-review</td><td>The assignee, or admin</td></tr>
+    <tr><td class="mono">POST</td><td class="mono">/companies/:cid/tasks/:taskId/approve</td><td>The approver, or admin</td></tr>
+    <tr><td class="mono">POST</td><td class="mono">/companies/:cid/tasks/:taskId/request-changes</td><td>The approver, or admin · note required</td></tr>
+    <tr><td class="mono">POST GET</td><td class="mono">/companies/:cid/tasks/:taskId/comments</td><td>All roles</td></tr>
+    <tr><td class="mono">GET</td><td class="mono">/companies/:cid/tasks/:taskId/activity-logs</td><td>All roles · the full history</td></tr>
+    <tr><td class="mono">GET</td><td class="mono">/me/approval-queue</td><td>Any signed-in user · across every client, with <code>company.name</code></td></tr>
+  </tbody>
+</table>
+
+<h3>Leads, campaigns, the matrix</h3>
+<table>
+  <thead><tr><th style="width:8%">Verb</th><th style="width:40%" class="mono">Path</th><th>Who</th></tr></thead>
+  <tbody>
+    <tr><td class="mono">POST GET PATCH</td><td class="mono">/companies/:cid/leads[/:leadId]</td><td>AM, Sales Agent, Client Owner</td></tr>
+    <tr><td class="mono">PATCH</td><td class="mono">/companies/:cid/leads/:leadId/status</td><td>Same · takes <code>lostReason</code> with LOST, <code>dealValue</code> with WON</td></tr>
+    <tr><td class="mono">POST GET</td><td class="mono">/companies/:cid/leads/:leadId/notes</td><td>Same</td></tr>
+    <tr><td class="mono">GET</td><td class="mono">/companies/:cid/leads/:leadId/status-history</td><td>Same</td></tr>
+    <tr><td class="mono">POST GET PATCH</td><td class="mono">/companies/:cid/campaigns[/:campaignId]</td><td>View: everybody · Manage: AM, SMM</td></tr>
+    <tr><td class="mono">PATCH</td><td class="mono">/companies/:cid/campaigns/:id/status</td><td>AM, SMM</td></tr>
+    <tr><td class="mono">GET</td><td class="mono">/companies/:cid/campaigns/:id/overview</td><td>Everybody · counts of posts, leads and tasks</td></tr>
+    <tr><td class="mono">POST DELETE</td><td class="mono">/companies/:cid/campaigns/:id/{posts|leads|tasks}/:id</td><td>AM, SMM · attach and detach</td></tr>
+    <tr><td class="mono">POST GET PATCH DELETE</td><td class="mono">/companies/:cid/responsibility-areas[/:areaId]</td><td>View: everybody · Manage: AM</td></tr>
+    <tr><td class="mono">POST GET PATCH DELETE</td><td class="mono">/companies/:cid/responsibility-assignments[/:id]</td><td>View: everybody · Manage: AM</td></tr>
+    <tr><td class="mono">POST</td><td class="mono">/companies/:cid/responsibility-assignments/bulk</td><td>AM · one call per grid save</td></tr>
+    <tr><td class="mono">GET</td><td class="mono">/companies/:cid/responsibility-assignments/matrix</td><td>Everybody · the whole grid in one read</td></tr>
+  </tbody>
+</table>
+
+<h3>Files, attachments, reports, notifications, AI</h3>
+<table>
+  <thead><tr><th style="width:8%">Verb</th><th style="width:40%" class="mono">Path</th><th>Who</th></tr></thead>
+  <tbody>
+    <tr><td class="mono">POST</td><td class="mono">/companies/:cid/files/upload</td><td>Every internal role · 25MB, allowlisted types</td></tr>
+    <tr><td class="mono">GET</td><td class="mono">/companies/:cid/files/:fileId[/download-url]</td><td>Internal roles · <code>?disposition=inline</code> for previews, 15-minute URL</td></tr>
+    <tr><td class="mono">GET POST DELETE</td><td class="mono">/companies/:cid/{tasks|posts|campaigns|leads}/:id/attachments</td><td>Read: whoever reads the parent · Delete: the uploader, an AM, or admin</td></tr>
+    <tr><td class="mono">GET POST DELETE</td><td class="mono">/companies/:cid/brand-profile/attachments</td><td>Internal roles · add: AM, Designer</td></tr>
+    <tr><td class="mono">POST GET PATCH</td><td class="mono">/companies/:cid/brand-profile</td><td>Any member of the client</td></tr>
+    <tr><td class="mono">GET</td><td class="mono">/companies/:cid/reports/overview</td><td>AM, Client Owner · live metrics for a date range</td></tr>
+    <tr><td class="mono">POST</td><td class="mono">/companies/:cid/reports/monthly</td><td>AM · snapshots the month</td></tr>
+    <tr><td class="mono">GET</td><td class="mono">/companies/:cid/reports[/:reportId]</td><td>AM</td></tr>
+    <tr><td class="mono">POST GET DELETE</td><td class="mono">/companies/:cid/reports/:reportId/share</td><td>AM · public link, 90 days, <code>?rotate=true</code> to replace</td></tr>
+    <tr><td class="mono">GET</td><td class="mono">/public/reports/:token</td><td><b>No auth</b> · 20/min · wrong token is 404</td></tr>
+    <tr><td class="mono">GET</td><td class="mono">/notifications[?includeMuted=true]</td><td>Signed in · muted types hidden by default</td></tr>
+    <tr><td class="mono">GET</td><td class="mono">/notifications/unread-count</td><td>Signed in · excludes muted types</td></tr>
+    <tr><td class="mono">PATCH</td><td class="mono">/notifications/read-all · /notifications/:id/read</td><td>Signed in</td></tr>
+    <tr><td class="mono">GET PUT</td><td class="mono">/me/notification-preferences</td><td>Signed in · own settings, PUT replaces the whole object</td></tr>
+    <tr><td class="mono">POST</td><td class="mono">/companies/:cid/ai/{content-plan-preview, post-ideas, caption}</td><td>Any member · nothing is written until it is applied</td></tr>
+    <tr><td class="mono">GET</td><td class="mono">/companies/:cid/ai/generations[/:id]</td><td>Any member · every generation is logged with its cost</td></tr>
+    <tr><td class="mono">POST</td><td class="mono">/companies/:cid/ai/generations/:id/apply-{content-plan, caption, post-idea}</td><td>Any member · turns a suggestion into real rows</td></tr>
+    <tr><td class="mono">POST GET PATCH</td><td class="mono">/companies/:cid/automation-rules[/:id]</td><td>Account Manager</td></tr>
+    <tr><td class="mono">GET</td><td class="mono">/companies/:cid/automation-runs[/:id]</td><td>Account Manager · what fired, and whether it worked</td></tr>
+  </tbody>
+</table>
+
+<!-- ================= 6 ================= -->
+<h2><span class="sec">6</span>The two lifecycles that matter</h2>
+
+<h3>A post, from draft to published</h3>
+<table>
+  <thead><tr><th style="width:24%" class="mono">Status</th><th>Leaves it when</th></tr></thead>
+  <tbody>
+    <tr><td class="mono">DRAFT</td><td>Somebody submits it to the client</td></tr>
+    <tr><td class="mono">IN_INTERNAL_REVIEW</td><td><b>Never set by any code path.</b> The enum value exists and is accepted as a source status; nothing writes it. Internal review is done with staged tasks instead</td></tr>
+    <tr><td class="mono">READY_FOR_CLIENT</td><td>The client approves, asks for changes, or rejects</td></tr>
+    <tr><td class="mono">CHANGES_REQUESTED</td><td>Resubmitted · <b>automatically creates fix-up tasks</b> for copy and design</td></tr>
+    <tr><td class="mono">APPROVED</td><td>Scheduled or published</td></tr>
+    <tr><td class="mono">SCHEDULED → PUBLISHED</td><td>A person presses publish. <b>Nothing posts to social networks automatically</b>; the dashboard flags posts whose scheduled time has passed</td></tr>
+    <tr><td class="mono">CANCELED</td><td>Terminal — set by reject</td></tr>
+  </tbody>
+</table>
+<p>Every transition writes a <code>post_approval_logs</code> row with the actor, both statuses and the note. That log
+  is what the dashboard ages to answer "how long has the client been sitting on this".</p>
+
+<h3>A task, and its internal gate</h3>
+<pre><code>TODO / IN_PROGRESS  ──submit-for-review──▶  IN_REVIEW  ──approve──▶  DONE
+                                               │
+                                               └──request-changes──▶  IN_PROGRESS
+                                                   (same assignee, note attached)</code></pre>
+<p>The row never changes hands: <code>assignedToId</code> stays on the person who did the work through the whole
+  review, which is what keeps "who wrote this" answerable. <code>approverId</code> is resolved once, at creation,
+  from the responsibility matrix — the area is matched on <code>areaKey</code> first, then on known names in English
+  and Arabic. Changing the matrix later never rewrites existing tasks.</p>
+
+<p>Where tasks carry a <code>sequence</code> on the same post, an earlier stage that is neither <code>DONE</code> nor
+  <code>CANCELED</code> blocks <i>submitting</i> the next one — not working on it. The post itself never moves on its
+  own; a person still presses submit, and that press is refused while stages are open.</p>
+
+<!-- ================= 7 ================= -->
+<h2><span class="sec">7</span>Data model</h2>
+
+<p>31 tables. Every one that belongs to a client carries <code>company_id</code>, and that is the tenant boundary —
+  there is no row-level security in the database, the guards and the services do it.</p>
+
+<table>
+  <caption>Tables by domain</caption>
+  <thead><tr><th style="width:26%">Domain</th><th>Tables</th></tr></thead>
+  <tbody>
+    <tr><td>Identity</td><td class="mono">users · companies · company_memberships · company_invitations · password_reset_tokens</td></tr>
+    <tr><td>Content</td><td class="mono">content_plans · posts · post_comments · post_approval_logs · post_assets</td></tr>
+    <tr><td>Work</td><td class="mono">tasks · task_comments · task_activity_logs · task_attachments <i>(legacy)</i></td></tr>
+    <tr><td>Sales</td><td class="mono">leads · lead_notes · lead_status_history</td></tr>
+    <tr><td>Planning</td><td class="mono">campaigns · brand_profiles · responsibility_areas · responsibility_assignments</td></tr>
+    <tr><td>Files</td><td class="mono">files · entity_attachments</td></tr>
+    <tr><td>Reporting</td><td class="mono">reports · report_share_tokens</td></tr>
+    <tr><td>Signals</td><td class="mono">notifications · notification_preferences · automation_rules · automation_runs</td></tr>
+    <tr><td>AI</td><td class="mono">ai_generations · ai_generation_applications</td></tr>
+  </tbody>
+</table>
+
+<h4>The four tables worth knowing by heart</h4>
+
+<table>
+  <thead><tr><th style="width:20%" class="mono">tasks</th><th>20 columns</th></tr></thead>
+  <tbody>
+    <tr><td class="mono">who</td><td><code>assignedToId</code> does the work · <code>approverId</code> says yes · <code>createdById</code>, <code>updatedById</code></td></tr>
+    <tr><td class="mono">what</td><td><code>title</code>, <code>description</code>, <code>taskType</code>, <code>priority</code>, <code>notes</code></td></tr>
+    <tr><td class="mono">where</td><td><code>companyId</code>, <code>campaignId</code>, <code>relatedEntityType</code> + <code>relatedEntityId</code>, <code>sequence</code></td></tr>
+    <tr><td class="mono">when</td><td><code>dueDate</code>, <code>submittedForReviewAt</code>, <code>reviewedAt</code>, <code>completedAt</code></td></tr>
+    <tr><td class="mono">state</td><td><code>status</code>, <code>reviewNote</code></td></tr>
+  </tbody>
+</table>
+
+<table>
+  <thead><tr><th style="width:20%" class="mono">posts</th><th>13 columns</th></tr></thead>
+  <tbody>
+    <tr><td class="mono">content</td><td><code>title</code>, <code>caption</code>, <code>visualBrief</code>, <code>contentType</code>, <code>platform</code></td></tr>
+    <tr><td class="mono">state</td><td><code>status</code>, <code>scheduledAt</code>, <code>publishedUrl</code></td></tr>
+    <tr><td class="mono">links</td><td><code>contentPlanId</code>, <code>campaignId</code></td></tr>
+    <tr><td class="mono">computed</td><td><code>stages</code> — never stored; filled in on a single-post read from the task chain</td></tr>
+  </tbody>
+</table>
+
+<table>
+  <thead><tr><th style="width:20%" class="mono">leads</th><th>15 columns</th></tr></thead>
+  <tbody>
+    <tr><td class="mono">contact</td><td><code>name</code>, <code>phone</code>, <code>email</code>, <code>source</code>, <code>interestedService</code></td></tr>
+    <tr><td class="mono">pipeline</td><td><code>status</code>, <code>assignedToId</code>, <code>lastContactAt</code>, <code>nextFollowUpAt</code></td></tr>
+    <tr><td class="mono">outcome</td><td><code>lostReason</code> (only while LOST) · <code>dealValue</code> (only while WON) — both cleared when the lead leaves that status</td></tr>
+  </tbody>
+</table>
+
+<table>
+  <thead><tr><th style="width:20%" class="mono">responsibility_assignments</th><th>The matrix, one cell per row</th></tr></thead>
+  <tbody>
+    <tr><td class="mono">cell</td><td><code>companyId</code> + <code>areaId</code> + <code>memberUserId</code>, unique — one person holds one responsibility type per area</td></tr>
+    <tr><td class="mono">type</td><td>Eleven values; <code>TO_APPROVE</code> and <code>TO_WORK_ON</code> are the two the code reads</td></tr>
+    <tr><td class="mono">area</td><td><code>responsibility_areas.areaKey</code> is the stable handle (<code>DESIGN</code>, <code>COPYWRITING</code>, …); <code>name</code> is free text per client</td></tr>
+  </tbody>
+</table>
+
+<!-- ================= 8 ================= -->
+<h2><span class="sec">8</span>Enumerations</h2>
+
+<table>
+  <thead><tr><th style="width:26%" class="mono">Enum</th><th>Values</th></tr></thead>
+  <tbody>
+    <tr><td class="mono">PlatformRole</td><td class="mono">USER · AGENCY_ADMIN · SUPER_ADMIN</td></tr>
+    <tr><td class="mono">CompanyMembershipRole</td><td class="mono">ACCOUNT_MANAGER · COPYWRITER · DESIGNER · SOCIAL_MEDIA_MANAGER · SALES_AGENT · CLIENT_OWNER · CLIENT_REVIEWER</td></tr>
+    <tr><td class="mono">CompanyMembershipStatus</td><td class="mono">ACTIVE · INVITED · SUSPENDED</td></tr>
+    <tr><td class="mono">UserStatus / CompanyStatus</td><td class="mono">ACTIVE · INACTIVE · SUSPENDED &nbsp;/&nbsp; ACTIVE · INACTIVE · ARCHIVED</td></tr>
+    <tr><td class="mono">TaskStatus</td><td class="mono">TODO · IN_PROGRESS · IN_REVIEW · BLOCKED · DONE · CANCELED</td></tr>
+    <tr><td class="mono">TaskType</td><td class="mono">COPYWRITING · DESIGN · CLIENT_REVIEW · FOLLOW_UP · PUBLISHING · REPORTING · GENERAL</td></tr>
+    <tr><td class="mono">TaskPriority</td><td class="mono">LOW · MEDIUM · HIGH · URGENT</td></tr>
+    <tr><td class="mono">TaskActivityAction</td><td class="mono">CREATED · UPDATED · STATUS_CHANGED · COMMENTED · ATTACHMENT_ADDED · ATTACHMENT_REMOVED · TASK_SUBMITTED_FOR_REVIEW · TASK_APPROVED · TASK_CHANGES_REQUESTED · TASK_APPROVER_CHANGED</td></tr>
+    <tr><td class="mono">ContentPostStatus</td><td class="mono">DRAFT · IN_INTERNAL_REVIEW · READY_FOR_CLIENT · CHANGES_REQUESTED · APPROVED · SCHEDULED · PUBLISHED · CANCELED</td></tr>
+    <tr><td class="mono">ContentType / ContentPlatform</td><td class="mono">POST · REEL · STORY · CAROUSEL · VIDEO &nbsp;/&nbsp; INSTAGRAM · FACEBOOK · TIKTOK · LINKEDIN · WHATSAPP · WEBSITE</td></tr>
+    <tr><td class="mono">PostApprovalAction</td><td class="mono">SUBMITTED_TO_CLIENT · APPROVED · CHANGES_REQUESTED · REJECTED · PUBLISHED</td></tr>
+    <tr><td class="mono">PostAssetType</td><td class="mono">DESIGN · REFERENCE · VIDEO · THUMBNAIL · DOCUMENT</td></tr>
+    <tr><td class="mono">LeadStatus</td><td class="mono">NEW · CONTACTED · INTERESTED · WAITING_DECISION · WON · LOST · FOLLOW_UP_LATER</td></tr>
+    <tr><td class="mono">LeadSource</td><td class="mono">FACEBOOK · INSTAGRAM · WHATSAPP · WEBSITE · MANUAL · REFERRAL · TIKTOK · LINKEDIN · OTHER</td></tr>
+    <tr><td class="mono">LeadLostReason</td><td class="mono">PRICE · TIMING · WENT_ELSEWHERE · NO_RESPONSE · NOT_A_FIT · OTHER</td></tr>
+    <tr><td class="mono">CampaignStatus / CampaignObjective</td><td class="mono">DRAFT · ACTIVE · PAUSED · COMPLETED · CANCELED &nbsp;/&nbsp; AWARENESS · ENGAGEMENT · LEADS · SALES · RETENTION · LAUNCH</td></tr>
+    <tr><td class="mono">ResponsibilityType</td><td class="mono">TO_MANAGE · TO_SUPPORT · TO_FOLLOW_UP · TO_BE_HELD_RESPONSIBLE · <b>TO_APPROVE</b> · <b>TO_WORK_ON</b> · TO_CONSULT · TO_COORDINATE · TO_BE_INFORMED · TO_SUPERVISE · OTHER</td></tr>
+    <tr><td class="mono">NotificationType</td><td class="mono">TASK_ASSIGNED · TASK_STATUS_CHANGED · TASK_COMMENTED · TASK_SUBMITTED_FOR_REVIEW · TASK_APPROVED · TASK_CHANGES_REQUESTED · REVIEW_WAITING_24H · REVIEW_WAITING_48H · POST_SUBMITTED_TO_CLIENT · POST_CHANGES_REQUESTED · POST_APPROVED · POST_PUBLISHED · POST_COMMENTED · POST_REJECTED · LEAD_ASSIGNED · LEAD_STATUS_CHANGED · LEAD_NOTE_ADDED · INVITATION_CREATED · INVITATION_ACCEPTED · REPORT_CREATED</td></tr>
+    <tr><td class="mono">AttachmentEntityType</td><td class="mono">TASK · POST · CAMPAIGN · LEAD · BRAND_PROFILE</td></tr>
+    <tr><td class="mono">AutomationTriggerType / ActionType</td><td class="mono">POST_CHANGES_REQUESTED · LEAD_BECAME_INTERESTED &nbsp;/&nbsp; CREATE_POST_CHANGES_TASKS · CREATE_LEAD_FOLLOW_UP_TASK</td></tr>
+    <tr><td class="mono">AiGenerationType</td><td class="mono">CONTENT_PLAN_PREVIEW · POST_IDEAS · CAPTION_SUGGESTION</td></tr>
+  </tbody>
+</table>
+
+<!-- ================= 9 ================= -->
+<h2><span class="sec">9</span>Conventions</h2>
+
+<table>
+  <thead><tr><th style="width:24%">Thing</th><th>Rule</th></tr></thead>
+  <tbody>
+    <tr><td>Ids</td><td>UUID v4 everywhere, generated by the database</td></tr>
+    <tr><td>Pagination</td><td><code>?limit=&amp;offset=</code> → <code>{ items, total, limit, offset }</code>. Default limit 25, max 100. A few older list endpoints still return a bare array — posts, content plans, comments, notes</td></tr>
+    <tr><td>Dates</td><td>ISO 8601 in and out. Domain dates (<code>due_date</code>, <code>scheduled_at</code>, the review clocks) are <code>timestamptz</code>; <code>created_at</code> / <code>updated_at</code> are naive columns holding UTC, and every dashboard query casts them explicitly</td></tr>
+    <tr><td>"Today"</td><td>Resolved in the agency timezone (<code>DASHBOARD_TIMEZONE</code>, default <code>Asia/Amman</code>), never the server's</td></tr>
+    <tr><td>Errors</td><td>Nest's default <code>{ statusCode, message, error }</code>. The approval, stage and attachment endpoints add a stable <code>code</code> — switch on that, never on the message</td></tr>
+    <tr><td>Soft delete</td><td>Members are deactivated rather than erased; posts and tasks are cancelled rather than deleted. Attachments and responsibility rows are really deleted</td></tr>
+    <tr><td>Money</td><td><code>numeric(12,2)</code>, returned as a number</td></tr>
+  </tbody>
+</table>
+
+<h4>Error codes</h4>
+<table>
+  <thead><tr><th style="width:30%" class="mono">code</th><th style="width:10%" class="c">HTTP</th><th>Raised when</th></tr></thead>
+  <tbody>
+    <tr><td class="mono">APPROVER_REQUIRED</td><td class="c">422</td><td>Submitting a task with no approver, or naming one who is not an active member</td></tr>
+    <tr><td class="mono">REVIEW_NOTE_REQUIRED</td><td class="c">422</td><td>Request-changes with an empty note</td></tr>
+    <tr><td class="mono">INVALID_TRANSITION</td><td class="c">409</td><td>Wrong status for the action · carries <code>from</code>, <code>action</code></td></tr>
+    <tr><td class="mono">REVIEW_ACTIONS_ONLY</td><td class="c">409</td><td>The status endpoint tried to enter or leave <code>IN_REVIEW</code></td></tr>
+    <tr><td class="mono">PREVIOUS_STAGE_OPEN</td><td class="c">409</td><td>Submitting a stage while an earlier one is open · carries <code>openTaskIds</code></td></tr>
+    <tr><td class="mono">STAGES_OPEN</td><td class="c">409</td><td>Submitting a post to the client with staged tasks unfinished</td></tr>
+    <tr><td class="mono">SEQUENCE_TAKEN</td><td class="c">409</td><td>Two tasks claiming the same stage on one post</td></tr>
+    <tr><td class="mono">SEQUENCE_NEEDS_POST</td><td class="c">422</td><td>A stage number on a task that is not linked to a post</td></tr>
+    <tr><td class="mono">FILE_TOO_LARGE</td><td class="c">422</td><td>Over 25MB</td></tr>
+    <tr><td class="mono">ATTACHMENT_LIMIT</td><td class="c">422</td><td>More than 20 attachments on one record</td></tr>
+  </tbody>
+</table>
+
+<!-- ================= 10 ================= -->
+<h2><span class="sec">10</span>Work that happens on its own</h2>
+
+<table>
+  <thead><tr><th style="width:22%">Job</th><th style="width:16%" class="mono">Schedule</th><th>Does</th></tr></thead>
+  <tbody>
+    <tr><td>Review ageing</td><td class="mono">*/15 * * * *</td><td>At 24h notifies the approver, at 48h every Account Manager on that client. Once per task per threshold <i>per round</i> — resubmitting restarts the clock</td></tr>
+    <tr><td>Daily digest</td><td class="mono">0 * * * *</td><td>Fires at <code>DIGEST_HOUR</code> in the agency timezone. One email to anybody with a review waiting, work sent back in the last day, or a post the client has held for 48h. Nothing waiting, nothing sent</td></tr>
+    <tr><td>Orphan files</td><td class="mono">30 3 * * *</td><td>Deletes files older than a day that nothing points at — the leftovers of abandoned create forms</td></tr>
+  </tbody>
+</table>
+
+<p>Two more things happen automatically, inside the request that triggers them: a client asking for changes on a post
+  <b>creates fix-up tasks</b> for copy and design, and a lead becoming <code>INTERESTED</code> <b>creates a follow-up
+  task</b>. Both are automation rules, both are logged in <code>automation_runs</code>, and both are configurable per
+  client.</p>
+
+<!-- ================= 11 ================= -->
+<h2><span class="sec">11</span>Configuration</h2>
+
+<table>
+  <thead><tr><th style="width:34%" class="mono">Variable</th><th>Notes</th></tr></thead>
+  <tbody>
+    <tr><td class="mono">NODE_ENV · PORT</td><td>development · 3000</td></tr>
+    <tr><td class="mono">DATABASE_HOST · _PORT · _NAME · _USER · _PASSWORD</td><td><b>Required</b></td></tr>
+    <tr><td class="mono">JWT_ACCESS_SECRET · JWT_REFRESH_SECRET</td><td><b>Required</b>, at least 32 characters</td></tr>
+    <tr><td class="mono">JWT_ACCESS_EXPIRES_IN · JWT_REFRESH_EXPIRES_IN</td><td>15m · 30d</td></tr>
+    <tr><td class="mono">REFRESH_TOKEN_COOKIE_NAME</td><td><code>refresh_token</code></td></tr>
+    <tr><td class="mono">FRONTEND_URL</td><td><b>Required</b> · comma-separated list for CORS; links use the first</td></tr>
+    <tr><td class="mono">S3_ENDPOINT · S3_ACCESS_KEY · S3_SECRET_KEY · S3_BUCKET</td><td><b>Required</b> · region defaults to us-east-1, path style on</td></tr>
+    <tr><td class="mono">REDIS_HOST · REDIS_PORT</td><td><b>Required by validation, used by nothing.</b> Present for docker-compose</td></tr>
+    <tr><td class="mono">AI_PROVIDER · AI_API_KEY · AI_MODEL</td><td><code>mock</code> or <code>openai</code> · the key is required only for openai · default model gpt-4.1-mini</td></tr>
+    <tr><td class="mono">BOOTSTRAP_ADMIN_EMAIL · _PASSWORD · _NAME</td><td>The first platform admin, created on boot if missing</td></tr>
+    <tr><td class="mono">DASHBOARD_TIMEZONE</td><td><code>Asia/Amman</code> — defines "today" for every widget</td></tr>
+    <tr><td class="mono">APPROVAL_SLA_WARNING_HOURS · _CRITICAL_HOURS · CHANGES_REQUESTED_STALE_HOURS</td><td>24 · 48 · 24</td></tr>
+    <tr><td class="mono">SMTP_HOST · _PORT · _SECURE · _USER · _PASSWORD · MAIL_FROM</td><td>All optional · <b>without a host, email is logged, not sent</b></td></tr>
+    <tr><td class="mono">DIGEST_HOUR</td><td>8, in the dashboard timezone</td></tr>
+  </tbody>
+</table>
+
+<!-- ================= 12 ================= -->
+<h2><span class="sec">12</span>Schema, migrations, and running it</h2>
+
+<p>In development TypeORM's <code>synchronize</code> builds the schema from the entities. In every other environment
+  it is off and <b>migrations run at boot</b> — there is no deploy step that runs them separately, so every migration
+  must be safe to run twice. They are listed explicitly in <code>database.module.ts</code> rather than found by a
+  glob, because a glob that silently matches nothing in production is the worst possible failure here.</p>
+
+<table>
+  <thead><tr><th style="width:38%" class="mono">Migration</th><th>Brings</th></tr></thead>
+  <tbody>
+    <tr><td class="mono">AddMembershipRoles</td><td><code>roles[]</code> alongside the old single <code>role</code></td></tr>
+    <tr><td class="mono">AddTaskApprovalFlow</td><td>Approver, review clocks and note on tasks; <code>area_key</code> on responsibility areas; new activity and notification values</td></tr>
+    <tr><td class="mono">AddFrontendSeams</td><td>Notification preferences, password reset tokens, report share tokens, lead outcome fields, task <code>sequence</code></td></tr>
+    <tr><td class="mono">AddEntityAttachments</td><td>The polymorphic attachments table, and copies the old task attachments into it</td></tr>
+  </tbody>
+</table>
+
+<pre><code>npm run start:dev      <span class="cm"># watch mode</span>
+npm run build          <span class="cm"># nest build</span>
+npm run start:prod     <span class="cm"># node dist/main</span>
+npm test               <span class="cm"># jest — 66 unit tests, 9 suites</span>
+npm run lint           <span class="cm"># CAREFUL: eslint --fix, rewrites the whole repo</span></code></pre>
+
+<!-- ================= 13 ================= -->
+<h2><span class="sec">13</span>Known gaps</h2>
+
+<p>Worth knowing before anybody is surprised by them.</p>
+
+<ul>
+  <li><b>No OpenAPI / Swagger.</b> Nothing is installed. This document and the two frontend guides are the contract.</li>
+  <li><b>No end-to-end tests.</b> 66 unit tests cover the state machines, the approver resolver, password reset,
+    attachment rules and preferences. There is no e2e harness and no CI pipeline in the repo.</li>
+  <li><b>No global exception filter.</b> Error bodies are Nest's defaults plus the <code>code</code> field the newer
+    endpoints add.</li>
+  <li><b><code>IN_INTERNAL_REVIEW</code> is a dead status</b> — accepted as a source, never written. Internal review
+    is staged tasks.</li>
+  <li><b>Nothing publishes to social networks.</b> A person presses publish and records the URL.</li>
+  <li><b>Redis is required by config and used by nothing.</b></li>
+  <li><b><code>task_attachments</code> is legacy</b> — copied into <code>entity_attachments</code>, still readable,
+    dropped by a later migration once nothing reads it.</li>
+  <li><b>Activity logs exist for tasks and posts only.</b> Leads have status history; campaigns, the brand profile
+    and attachments on them have no audit trail.</li>
+</ul>
+
+<p class="footer-note">Solutions Platform API · complete backend reference · 28 September 2026. Generated from the
+  code: 153 routes, 31 tables, 38 enumerations. Companions: the task approval flow guide (19 September) and the
+  backend seams guide (27 September). Source: <code>api/docs/backend-reference.html</code>.</p>

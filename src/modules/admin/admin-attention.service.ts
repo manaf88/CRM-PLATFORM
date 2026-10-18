@@ -153,6 +153,7 @@ export class AdminAttentionService {
       .addSelect('assignee.id', 'ownerId')
       .addSelect('assignee.full_name', 'ownerName')
       .where('t.status IN (:...open)', { open: OPEN_TASK_STATUSES })
+      .andWhere('t.isDraft = false')
       .andWhere(
         '(t.dueDate < :now OR t.status = :blocked OR (t.assignedToId IS NULL AND t.priority IN (:...hot)))',
         {
@@ -408,7 +409,7 @@ export class AdminAttentionService {
       .leftJoin(
         Task,
         't',
-        't.campaign_id = camp.id AND t.status IN (:...open)',
+        't.campaign_id = camp.id AND t.status IN (:...open) AND t.is_draft = false',
         { open: OPEN_TASK_STATUSES },
       )
       .select('camp.id', 'id')

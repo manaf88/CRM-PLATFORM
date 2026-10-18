@@ -21,23 +21,20 @@ import { CompanyMembershipRole } from '../memberships/enums/company-membership-r
 @Controller('companies/:companyId/posts/:postId/assets')
 export class PostAssetsController {
   constructor(private readonly postAssetsService: PostAssetsService) {}
-@UseGuards(CompanyRolesGuard)
-@CompanyRoles(
-  CompanyMembershipRole.ACCOUNT_MANAGER,
-  CompanyMembershipRole.DESIGNER,
-  CompanyMembershipRole.SOCIAL_MEDIA_MANAGER,
-)
+  @UseGuards(CompanyRolesGuard)
+  @CompanyRoles(
+    CompanyMembershipRole.ACCOUNT_MANAGER,
+    CompanyMembershipRole.DESIGNER,
+    CompanyMembershipRole.ART_DIRECTOR,
+    CompanyMembershipRole.SOCIAL_MEDIA_MANAGER,
+  )
   @Post()
   attachFileToPost(
     @Param('companyId', ParseUUIDPipe) companyId: string,
     @Param('postId', ParseUUIDPipe) postId: string,
     @Body() dto: AttachPostAssetDto,
   ) {
-    return this.postAssetsService.attachFileToPost(
-      companyId,
-      postId,
-      dto,
-    );
+    return this.postAssetsService.attachFileToPost(companyId, postId, dto);
   }
 
   @Get()
@@ -54,10 +51,6 @@ export class PostAssetsController {
     @Param('postId', ParseUUIDPipe) postId: string,
     @Param('assetId', ParseUUIDPipe) assetId: string,
   ) {
-    return this.postAssetsService.removePostAsset(
-      companyId,
-      postId,
-      assetId,
-    );
+    return this.postAssetsService.removePostAsset(companyId, postId, assetId);
   }
 }

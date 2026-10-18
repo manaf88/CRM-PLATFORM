@@ -1,7 +1,10 @@
 import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
+  ArrayMinSize,
+  ArrayUnique,
   IsArray,
+  IsBoolean,
   IsDateString,
   IsEnum,
   IsInt,
@@ -13,8 +16,13 @@ import {
   Min,
   MinLength,
   ValidateIf,
+  ValidateNested,
 } from 'class-validator';
 
+import {
+  AttachmentLinkInputDto,
+  AttachmentTextInputDto,
+} from '../../attachments/dto/attachment-inputs.dto';
 import { TaskPriority } from '../enums/task-priority.enum';
 import { TaskRelatedEntityType } from '../enums/task-related-entity-type.enum';
 import { TaskType } from '../enums/task-type.enum';
@@ -30,9 +38,37 @@ export class CreateTaskDto {
   @MaxLength(3000)
   description?: string;
 
+  /** One or more kinds of work. Choosing OTHER requires `customTaskType`. */
   @IsOptional()
-  @IsEnum(TaskType)
-  taskType?: TaskType;
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayUnique()
+  @IsEnum(TaskType, { each: true })
+  taskTypes?: TaskType[];
+
+  /** The wording for OTHER. Ignored, and cleared, when OTHER is not chosen. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  customTaskType?: string;
+
+  /**
+   * @deprecated The single type from before `taskTypes`. Still accepted for
+   * one release — old values are translated — so a frontend that has not
+   * moved yet keeps working. Ignored when `taskTypes` is sent.
+   */
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  taskType?: string;
+
+  /**
+   * Save without issuing it. A draft notifies nobody and is seen by nobody
+   * but its author until it is published.
+   */
+  @IsOptional()
+  @IsBoolean()
+  isDraft?: boolean;
 
   @IsOptional()
   @IsEnum(TaskPriority)
@@ -83,6 +119,22 @@ export class CreateTaskDto {
   @ArrayMaxSize(20)
   @IsUUID('4', { each: true })
   attachmentFileIds?: string[];
+
+  /** Links put beside the files in the create form. */
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(20)
+  @ValidateNested({ each: true })
+  @Type(() => AttachmentLinkInputDto)
+  attachmentLinks?: AttachmentLinkInputDto[];
+
+  /** Text put beside the files in the create form. */
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(20)
+  @ValidateNested({ each: true })
+  @Type(() => AttachmentTextInputDto)
+  attachmentTexts?: AttachmentTextInputDto[];
 
   @IsOptional()
   @IsString()

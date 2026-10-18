@@ -33,6 +33,7 @@ export class FilesController {
     CompanyMembershipRole.ACCOUNT_MANAGER,
     CompanyMembershipRole.COPYWRITER,
     CompanyMembershipRole.DESIGNER,
+    CompanyMembershipRole.ART_DIRECTOR,
     CompanyMembershipRole.SOCIAL_MEDIA_MANAGER,
     CompanyMembershipRole.SALES_AGENT,
   )

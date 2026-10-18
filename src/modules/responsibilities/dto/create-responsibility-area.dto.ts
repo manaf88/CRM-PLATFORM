@@ -1,31 +1,40 @@
 import {
   IsBoolean,
+  IsIn,
   IsInt,
   IsOptional,
   IsString,
-  Matches,
   MaxLength,
   Min,
   MinLength,
 } from 'class-validator';
 
+import {
+  CUSTOM_SERVICE_AREA,
+  ServiceAreaKey,
+  type ServiceAreaOption,
+} from '../service-area-catalogue';
+
 export class CreateResponsibilityAreaDto {
-  @IsString()
-  @MinLength(2)
-  @MaxLength(120)
-  name!: string;
+  /**
+   * The area, picked from the dropdown (GET …/responsibility-areas/options).
+   * A listed area brings its own name; OTHER takes the name typed beside it.
+   */
+  @IsOptional()
+  @IsIn([...Object.values(ServiceAreaKey), CUSTOM_SERVICE_AREA], {
+    message: `areaKey must be one of the listed service areas, or ${CUSTOM_SERVICE_AREA}`,
+  })
+  areaKey?: ServiceAreaOption;
 
   /**
-   * Optional stable key (DESIGN, COPYWRITING, …) used to match task types to
-   * this area. Upper-cased and trimmed before it is stored.
+   * Required with OTHER. With a listed area it may be left out — the list
+   * names it — and if it is sent it must agree with the list.
    */
   @IsOptional()
   @IsString()
-  @MaxLength(60)
-  @Matches(/^[A-Za-z0-9_]+$/, {
-    message: 'areaKey may only contain letters, digits and underscores',
-  })
-  areaKey?: string;
+  @MinLength(2)
+  @MaxLength(120)
+  name?: string;
 
   @IsOptional()
   @IsString()

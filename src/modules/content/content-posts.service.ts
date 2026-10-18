@@ -80,6 +80,8 @@ export class ContentPostsService {
         entityType: AttachmentEntityType.POST,
         entityId: savedPost.id,
         fileIds: dto.attachmentFileIds ?? [],
+        links: dto.attachmentLinks ?? [],
+        texts: dto.attachmentTexts ?? [],
         uploadedById: currentUser.id,
       });
 

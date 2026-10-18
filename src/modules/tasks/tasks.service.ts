@@ -33,6 +33,7 @@ import { ApprovalQueueQueryDto } from './dto/approval-queue-query.dto';
 import { CreateTaskCommentDto } from './dto/create-task-comment.dto';
 import { CreateTaskDto } from './dto/create-task.dto';
 import { FindTasksQueryDto } from './dto/find-tasks-query.dto';
+import { ResolveApproverQueryDto } from './dto/resolve-approver-query.dto';
 import { RequestTaskChangesDto } from './dto/request-task-changes.dto';
 import { UpdateTaskStatusDto } from './dto/update-task-status.dto';
 import { UpdateTaskDto } from './dto/update-task.dto';
@@ -47,6 +48,10 @@ import { TaskRelatedEntityType } from './enums/task-related-entity-type.enum';
 import { TaskStatus } from './enums/task-status.enum';
 import { TaskType } from './enums/task-type.enum';
 import { TaskApproverResolverService } from './task-approver-resolver.service';
+import {
+  TaskTypeSelection,
+  selectionFromLegacyTaskType,
+} from './task-type-compat';
 
 /** The three actions that own the IN_REVIEW state. */
 type ReviewAction = 'submit-for-review' | 'approve' | 'request-changes';
@@ -87,14 +92,18 @@ export class TasksService {
     await this.validateApprover(companyId, dto.approverId);
     this.validateRelatedEntityInput(dto);
 
-    const taskType = dto.taskType ?? TaskType.GENERAL;
+    const selection = this.taskTypeSelection(dto);
+    const isDraft = dto.isDraft ?? false;
 
     // Naming an approver wins; otherwise the matrix answers "who approves this
     // kind of work for this client". Anything but a single clear answer leaves
     // the task without one, and the frontend asks for a name.
     const approverId =
       dto.approverId ??
-      (await this.approverResolver.resolveApproverId(companyId, taskType));
+      (await this.approverResolver.resolveApproverId(
+        companyId,
+        selection.taskTypes,
+      ));
 
     this.warnIfSelfApproval(approverId, dto.assignedToId ?? null);
 
@@ -113,7 +122,9 @@ export class TasksService {
         companyId,
         title: dto.title.trim(),
         description: this.cleanOptionalString(dto.description),
-        taskType,
+        taskTypes: selection.taskTypes,
+        customTaskType: selection.customTaskType,
+        isDraft,
         priority: dto.priority ?? TaskPriority.MEDIUM,
         assignedToId: dto.assignedToId ?? null,
         approverId,
@@ -139,7 +150,9 @@ export class TasksService {
           approverId: savedTask.approverId,
           approverResolvedFromMatrix: !dto.approverId && !!approverId,
           priority: savedTask.priority,
-          taskType: savedTask.taskType,
+          taskTypes: savedTask.taskTypes,
+          customTaskType: savedTask.customTaskType,
+          isDraft: savedTask.isDraft,
           relatedEntityType: savedTask.relatedEntityType,
           relatedEntityId: savedTask.relatedEntityId,
         },
@@ -154,23 +167,33 @@ export class TasksService {
         entityType: AttachmentEntityType.TASK,
         entityId: savedTask.id,
         fileIds: dto.attachmentFileIds ?? [],
+        links: dto.attachmentLinks ?? [],
+        texts: dto.attachmentTexts ?? [],
         uploadedById: currentUser.id,
       });
 
       return savedTask;
     });
 
-    await this.notifyTaskAssigned({
-      task: savedTask,
-      currentUser,
-    });
+    // A draft tells nobody anything; the assignee hears about it when it is
+    // published.
+    if (!savedTask.isDraft) {
+      await this.notifyTaskAssigned({
+        task: savedTask,
+        currentUser,
+      });
+    }
 
     // Re-read so the response carries assignedTo and approver as objects, the
     // same as every other endpoint that returns a task.
     return this.findOne(companyId, savedTask.id);
   }
 
-  async findAll(companyId: string, query: FindTasksQueryDto) {
+  async findAll(
+    companyId: string,
+    query: FindTasksQueryDto,
+    currentUser?: RequestUser,
+  ) {
     const limit = query.limit ?? 25;
     const offset = query.offset ?? 0;
 
@@ -179,6 +202,17 @@ export class TasksService {
       .where('task.companyId = :companyId', { companyId });
 
     this.selectTaskPeople(qb);
+
+    // Drafts are a private notebook: the list is either issued tasks, or the
+    // caller's own drafts — never anybody else's.
+    if (query.drafts) {
+      qb.andWhere('task.isDraft = true').andWhere(
+        'task.createdById = :draftOwnerId',
+        { draftOwnerId: currentUser?.id ?? null },
+      );
+    } else {
+      qb.andWhere('task.isDraft = false');
+    }
 
     if (query.status) {
       qb.andWhere('task.status = :status', { status: query.status });
@@ -191,7 +225,7 @@ export class TasksService {
     }
 
     if (query.taskType) {
-      qb.andWhere('task.taskType = :taskType', {
+      qb.andWhere(':taskType = ANY(task.taskTypes)', {
         taskType: query.taskType,
       });
     }
@@ -242,7 +276,16 @@ export class TasksService {
     };
   }
 
-  async findOne(companyId: string, taskId: string): Promise<Task> {
+  /**
+   * `currentUser` is passed by the routes and left out by internal callers.
+   * When it is given, somebody else's draft answers 404 — the same as a task
+   * that does not exist, because to them it does not yet.
+   */
+  async findOne(
+    companyId: string,
+    taskId: string,
+    currentUser?: RequestUser,
+  ): Promise<Task> {
     const qb = this.tasksRepository
       .createQueryBuilder('task')
       .where('task.id = :taskId', { taskId })
@@ -252,7 +295,7 @@ export class TasksService {
 
     const task = await qb.getOne();
 
-    if (!task) {
+    if (!task || (currentUser && !this.canSeeTask(task, currentUser))) {
       throw new NotFoundException('Task not found');
     }
 
@@ -280,7 +323,7 @@ export class TasksService {
         },
       });
 
-      if (!task) {
+      if (!task || !this.canSeeTask(task, currentUser)) {
         throw new NotFoundException('Task not found');
       }
 
@@ -291,6 +334,8 @@ export class TasksService {
         title: task.title,
         assignedToId: task.assignedToId,
         approverId: task.approverId,
+        taskTypes: task.taskTypes,
+        customTaskType: task.customTaskType,
         priority: task.priority,
         dueDate: task.dueDate,
         relatedEntityType: task.relatedEntityType,
@@ -305,8 +350,18 @@ export class TasksService {
         task.description = this.cleanOptionalString(dto.description);
       }
 
-      if (dto.taskType !== undefined) {
-        task.taskType = dto.taskType;
+      if (
+        dto.taskTypes !== undefined ||
+        dto.customTaskType !== undefined ||
+        dto.taskType !== undefined
+      ) {
+        const selection = this.taskTypeSelection(dto, {
+          taskTypes: task.taskTypes,
+          customTaskType: task.customTaskType,
+        });
+
+        task.taskTypes = selection.taskTypes;
+        task.customTaskType = selection.customTaskType;
       }
 
       if (dto.priority !== undefined) {
@@ -373,6 +428,8 @@ export class TasksService {
             title: savedTask.title,
             assignedToId: savedTask.assignedToId,
             approverId: savedTask.approverId,
+            taskTypes: savedTask.taskTypes,
+            customTaskType: savedTask.customTaskType,
             priority: savedTask.priority,
             dueDate: savedTask.dueDate,
             relatedEntityType: savedTask.relatedEntityType,
@@ -408,11 +465,13 @@ export class TasksService {
       };
     });
 
-    await this.notifyTaskAssigned({
-      task: result.savedTask,
-      currentUser,
-      previousAssignedToId: result.previousAssignedToId,
-    });
+    if (!result.savedTask.isDraft) {
+      await this.notifyTaskAssigned({
+        task: result.savedTask,
+        currentUser,
+        previousAssignedToId: result.previousAssignedToId,
+      });
+    }
 
     return this.findOne(companyId, result.savedTask.id);
   }
@@ -428,6 +487,8 @@ export class TasksService {
       const activityRepository = manager.getRepository(TaskActivityLog);
 
       const task = await this.lockTask(manager, companyId, taskId);
+
+      this.assertNotDraft(task, currentUser);
 
       if (task.status === dto.status) {
         throw new BadRequestException(
@@ -454,6 +515,15 @@ export class TasksService {
         task.submittedForReviewAt = null;
       }
 
+      // The first move to IN_PROGRESS is when work began. Only the first: a
+      // task that goes back to TODO and on again has not started twice.
+      const startedNow =
+        dto.status === TaskStatus.IN_PROGRESS && task.startedAt === null;
+
+      if (startedNow) {
+        task.startedAt = new Date();
+      }
+
       const savedTask = await taskRepository.save(task);
 
       const activity = activityRepository.create({
@@ -473,6 +543,7 @@ export class TasksService {
       return {
         task: savedTask,
         activityLog: savedActivity,
+        startedNow,
       };
     });
 
@@ -480,6 +551,10 @@ export class TasksService {
       task: result.task,
       currentUser,
     });
+
+    if (result.startedNow) {
+      await this.notifyTaskStarted({ task: result.task, currentUser });
+    }
 
     return {
       task: await this.findOne(companyId, taskId),
@@ -498,6 +573,8 @@ export class TasksService {
   ): Promise<Task> {
     const task = await this.dataSource.transaction(async (manager) => {
       const task = await this.lockTask(manager, companyId, taskId);
+
+      this.assertNotDraft(task, currentUser);
 
       this.assertActor(
         task.assignedToId,
@@ -527,6 +604,9 @@ export class TasksService {
 
       task.status = TaskStatus.IN_REVIEW;
       task.submittedForReviewAt = new Date();
+      // Handed straight over from TODO: the work clearly began, even though
+      // nobody pressed "start".
+      task.startedAt = task.startedAt ?? task.submittedForReviewAt;
       task.updatedById = currentUser.id;
 
       const savedTask = await manager.getRepository(Task).save(task);
@@ -765,8 +845,112 @@ export class TasksService {
    * The same lookup the create path uses, exposed so the frontend can pre-fill
    * its approver picker with the matrix's answer instead of guessing.
    */
-  async resolveApprover(companyId: string, taskType: TaskType) {
-    return this.approverResolver.resolve(companyId, taskType);
+  async resolveApprover(companyId: string, query: ResolveApproverQueryDto) {
+    const taskTypes =
+      query.taskTypes ??
+      (query.taskType
+        ? this.taskTypeSelection({ taskType: query.taskType }).taskTypes
+        : []);
+
+    if (taskTypes.length === 0) {
+      throw new BadRequestException('taskTypes is required');
+    }
+
+    return this.approverResolver.resolve(companyId, taskTypes);
+  }
+
+  /**
+   * Issues a draft: from here on it is a task like any other — it shows in
+   * lists and queues, and the assignee is told.
+   */
+  async publishDraft(
+    companyId: string,
+    taskId: string,
+    currentUser: RequestUser,
+  ): Promise<Task> {
+    const task = await this.dataSource.transaction(async (manager) => {
+      const task = await this.lockTask(manager, companyId, taskId);
+
+      if (!this.canSeeTask(task, currentUser)) {
+        throw new NotFoundException('Task not found');
+      }
+
+      if (!task.isDraft) {
+        throw new ConflictException({
+          statusCode: 409,
+          error: 'Conflict',
+          code: TaskApprovalErrorCode.NOT_A_DRAFT,
+          message: 'This task has already been published',
+        });
+      }
+
+      task.isDraft = false;
+      task.updatedById = currentUser.id;
+
+      // The types may only have been filled in while it was a draft, so the
+      // matrix gets a second chance to name an approver.
+      if (!task.approverId) {
+        task.approverId = await this.approverResolver.resolveApproverId(
+          companyId,
+          task.taskTypes,
+        );
+      }
+
+      const savedTask = await manager.getRepository(Task).save(task);
+
+      await this.writeActivity(manager, {
+        companyId,
+        taskId,
+        userId: currentUser.id,
+        action: TaskActivityAction.DRAFT_PUBLISHED,
+        metadata: {
+          approverId: savedTask.approverId,
+          assignedToId: savedTask.assignedToId,
+        },
+      });
+
+      return savedTask;
+    });
+
+    await this.notifyTaskAssigned({ task, currentUser });
+
+    return this.findOne(companyId, taskId);
+  }
+
+  /**
+   * Throws a draft away. Only drafts: an issued task has a history other
+   * people relied on, and is cancelled instead.
+   */
+  async deleteDraft(
+    companyId: string,
+    taskId: string,
+    currentUser: RequestUser,
+  ): Promise<void> {
+    await this.dataSource.transaction(async (manager) => {
+      const task = await this.lockTask(manager, companyId, taskId);
+
+      if (!this.canSeeTask(task, currentUser)) {
+        throw new NotFoundException('Task not found');
+      }
+
+      if (!task.isDraft) {
+        throw new ConflictException({
+          statusCode: 409,
+          error: 'Conflict',
+          code: TaskApprovalErrorCode.NOT_A_DRAFT,
+          message:
+            'Only a draft can be deleted. Cancel an issued task instead.',
+        });
+      }
+
+      await this.attachmentsService.removeAllFor(
+        manager,
+        AttachmentEntityType.TASK,
+        task.id,
+      );
+
+      await manager.getRepository(Task).remove(task);
+    });
   }
 
   async addComment(
@@ -880,7 +1064,8 @@ export class TasksService {
         entityType: NotificationEntityType.TASK,
         entityId: task.id,
         metadata: {
-          taskType: task.taskType,
+          taskTypes: task.taskTypes,
+          customTaskType: task.customTaskType,
           priority: task.priority,
           dueDate: task.dueDate,
           relatedEntityType: task.relatedEntityType,
@@ -1082,6 +1267,8 @@ export class TasksService {
         relatedEntityType: TaskRelatedEntityType.POST,
         relatedEntityId: postId,
         sequence: Not(IsNull()),
+        // A draft stage has not been issued; it is nobody's work yet.
+        isDraft: false,
       },
       order: {
         sequence: 'ASC',
@@ -1127,6 +1314,7 @@ export class TasksService {
         relatedEntityId: task.relatedEntityId,
         sequence: LessThan(task.sequence),
         status: Not(In([TaskStatus.DONE, TaskStatus.CANCELED])),
+        isDraft: false,
       },
       order: {
         sequence: 'ASC',
@@ -1202,6 +1390,146 @@ export class TasksService {
       message: `Stage ${input.sequence} on this post is already taken by "${clash.title}"`,
       sequence: input.sequence,
       taskId: clash.id,
+    });
+  }
+
+  /**
+   * Tells the people supervising this kind of work that somebody has started
+   * on it. Supervisors come from the matrix (TO_SUPERVISE on the task's
+   * areas); a client with nobody in that column falls back to the approver,
+   * who is the next person to see the work anyway.
+   */
+  private async notifyTaskStarted(input: {
+    task: Task;
+    currentUser: RequestUser;
+  }): Promise<void> {
+    const { task, currentUser } = input;
+
+    try {
+      const supervisors = await this.approverResolver.resolveSupervisorIds(
+        task.companyId,
+        task.taskTypes,
+      );
+
+      const recipients = (
+        supervisors.length > 0
+          ? supervisors
+          : task.approverId
+            ? [task.approverId]
+            : []
+      ).filter((userId) => userId !== currentUser.id);
+
+      if (recipients.length === 0) {
+        return;
+      }
+
+      await this.notificationsService.createMany(
+        [...new Set(recipients)].map((recipientUserId) => ({
+          companyId: task.companyId,
+          recipientUserId,
+          type: NotificationType.TASK_STARTED,
+          title: 'Work has started',
+          message: `${currentUser.fullName} started working on "${task.title}"`,
+          entityType: NotificationEntityType.TASK,
+          entityId: task.id,
+          metadata: {
+            startedAt: task.startedAt,
+            startedById: currentUser.id,
+            assignedToId: task.assignedToId,
+            taskTypes: task.taskTypes,
+            notifiedAs:
+              supervisors.length > 0 ? 'SUPERVISOR' : 'APPROVER_FALLBACK',
+          },
+        })),
+      );
+    } catch (error) {
+      this.logger.error(
+        'Failed to create TASK_STARTED notification',
+        error instanceof Error ? error.stack : String(error),
+      );
+    }
+  }
+
+  /**
+   * Turns whatever the client sent — `taskTypes`, the old single `taskType`,
+   * `customTaskType` on its own — into the stored pair, starting from what
+   * the task already has. OTHER needs its wording; anything but OTHER drops it.
+   */
+  private taskTypeSelection(
+    dto: { taskTypes?: TaskType[]; customTaskType?: string; taskType?: string },
+    current: TaskTypeSelection = { taskTypes: [], customTaskType: null },
+  ): TaskTypeSelection {
+    let taskTypes = current.taskTypes;
+    let customTaskType = current.customTaskType;
+
+    if (dto.taskTypes !== undefined) {
+      taskTypes = [...new Set(dto.taskTypes)];
+    } else if (dto.taskType !== undefined) {
+      const legacy = selectionFromLegacyTaskType(dto.taskType);
+
+      if (!legacy) {
+        throw new UnprocessableEntityException({
+          statusCode: 422,
+          error: 'Unprocessable Entity',
+          code: TaskApprovalErrorCode.UNKNOWN_TASK_TYPE,
+          message: `Unknown task type "${dto.taskType}". Send taskTypes instead.`,
+        });
+      }
+
+      taskTypes = legacy.taskTypes;
+      customTaskType = legacy.customTaskType ?? customTaskType;
+    }
+
+    if (dto.customTaskType !== undefined) {
+      customTaskType = dto.customTaskType;
+    }
+
+    if (!taskTypes.includes(TaskType.OTHER)) {
+      return { taskTypes, customTaskType: null };
+    }
+
+    const wording = customTaskType?.trim();
+
+    if (!wording) {
+      throw new UnprocessableEntityException({
+        statusCode: 422,
+        error: 'Unprocessable Entity',
+        code: TaskApprovalErrorCode.CUSTOM_TASK_TYPE_REQUIRED,
+        message:
+          'Say what the other type of work is: customTaskType is required with OTHER',
+      });
+    }
+
+    return { taskTypes, customTaskType: wording };
+  }
+
+  /** Everybody sees issued tasks; only the author, or an admin, sees a draft. */
+  private canSeeTask(task: Task, currentUser: RequestUser): boolean {
+    return (
+      !task.isDraft ||
+      task.createdById === currentUser.id ||
+      this.isAdmin(currentUser)
+    );
+  }
+
+  /**
+   * A draft has not been issued, so it cannot move. To anybody who may not
+   * see it, it does not exist.
+   */
+  private assertNotDraft(task: Task, currentUser: RequestUser): void {
+    if (!task.isDraft) {
+      return;
+    }
+
+    if (!this.canSeeTask(task, currentUser)) {
+      throw new NotFoundException('Task not found');
+    }
+
+    throw new ConflictException({
+      statusCode: 409,
+      error: 'Conflict',
+      code: TaskApprovalErrorCode.TASK_IS_DRAFT,
+      message: 'Publish the draft before working on it',
     });
   }
 
