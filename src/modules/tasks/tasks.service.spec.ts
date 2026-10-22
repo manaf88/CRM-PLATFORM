@@ -63,6 +63,7 @@ describe('TasksService review actions', () => {
     };
 
     const activityRepository = {
+      count: () => Promise.resolve(0),
       create: (row: Partial<TaskActivityLog>) => row,
       save: (row: Partial<TaskActivityLog>) => {
         activityLogs.push(row);

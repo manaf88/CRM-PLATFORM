@@ -38,10 +38,13 @@ import { RequestTaskChangesDto } from './dto/request-task-changes.dto';
 import { UpdateTaskStatusDto } from './dto/update-task-status.dto';
 import { UpdateTaskDto } from './dto/update-task.dto';
 import { TaskActivityLog } from './entities/task-activity-log.entity';
+import { TaskAssigneeInputDto } from './dto/task-assignee-input.dto';
+import { TaskAssignee } from './entities/task-assignee.entity';
 import { TaskAttachment } from './entities/task-attachment.entity';
 import { TaskComment } from './entities/task-comment.entity';
 import { Task } from './entities/task.entity';
 import { TaskActivityAction } from './enums/task-activity-action.enum';
+import { TaskAssigneeRole } from './enums/task-assignee-role.enum';
 import { TaskApprovalErrorCode } from './enums/task-approval-error-code.enum';
 import { TaskPriority } from './enums/task-priority.enum';
 import { TaskRelatedEntityType } from './enums/task-related-entity-type.enum';
@@ -52,6 +55,17 @@ import {
   TaskTypeSelection,
   selectionFromLegacyTaskType,
 } from './task-type-compat';
+
+/** How a task role reads in a notification. */
+const ASSIGNEE_ROLE_LABEL: Record<TaskAssigneeRole, string> = {
+  [TaskAssigneeRole.ACCOUNT_MANAGER]: 'Account Manager',
+  [TaskAssigneeRole.ART_DIRECTOR]: 'Art Director',
+  [TaskAssigneeRole.DESIGNER]: 'Designer',
+  [TaskAssigneeRole.COPYWRITER]: 'Copywriter',
+  [TaskAssigneeRole.CONTENT_CREATOR]: 'Content Creator',
+  [TaskAssigneeRole.SOCIAL_MEDIA_MANAGER]: 'Social Media Manager',
+  [TaskAssigneeRole.SALES_AGENT]: 'Sales Agent',
+};
 
 /** The three actions that own the IN_REVIEW state. */
 type ReviewAction = 'submit-for-review' | 'approve' | 'request-changes';
@@ -92,6 +106,11 @@ export class TasksService {
     await this.validateApprover(companyId, dto.approverId);
     this.validateRelatedEntityInput(dto);
 
+    const assignees = await this.validateAssignees(companyId, dto.assignees);
+
+    // The lead doer: named outright, or the first person on the list.
+    const assignedToId = dto.assignedToId ?? assignees[0]?.userId ?? null;
+
     const selection = this.taskTypeSelection(dto);
     const isDraft = dto.isDraft ?? false;
 
@@ -105,7 +124,7 @@ export class TasksService {
         selection.taskTypes,
       ));
 
-    this.warnIfSelfApproval(approverId, dto.assignedToId ?? null);
+    this.warnIfSelfApproval(approverId, assignedToId);
 
     await this.assertSequenceIsFree(this.tasksRepository, {
       companyId,
@@ -126,7 +145,7 @@ export class TasksService {
         customTaskType: selection.customTaskType,
         isDraft,
         priority: dto.priority ?? TaskPriority.MEDIUM,
-        assignedToId: dto.assignedToId ?? null,
+        assignedToId,
         approverId,
         relatedEntityType: dto.relatedEntityType ?? null,
         relatedEntityId: dto.relatedEntityId ?? null,
@@ -160,6 +179,13 @@ export class TasksService {
 
       await activityRepository.save(activity);
 
+      await this.saveAssignees(manager, {
+        companyId,
+        taskId: savedTask.id,
+        assignees,
+        assignedById: currentUser.id,
+      });
+
       // Same transaction as the task: a create that fails leaves no
       // attachment rows pointing at a task that does not exist.
       await this.attachmentsService.attachMany(manager, {
@@ -175,13 +201,10 @@ export class TasksService {
       return savedTask;
     });
 
-    // A draft tells nobody anything; the assignee hears about it when it is
-    // published.
+    // A draft tells nobody anything; the people on it hear about it when it
+    // is published.
     if (!savedTask.isDraft) {
-      await this.notifyTaskAssigned({
-        task: savedTask,
-        currentUser,
-      });
+      await this.notifyEveryoneAssigned(savedTask, assignees, currentUser);
     }
 
     // Re-read so the response carries assignedTo and approver as objects, the
@@ -230,10 +253,19 @@ export class TasksService {
       });
     }
 
+    // "Assigned to" means on the task in any role, not only the lead —
+    // otherwise the account manager on a task never sees it in My tasks.
     if (query.assignedToId) {
-      qb.andWhere('task.assignedToId = :assignedToId', {
-        assignedToId: query.assignedToId,
-      });
+      qb.andWhere(
+        new Brackets((inner) => {
+          inner
+            .where('task.assignedToId = :assignedToId')
+            .orWhere(
+              'EXISTS (SELECT 1 FROM task_assignees ta WHERE ta.task_id = task.id AND ta.user_id = :assignedToId)',
+            );
+        }),
+        { assignedToId: query.assignedToId },
+      );
     }
 
     if (query.relatedEntityType) {
@@ -312,6 +344,11 @@ export class TasksService {
     await this.validateApprover(companyId, dto.approverId);
     this.validateRelatedEntityInput(dto);
 
+    const assignees =
+      dto.assignees !== undefined
+        ? await this.validateAssignees(companyId, dto.assignees)
+        : undefined;
+
     const result = await this.dataSource.transaction(async (manager) => {
       const taskRepository = manager.getRepository(Task);
       const activityRepository = manager.getRepository(TaskActivityLog);
@@ -370,6 +407,17 @@ export class TasksService {
 
       if (dto.assignedToId !== undefined) {
         task.assignedToId = dto.assignedToId || null;
+      }
+
+      // A new list without a named lead: the lead stays if they are still on
+      // it, and otherwise becomes the first person on it.
+      if (
+        assignees !== undefined &&
+        assignees.length > 0 &&
+        dto.assignedToId === undefined &&
+        !assignees.some((assignee) => assignee.userId === task.assignedToId)
+      ) {
+        task.assignedToId = assignees[0].userId;
       }
 
       if (dto.approverId !== undefined) {
@@ -459,18 +507,30 @@ export class TasksService {
         );
       }
 
+      const addedAssignees =
+        assignees !== undefined
+          ? await this.replaceAssignees(manager, {
+              companyId,
+              taskId: savedTask.id,
+              assignees,
+              currentUser,
+            })
+          : [];
+
       return {
         savedTask,
         previousAssignedToId,
+        addedAssignees,
       };
     });
 
     if (!result.savedTask.isDraft) {
-      await this.notifyTaskAssigned({
-        task: result.savedTask,
+      await this.notifyEveryoneAssigned(
+        result.savedTask,
+        result.addedAssignees,
         currentUser,
-        previousAssignedToId: result.previousAssignedToId,
-      });
+        result.previousAssignedToId,
+      );
     }
 
     return this.findOne(companyId, result.savedTask.id);
@@ -576,10 +636,18 @@ export class TasksService {
 
       this.assertNotDraft(task, currentUser);
 
+      // The lead, or anybody else on the task: the designer hands over the
+      // design even when the account manager is the lead.
+      const onTask =
+        task.assignedToId === currentUser.id ||
+        (await manager.getRepository(TaskAssignee).count({
+          where: { taskId: task.id, userId: currentUser.id },
+        })) > 0;
+
       this.assertActor(
-        task.assignedToId,
+        onTask ? currentUser.id : task.assignedToId,
         currentUser,
-        'Only the person this task is assigned to can submit it for review',
+        'Only somebody on this task can submit it for review',
       );
 
       if (!task.approverId) {
@@ -912,7 +980,11 @@ export class TasksService {
       return savedTask;
     });
 
-    await this.notifyTaskAssigned({ task, currentUser });
+    const assignees = await this.dataSource
+      .getRepository(TaskAssignee)
+      .find({ where: { taskId } });
+
+    await this.notifyEveryoneAssigned(task, assignees, currentUser);
 
     return this.findOne(companyId, taskId);
   }
@@ -1030,6 +1102,202 @@ export class TasksService {
         createdAt: 'ASC',
       },
     });
+  }
+
+  /**
+   * Every person must be an active member of this client, and nobody may be
+   * on the list twice in the same role. Same person in two roles is fine —
+   * a small team's art director may also be the designer.
+   */
+  private async validateAssignees(
+    companyId: string,
+    assignees: TaskAssigneeInputDto[] | undefined,
+  ): Promise<TaskAssigneeInputDto[]> {
+    if (!assignees || assignees.length === 0) {
+      return [];
+    }
+
+    const seen = new Set<string>();
+
+    for (const assignee of assignees) {
+      const key = `${assignee.userId}:${assignee.role}`;
+
+      if (seen.has(key)) {
+        throw new BadRequestException({
+          statusCode: 400,
+          error: 'Bad Request',
+          code: TaskApprovalErrorCode.DUPLICATE_ASSIGNEE,
+          message: 'The same person is listed twice in the same role',
+          userId: assignee.userId,
+          role: assignee.role,
+        });
+      }
+
+      seen.add(key);
+    }
+
+    for (const userId of new Set(assignees.map((a) => a.userId))) {
+      const isMember = await this.membershipsService.existsActiveMembership(
+        userId,
+        companyId,
+      );
+
+      if (!isMember) {
+        throw new UnprocessableEntityException({
+          statusCode: 422,
+          error: 'Unprocessable Entity',
+          code: TaskApprovalErrorCode.ASSIGNEE_NOT_A_MEMBER,
+          message:
+            'Everybody on a task must be an active member of this client',
+          userId,
+        });
+      }
+    }
+
+    return assignees;
+  }
+
+  private async saveAssignees(
+    manager: EntityManager,
+    input: {
+      companyId: string;
+      taskId: string;
+      assignees: TaskAssigneeInputDto[];
+      assignedById: string;
+    },
+  ): Promise<void> {
+    if (input.assignees.length === 0) {
+      return;
+    }
+
+    const repository = manager.getRepository(TaskAssignee);
+
+    await repository.save(
+      input.assignees.map((assignee) =>
+        repository.create({
+          companyId: input.companyId,
+          taskId: input.taskId,
+          userId: assignee.userId,
+          role: assignee.role,
+          assignedById: input.assignedById,
+        }),
+      ),
+    );
+  }
+
+  /**
+   * Makes the list on the task match the one sent, touching only what
+   * changed, so somebody who stays on keeps their original "added" date.
+   * Returns who was added — they are the ones to tell.
+   */
+  private async replaceAssignees(
+    manager: EntityManager,
+    input: {
+      companyId: string;
+      taskId: string;
+      assignees: TaskAssigneeInputDto[];
+      currentUser: RequestUser;
+    },
+  ): Promise<TaskAssigneeInputDto[]> {
+    const repository = manager.getRepository(TaskAssignee);
+    const current = await repository.find({ where: { taskId: input.taskId } });
+
+    const keyOf = (a: { userId: string; role: TaskAssigneeRole }) =>
+      `${a.userId}:${a.role}`;
+
+    const wanted = new Set(input.assignees.map(keyOf));
+    const existing = new Set(current.map(keyOf));
+
+    const removed = current.filter((a) => !wanted.has(keyOf(a)));
+    const added = input.assignees.filter((a) => !existing.has(keyOf(a)));
+
+    if (removed.length === 0 && added.length === 0) {
+      return [];
+    }
+
+    if (removed.length > 0) {
+      await repository.remove(removed);
+    }
+
+    await this.saveAssignees(manager, {
+      companyId: input.companyId,
+      taskId: input.taskId,
+      assignees: added,
+      assignedById: input.currentUser.id,
+    });
+
+    await this.writeActivity(manager, {
+      companyId: input.companyId,
+      taskId: input.taskId,
+      userId: input.currentUser.id,
+      action: TaskActivityAction.ASSIGNEES_CHANGED,
+      metadata: {
+        added: added.map((a) => ({ userId: a.userId, role: a.role })),
+        removed: removed.map((a) => ({ userId: a.userId, role: a.role })),
+      },
+    });
+
+    return added;
+  }
+
+  /**
+   * One notification per person, naming the part they play — "You were
+   * added to … as Designer". The lead is told the old way only if they are
+   * not already on the list being announced.
+   */
+  private async notifyEveryoneAssigned(
+    task: Task,
+    assignees: { userId: string; role: TaskAssigneeRole }[],
+    currentUser: RequestUser,
+    previousAssignedToId?: string | null,
+  ): Promise<void> {
+    const rolesByUser = new Map<string, TaskAssigneeRole[]>();
+
+    for (const assignee of assignees) {
+      rolesByUser.set(assignee.userId, [
+        ...(rolesByUser.get(assignee.userId) ?? []),
+        assignee.role,
+      ]);
+    }
+
+    rolesByUser.delete(currentUser.id);
+
+    if (rolesByUser.size > 0) {
+      try {
+        await this.notificationsService.createMany(
+          [...rolesByUser.entries()].map(([recipientUserId, roles]) => ({
+            companyId: task.companyId,
+            recipientUserId,
+            type: NotificationType.TASK_ASSIGNED,
+            title: 'New task assigned',
+            message: `You were added to "${task.title}" as ${roles
+              .map((role) => ASSIGNEE_ROLE_LABEL[role])
+              .join(' and ')}`,
+            entityType: NotificationEntityType.TASK,
+            entityId: task.id,
+            metadata: {
+              roles,
+              taskTypes: task.taskTypes,
+              priority: task.priority,
+              dueDate: task.dueDate,
+            },
+          })),
+        );
+      } catch (error) {
+        this.logger.error(
+          'Failed to create TASK_ASSIGNED notifications',
+          error instanceof Error ? error.stack : String(error),
+        );
+      }
+    }
+
+    if (task.assignedToId && !rolesByUser.has(task.assignedToId)) {
+      await this.notifyTaskAssigned({
+        task,
+        currentUser,
+        previousAssignedToId,
+      });
+    }
   }
 
   private async notifyTaskAssigned(input: {
@@ -1548,6 +1816,21 @@ export class TasksService {
         'approver.fullName',
         'approver.email',
         'approver.status',
+      ])
+      .leftJoin('task.assignees', 'assignees')
+      .addSelect([
+        'assignees.id',
+        'assignees.userId',
+        'assignees.role',
+        'assignees.assignedById',
+        'assignees.createdAt',
+      ])
+      .leftJoin('assignees.user', 'assigneeUser')
+      .addSelect([
+        'assigneeUser.id',
+        'assigneeUser.fullName',
+        'assigneeUser.email',
+        'assigneeUser.status',
       ]);
   }
 

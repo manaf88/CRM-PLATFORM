@@ -3,7 +3,9 @@ import { NotFoundException } from '@nestjs/common';
 import { RequestUser } from '../auth/types/request-user.type';
 import { NotificationsService } from '../notifications/notifications.service';
 import { PlatformRole } from '../users/enums/platform-role.enum';
+import { TaskAssignee } from './entities/task-assignee.entity';
 import { Task } from './entities/task.entity';
+import { TaskAssigneeRole } from './enums/task-assignee-role.enum';
 import { TaskStatus } from './enums/task-status.enum';
 import { TaskType } from './enums/task-type.enum';
 import { TaskApproverResolverService } from './task-approver-resolver.service';
@@ -33,6 +35,7 @@ describe('TasksService adjustments', () => {
       approverId: string | null;
       supervisors: string[];
     }> = {},
+    initialAssignees?: Partial<TaskAssignee>[],
   ) => {
     let stored = {
       id: 'task-1',
@@ -72,14 +75,47 @@ describe('TasksService adjustments', () => {
       },
     };
 
+    const assigneeRows: Partial<TaskAssignee>[] = [...(initialAssignees ?? [])];
+    const activities: { action: string; metadata: unknown }[] = [];
+
+    const assigneeRepository = {
+      create: (row: Partial<TaskAssignee>) => row,
+      save: (rows: Partial<TaskAssignee>[]) => {
+        assigneeRows.push(...rows);
+
+        return Promise.resolve(rows);
+      },
+      find: () => Promise.resolve([...assigneeRows]),
+      remove: (rows: Partial<TaskAssignee>[]) => {
+        for (const row of rows) {
+          assigneeRows.splice(assigneeRows.indexOf(row), 1);
+        }
+
+        return Promise.resolve(rows);
+      },
+      count: (query: { where: { userId: string } }) =>
+        Promise.resolve(
+          assigneeRows.filter((row) => row.userId === query.where.userId)
+            .length,
+        ),
+    };
+
     const activityRepository = {
       create: (row: unknown) => row,
-      save: (row: unknown) => Promise.resolve(row),
+      save: (row: { action: string; metadata: unknown }) => {
+        activities.push(row);
+
+        return Promise.resolve(row);
+      },
     };
 
     const manager = {
       getRepository: (entity: unknown) =>
-        entity === Task ? taskRepository : activityRepository,
+        entity === Task
+          ? taskRepository
+          : entity === TaskAssignee
+            ? assigneeRepository
+            : activityRepository,
     };
 
     const queryBuilder = {
@@ -117,10 +153,14 @@ describe('TasksService adjustments', () => {
       {} as never,
       {} as never,
       {} as never,
-      { existsActiveMembership: () => Promise.resolve(true) } as never,
+      {
+        existsActiveMembership: (userId: string) =>
+          Promise.resolve(userId !== 'stranger'),
+      } as never,
       {
         transaction: (callback: (m: unknown) => Promise<unknown>) =>
           callback(manager),
+        getRepository: () => assigneeRepository,
       } as never,
       notificationsService as unknown as NotificationsService,
       approverResolver as unknown as TaskApproverResolverService,
@@ -136,6 +176,8 @@ describe('TasksService adjustments', () => {
 
     return {
       service,
+      assigneeRows,
+      activities,
       stored: () => stored,
       notified,
       attached,
@@ -397,6 +439,131 @@ describe('TasksService adjustments', () => {
       );
 
       expect(notified.filter((n) => n.type === 'TASK_STARTED')).toEqual([]);
+    });
+  });
+  describe('several people, each in a role', () => {
+    const AMR = user('amr'); // art director, creates the task
+
+    it('puts everybody on the task in their role and tells each of them', async () => {
+      const { service, assigneeRows, stored, notified } = build();
+
+      await service.create(
+        COMPANY,
+        {
+          title: 'Launch carousel',
+          assignees: [
+            { userId: 'yasin', role: TaskAssigneeRole.DESIGNER },
+            { userId: 'jessika', role: TaskAssigneeRole.ACCOUNT_MANAGER },
+            { userId: 'sara', role: TaskAssigneeRole.CONTENT_CREATOR },
+          ],
+        },
+        AMR,
+      );
+
+      expect(assigneeRows.map((row) => [row.userId, row.role])).toEqual([
+        ['yasin', TaskAssigneeRole.DESIGNER],
+        ['jessika', TaskAssigneeRole.ACCOUNT_MANAGER],
+        ['sara', TaskAssigneeRole.CONTENT_CREATOR],
+      ]);
+      // With no lead named, the first person is the lead.
+      expect(stored().assignedToId).toBe('yasin');
+
+      const assigned = notified.filter((n) => n.type === 'TASK_ASSIGNED');
+
+      expect(assigned).toHaveLength(3);
+      expect(assigned).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            recipientUserId: 'yasin',
+            message: 'You were added to "Launch carousel" as Designer',
+          }),
+          expect.objectContaining({
+            recipientUserId: 'jessika',
+            message: 'You were added to "Launch carousel" as Account Manager',
+          }),
+        ]),
+      );
+    });
+
+    it('refuses the same person twice in the same role', async () => {
+      const { service } = build();
+
+      await expect(
+        service.create(
+          COMPANY,
+          {
+            title: 'Twice',
+            assignees: [
+              { userId: 'yasin', role: TaskAssigneeRole.DESIGNER },
+              { userId: 'yasin', role: TaskAssigneeRole.DESIGNER },
+            ],
+          },
+          AMR,
+        ),
+      ).rejects.toMatchObject({ response: { code: 'DUPLICATE_ASSIGNEE' } });
+    });
+
+    it('refuses somebody who does not work on this client', async () => {
+      const { service } = build();
+
+      await expect(
+        service.create(
+          COMPANY,
+          {
+            title: 'Outsider',
+            assignees: [
+              { userId: 'stranger', role: TaskAssigneeRole.DESIGNER },
+            ],
+          },
+          AMR,
+        ),
+      ).rejects.toMatchObject({ response: { code: 'ASSIGNEE_NOT_A_MEMBER' } });
+    });
+
+    it('on edit, tells only the people who were added', async () => {
+      const { service, notified, assigneeRows, activities } = build(
+        { assignedToId: 'yasin' },
+        {},
+        [{ userId: 'yasin', role: TaskAssigneeRole.DESIGNER }],
+      );
+
+      await service.update(
+        COMPANY,
+        'task-1',
+        {
+          assignees: [
+            { userId: 'yasin', role: TaskAssigneeRole.DESIGNER },
+            { userId: 'jessika', role: TaskAssigneeRole.ACCOUNT_MANAGER },
+          ],
+        },
+        AMR,
+      );
+
+      expect(assigneeRows).toHaveLength(2);
+      expect(
+        notified
+          .filter((n) => n.type === 'TASK_ASSIGNED')
+          .map((n) => n.recipientUserId),
+      ).toEqual(['jessika']);
+      expect(activities.some((a) => a.action === 'ASSIGNEES_CHANGED')).toBe(
+        true,
+      );
+    });
+
+    it('lets anybody on the task submit it, not only the lead', async () => {
+      const { service, stored } = build(
+        {
+          status: TaskStatus.IN_PROGRESS,
+          assignedToId: 'jessika',
+          approverId: 'omar',
+        },
+        {},
+        [{ userId: 'yasin', role: TaskAssigneeRole.DESIGNER }],
+      );
+
+      await service.submitForReview(COMPANY, 'task-1', YASIN);
+
+      expect(stored().status).toBe(TaskStatus.IN_REVIEW);
     });
   });
 });

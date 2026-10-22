@@ -9,6 +9,7 @@ import { MembershipsModule } from '../memberships/memberships.module';
 import { ResponsibilityArea } from '../responsibilities/entities/responsibility-area.entity';
 import { ResponsibilityAssignment } from '../responsibilities/entities/responsibility-assignment.entity';
 import { TaskActivityLog } from './entities/task-activity-log.entity';
+import { TaskAssignee } from './entities/task-assignee.entity';
 import { TaskAttachment } from './entities/task-attachment.entity';
 import { TaskComment } from './entities/task-comment.entity';
 import { Task } from './entities/task.entity';
@@ -25,6 +26,7 @@ import { NotificationsModule } from '../notifications/notifications.module';
       TaskComment,
       TaskActivityLog,
       TaskAttachment,
+      TaskAssignee,
       FileEntity,
       // Read-only here: the approver of a task is looked up in the matrix, the
       // matrix itself is owned by the responsibilities module.

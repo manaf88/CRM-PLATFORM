@@ -67,6 +67,7 @@ export class AdminActivityService {
     [TaskActivityAction.TASK_CHANGES_REQUESTED]: 'TASK_CHANGES_REQUESTED',
     [TaskActivityAction.TASK_APPROVER_CHANGED]: 'TASK_APPROVER_CHANGED',
     [TaskActivityAction.DRAFT_PUBLISHED]: 'TASK_DRAFT_PUBLISHED',
+    [TaskActivityAction.ASSIGNEES_CHANGED]: 'TASK_ASSIGNEES_CHANGED',
   };
 
   async getActivity(filters: ActivityFilterDto) {

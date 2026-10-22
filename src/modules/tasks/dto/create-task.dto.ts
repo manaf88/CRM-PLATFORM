@@ -24,6 +24,7 @@ import {
   AttachmentTextInputDto,
 } from '../../attachments/dto/attachment-inputs.dto';
 import { TaskPriority } from '../enums/task-priority.enum';
+import { TaskAssigneeInputDto } from './task-assignee-input.dto';
 import { TaskRelatedEntityType } from '../enums/task-related-entity-type.enum';
 import { TaskType } from '../enums/task-type.enum';
 
@@ -77,6 +78,18 @@ export class CreateTaskDto {
   @IsOptional()
   @IsUUID()
   assignedToId?: string;
+
+  /**
+   * Everybody on the task, each in a role — the designer, the account
+   * manager, the content creator. When `assignedToId` is left out, the first
+   * person here becomes the lead. On PATCH the list replaces the old one.
+   */
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(20)
+  @ValidateNested({ each: true })
+  @Type(() => TaskAssigneeInputDto)
+  assignees?: TaskAssigneeInputDto[];
 
   /**
    * Left out on purpose in most cases: when it is absent the approver is read

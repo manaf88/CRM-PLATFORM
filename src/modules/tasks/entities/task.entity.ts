@@ -5,6 +5,7 @@ import {
   Index,
   JoinColumn,
   ManyToOne,
+  OneToMany,
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from 'typeorm';
@@ -16,6 +17,7 @@ import { TaskRelatedEntityType } from '../enums/task-related-entity-type.enum';
 import { TaskStatus } from '../enums/task-status.enum';
 import { LegacyTaskType } from '../enums/legacy-task-type.enum';
 import { TaskType } from '../enums/task-type.enum';
+import { TaskAssignee } from './task-assignee.entity';
 import { Campaign } from 'src/modules/campaigns/entities/campaign.entity';
 @Entity('tasks')
 @Index(['companyId'])
@@ -108,6 +110,14 @@ export class Task {
   @ManyToOne(() => User, { nullable: true, onDelete: 'SET NULL' })
   @JoinColumn({ name: 'assigned_to_id' })
   assignedTo!: User | null;
+
+  /**
+   * Everybody on the task and the part each plays. `assignedToId` above is
+   * the lead doer — the one who submits for review — and is kept as the
+   * first of these when the list is what the caller sent.
+   */
+  @OneToMany(() => TaskAssignee, (assignee) => assignee.task)
+  assignees!: TaskAssignee[];
 
   /**
    * Who says yes before this task is finished. Resolved from the
