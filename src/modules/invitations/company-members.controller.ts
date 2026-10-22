@@ -75,6 +75,16 @@ export class CompanyMembersController {
     });
   }
 
+  /**
+   * Read by everybody who creates tasks, not only Account Managers: the task
+   * form picks the people to put on a task from this list, and an Art
+   * Director handing design work out has to be able to see the designers.
+   */
+  @CompanyRoles(
+    CompanyMembershipRole.ACCOUNT_MANAGER,
+    CompanyMembershipRole.SOCIAL_MEDIA_MANAGER,
+    CompanyMembershipRole.ART_DIRECTOR,
+  )
   @Get()
   findMembers(@Param('companyId', ParseUUIDPipe) companyId: string) {
     return this.membershipsService.findAllByCompany(companyId);
