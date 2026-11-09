@@ -1,6 +1,7 @@
 import { ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 
 import helmet from 'helmet';
 import compression from 'compression';
@@ -9,14 +10,12 @@ import cookieParser from 'cookie-parser';
 import { AppModule } from './app.module';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
 
   const configService = app.get(ConfigService);
 
   const port =
-    Number(process.env.PORT) ||
-    configService.get<number>('app.port') ||
-    3000;
+    Number(process.env.PORT) || configService.get<number>('app.port') || 3000;
 
   const frontendUrl =
     configService.get<string>('app.frontendUrl') ||
@@ -36,6 +35,20 @@ async function bootstrap() {
   console.log('allowedOrigins:', JSON.stringify(allowedOrigins));
 
   app.setGlobalPrefix('api');
+
+  // Behind nginx every request arrives from nginx's address, so without this
+  // the rate limiter counts all users as one client — five failed sign-ins
+  // anywhere would lock everybody out of logging in for a minute.
+  // TRUST_PROXY is the number of proxies in front of the API (1 for a single
+  // nginx). Off unless set: trusting X-Forwarded-For with no proxy in front
+  // would let a client pick its own address and dodge the limiter.
+  const trustProxy = process.env.TRUST_PROXY;
+
+  if (trustProxy) {
+    const hops = Number(trustProxy);
+
+    app.set('trust proxy', Number.isNaN(hops) ? trustProxy : hops);
+  }
 
   app.use(helmet());
   app.use(compression());

@@ -8,6 +8,7 @@ import { AddFrontendSeams1790000000000 } from './migrations/1790000000000-AddFro
 import { AddEntityAttachments1790100000000 } from './migrations/1790100000000-AddEntityAttachments';
 import { TaskAdjustments1790200000000 } from './migrations/1790200000000-TaskAdjustments';
 import { AddTaskAssignees1790300000000 } from './migrations/1790300000000-AddTaskAssignees';
+import { TaskStepFlow1790400000000 } from './migrations/1790400000000-TaskStepFlow';
 
 @Module({
   imports: [
@@ -33,6 +34,7 @@ import { AddTaskAssignees1790300000000 } from './migrations/1790300000000-AddTas
           AddEntityAttachments1790100000000,
           TaskAdjustments1790200000000,
           AddTaskAssignees1790300000000,
+          TaskStepFlow1790400000000,
         ],
 
         // Production has no other way to change the schema — there is no

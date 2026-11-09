@@ -6,6 +6,7 @@ import * as argon2 from 'argon2';
 import type { SignOptions } from 'jsonwebtoken';
 
 import { PlatformRole } from '../users/enums/platform-role.enum';
+import { UserStatus } from '../users/enums/user-status.enum';
 import { UsersService } from '../users/users.service';
 import { LoginDto } from './dto/login.dto';
 import { JwtPayload } from './types/jwt-payload.type';
@@ -51,6 +52,19 @@ export class AuthService {
       throw new UnauthorizedException('Invalid credentials');
     }
 
+    // Checked only after the password, so the answer reveals nothing to
+    // somebody who does not already know it. A disabled account gets no
+    // tokens at all — every guarded route already refuses it, but handing it
+    // a token let the frontend believe the sign-in had worked.
+    if (user.status !== UserStatus.ACTIVE) {
+      throw new UnauthorizedException({
+        statusCode: 401,
+        error: 'Unauthorized',
+        code: 'ACCOUNT_DISABLED',
+        message: 'This account has been disabled. Ask an administrator.',
+      });
+    }
+
     const tokens = await this.generateTokens({
       sub: user.id,
       email: user.email,
@@ -71,16 +85,15 @@ export class AuthService {
 
     try {
       payload = await this.jwtService.verifyAsync<JwtPayload>(refreshToken, {
-        secret: this.configService.getOrThrow<string>(
-          'auth.jwtRefreshSecret',
-        ),
+        secret: this.configService.getOrThrow<string>('auth.jwtRefreshSecret'),
       });
     } catch {
       throw new UnauthorizedException('Invalid refresh token');
     }
 
-    const user =
-      await this.usersService.findActiveByIdWithRefreshTokenHash(payload.sub);
+    const user = await this.usersService.findActiveByIdWithRefreshTokenHash(
+      payload.sub,
+    );
 
     if (!user || !user.refreshTokenHash) {
       throw new UnauthorizedException('Invalid refresh token');
@@ -129,15 +142,11 @@ export class AuthService {
 
     const [accessToken, refreshToken] = await Promise.all([
       this.jwtService.signAsync(payload, {
-        secret: this.configService.getOrThrow<string>(
-          'auth.jwtAccessSecret',
-        ),
+        secret: this.configService.getOrThrow<string>('auth.jwtAccessSecret'),
         expiresIn: accessExpiresIn,
       }),
       this.jwtService.signAsync(payload, {
-        secret: this.configService.getOrThrow<string>(
-          'auth.jwtRefreshSecret',
-        ),
+        secret: this.configService.getOrThrow<string>('auth.jwtRefreshSecret'),
         expiresIn: refreshExpiresIn,
       }),
     ]);
@@ -156,10 +165,7 @@ export class AuthService {
       type: argon2.argon2id,
     });
 
-    await this.usersService.updateRefreshTokenHash(
-      userId,
-      refreshTokenHash,
-    );
+    await this.usersService.updateRefreshTokenHash(userId, refreshTokenHash);
   }
 
   private toAuthUser(user: {

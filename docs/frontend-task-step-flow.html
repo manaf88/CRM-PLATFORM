@@ -1,0 +1,503 @@
+<title>Task Step Flow</title>
+<style>
+  :root {
+    --ink:      #191C21;
+    --muted:    #5E6672;
+    --faint:    #8A9199;
+    --line:     #DCE0E3;
+    --hairline: #EDF0F1;
+    --surface:  #F4F7F7;
+    --accent:   #0F5D62;
+    --accent-d: #0A4347;
+    --good:     #2C6A4E;
+    --partial:  #8A6212;
+    --gap:      #9C382A;
+    --get:      #1F5C8B;
+    --post:     #2C6A4E;
+    --patch:    #8A6212;
+    --del:      #9C382A;
+
+    --serif: Georgia, "Iowan Old Style", "Palatino Linotype", Palatino, serif;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: "Cascadia Mono", Consolas, "SF Mono", Menlo, "DejaVu Sans Mono", monospace;
+    --ar: "Segoe UI", Tahoma, "Noto Naskh Arabic", "Traditional Arabic", Arial, sans-serif;
+  }
+
+  @page { size: A4; margin: 16mm 14mm 14mm; }
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0; background: #FFF; color: var(--ink);
+    font-family: var(--sans); font-size: 9.5pt; line-height: 1.55;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+
+  .cover { page-break-after: always; padding-top: 3mm; }
+  .cover__block { background: var(--accent); color: #FFF; padding: 15mm 12mm 13mm; }
+  .cover__eyebrow {
+    font-family: var(--mono); font-size: 8pt; letter-spacing: .18em;
+    text-transform: uppercase; color: #A7CFD1; margin: 0 0 7mm;
+  }
+  .cover__title { font-family: var(--serif); font-size: 27pt; line-height: 1.1; font-weight: 400; margin: 0 0 3mm; }
+  .cover__title-ar { font-family: var(--ar); font-size: 18pt; margin: 0 0 5mm; direction: rtl; color: #DCEDEE; }
+  .cover__sub { font-size: 10.8pt; line-height: 1.5; color: #CFE3E4; margin: 0; max-width: 118mm; }
+  .cover__meta {
+    margin-top: 11mm; display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 6mm; border-top: 1px solid var(--line); padding-top: 5mm;
+  }
+  .cover__meta dt {
+    font-family: var(--mono); font-size: 7.4pt; letter-spacing: .13em;
+    text-transform: uppercase; color: var(--faint); margin: 0 0 1.5mm;
+  }
+  .cover__meta dd { margin: 0; font-size: 9.5pt; }
+
+  h2 {
+    font-family: var(--serif); font-size: 14pt; font-weight: 400;
+    margin: 9mm 0 3mm; padding-bottom: 1.5mm; border-bottom: 1px solid var(--line);
+    page-break-after: avoid;
+  }
+  h2:first-of-type { margin-top: 0; }
+  h2 .sec { font-family: var(--mono); font-size: 9pt; color: var(--accent); margin-right: 2.5mm; }
+  h3 { font-size: 10.3pt; font-weight: 650; margin: 6mm 0 2mm; page-break-after: avoid; }
+  h4 {
+    font-family: var(--mono); font-size: 8pt; letter-spacing: .1em; text-transform: uppercase;
+    color: var(--muted); font-weight: 600; margin: 4mm 0 1.8mm; page-break-after: avoid;
+  }
+  p { margin: 0 0 2.5mm; max-width: 168mm; }
+  ul, ol { margin: 0 0 3mm; padding-left: 5.5mm; max-width: 168mm; }
+  li { margin-bottom: 1.1mm; }
+  strong { font-weight: 650; }
+  em { color: var(--muted); }
+
+  code {
+    font-family: var(--mono); font-size: .89em; background: var(--surface);
+    padding: .5pt 2pt; border-radius: 2px; word-break: break-word;
+  }
+  pre {
+    font-family: var(--mono); font-size: 7.9pt; line-height: 1.45;
+    background: var(--surface); border-left: 2pt solid var(--accent);
+    padding: 3mm 4mm; margin: 0 0 3mm; white-space: pre-wrap;
+    word-break: break-word; break-inside: avoid;
+  }
+  pre code { background: none; padding: 0; font-size: inherit; }
+  pre .cm { color: var(--faint); }
+  pre .bad { color: var(--gap); }
+  pre .ok { color: var(--good); }
+
+  /* arabic */
+  .ar {
+    direction: rtl; text-align: right; font-family: var(--ar);
+    font-size: 10.2pt; line-height: 1.85; background: var(--surface);
+    border-right: 2.5pt solid var(--accent); padding: 3.5mm 4.5mm;
+    margin: 0 0 4mm; break-inside: avoid;
+  }
+  .ar p { margin: 0 0 2mm; max-width: none; }
+  .ar p:last-child { margin-bottom: 0; }
+  .ar__label {
+    font-family: var(--mono); direction: ltr; text-align: right;
+    font-size: 7.2pt; letter-spacing: .12em; text-transform: uppercase;
+    color: var(--accent); margin: 0 0 2mm; font-weight: 600;
+  }
+  .ar code { direction: ltr; display: inline-block; }
+
+  /* tables */
+  table {
+    width: 100%; border-collapse: collapse; margin: 0 0 3.5mm;
+    font-size: 8.5pt; font-variant-numeric: tabular-nums;
+  }
+  caption {
+    caption-side: top; text-align: left; font-family: var(--mono);
+    font-size: 7.5pt; letter-spacing: .1em; text-transform: uppercase;
+    color: var(--muted); padding-bottom: 1.5mm;
+  }
+  th {
+    text-align: left; font-weight: 650; font-size: 8pt;
+    border-bottom: 1.2pt solid var(--ink); padding: 1.7mm 2mm; vertical-align: bottom;
+  }
+  td { border-bottom: 1px solid var(--hairline); padding: 1.6mm 2mm; vertical-align: top; }
+  tbody tr:nth-child(even) { background: #FAFCFC; }
+  tr { break-inside: avoid; }
+  th.c, td.c { text-align: center; }
+  td.mono, th.mono { font-family: var(--mono); font-size: 7.9pt; }
+  .yes { color: var(--good); font-weight: 650; }
+  .no { color: var(--gap); font-weight: 650; }
+
+  /* endpoint cards */
+  .ep {
+    border: 1px solid var(--line); border-left: 2.5pt solid var(--accent);
+    padding: 3.5mm 4mm 3mm; margin: 0 0 4mm; break-inside: avoid;
+  }
+  .ep--wide { break-inside: auto; }
+  .ep__head { display: flex; align-items: baseline; gap: 2.5mm; margin: 0 0 1.5mm; flex-wrap: wrap; }
+  .ep__url { font-family: var(--mono); font-size: 8.8pt; font-weight: 650; word-break: break-all; }
+  .verb {
+    font-family: var(--mono); font-size: 7.4pt; font-weight: 700; letter-spacing: .08em;
+    color: #FFF; padding: .8mm 2mm; border-radius: 2px;
+  }
+  .verb--get { background: var(--get); }
+  .verb--post { background: var(--post); }
+  .verb--patch { background: var(--patch); }
+  .verb--delete { background: var(--del); }
+  .ep__who {
+    font-family: var(--mono); font-size: 7.6pt; color: var(--muted);
+    margin: 0 0 2.5mm; padding-bottom: 1.5mm; border-bottom: 1px solid var(--hairline);
+  }
+  .ep p:last-child, .ep pre:last-child, .ep ul:last-child { margin-bottom: 0; }
+
+  .chip {
+    display: inline-block; font-family: var(--mono); font-size: 7pt;
+    letter-spacing: .07em; text-transform: uppercase; padding: .7mm 1.7mm;
+    border-radius: 2px; font-weight: 600; white-space: nowrap;
+  }
+  .chip--live { background: #E4EFE9; color: var(--good); }
+  .chip--dep { background: #F6EEDC; color: var(--partial); }
+
+  /* role pills, as the UI should render them */
+  .pill {
+    display: inline-block; font-size: 7.6pt; font-weight: 600;
+    background: #E7EFEF; color: var(--accent-d); border-radius: 9px;
+    padding: .6mm 2.2mm; margin-right: 1.2mm;
+  }
+  .pill--muted { background: var(--hairline); color: var(--muted); }
+
+  .callout {
+    border-left: 2.5pt solid var(--accent); background: var(--surface);
+    padding: 3.5mm 4.5mm; margin: 0 0 4mm; break-inside: avoid;
+  }
+  .callout--warn { border-left-color: var(--partial); background: #FCF8EF; }
+  .callout--good { border-left-color: var(--good); background: #F3F8F5; }
+  .callout--gap { border-left-color: var(--gap); background: #FBF3F1; }
+  .callout p:last-child { margin-bottom: 0; }
+  .callout__label {
+    font-family: var(--mono); font-size: 7.3pt; letter-spacing: .12em;
+    text-transform: uppercase; color: var(--accent); margin: 0 0 1.5mm; font-weight: 600;
+  }
+  .callout--warn .callout__label { color: var(--partial); }
+  .callout--good .callout__label { color: var(--good); }
+  .callout--gap .callout__label { color: var(--gap); }
+
+  .ba { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; margin: 0 0 4mm; break-inside: avoid; }
+  .ba__col { border: 1px solid var(--line); padding: 3mm 3.5mm; }
+  .ba__col h4 { margin-top: 0; }
+  .ba__col--before { border-top: 2.5pt solid var(--faint); }
+  .ba__col--after { border-top: 2.5pt solid var(--good); }
+  .ba__col pre { margin-bottom: 0; border-left-width: 1.5pt; }
+
+  .footer-note {
+    margin-top: 8mm; padding-top: 3mm; border-top: 1px solid var(--line);
+    font-size: 8.3pt; color: var(--faint);
+  }
+
+  /* On a screen this is read in a browser, not printed, so it needs the
+     margins @page only gives to paper. Print output is untouched. */
+  @media screen {
+    body { max-width: 980px; margin: 0 auto; padding: 28px 20px 40px; font-size: 11pt; }
+    pre { font-size: 9.5pt; }
+    table { font-size: 10pt; }
+    .table-wrap { overflow-x: auto; }
+  }
+
+  @media screen and (max-width: 640px) {
+    body { padding: 20px 16px 32px; }
+    .ba, .cover__meta { grid-template-columns: 1fr; }
+    .cover__block { padding: 22px 18px; }
+    .cover__title { font-size: 22pt; }
+    table { display: block; overflow-x: auto; white-space: normal; }
+  }
+</style>
+
+<!-- ================= COVER ================= -->
+<section class="cover">
+  <div class="cover__block">
+    <p class="cover__eyebrow">Frontend Guide · Backend Shipped</p>
+    <h1 class="cover__title">Task Step Flow</h1>
+    <p class="cover__sub">One task, one flow. The people on a task now work in order: Jessika does her part, Alice
+      approves it, then — and only then — it reaches Yasin. Each person has their own step, their own status and their
+      own clock, and everybody can see where the flow stands.</p>
+  </div>
+
+  <dl class="cover__meta">
+    <div><dt>For</dt><dd>Frontend</dd></div>
+    <div><dt>Status</dt><dd>On the backend branch, ready to integrate</dd></div>
+    <div><dt>Date</dt><dd>9 November 2026</dd></div>
+  </dl>
+
+  <div class="callout callout--gap" style="margin-top:8mm">
+    <p class="callout__label">This replaces two rules from the Task People guide (22 October)</p>
+    <p><b>1.</b> People on a task are <b>no longer all notified at once</b>. Only the person whose turn it is hears
+      about it; the next person is told when the previous step is finished.<br>
+      <b>2.</b> <b>Not anybody on the task can submit any more</b> — only the person holding the live step, and only on
+      their turn.</p>
+    <p>Everything else from that guide stands: the <code>assignees</code> field, the seven roles, the duplicate and
+      membership errors, and <code>GET /me/memberships</code>.</p>
+  </div>
+</section>
+
+<!-- ================= 1 ================= -->
+<h2><span class="sec">1</span>How it works</h2>
+
+<p>The order of the <code>assignees</code> list <b>is</b> the order of the flow. Each item is a step, and a step may
+  name its own approver.</p>
+
+<table>
+  <caption>The example</caption>
+  <thead><tr><th style="width:8%" class="c">Step</th><th style="width:22%">Person</th><th style="width:24%">Role</th><th>Approver</th></tr></thead>
+  <tbody>
+    <tr><td class="c">1</td><td>Jessika</td><td>Account Manager</td><td>Alice — must approve before step 2</td></tr>
+    <tr><td class="c">2</td><td>Yasin</td><td>Designer</td><td>Omar</td></tr>
+    <tr><td class="c">3</td><td>Amr</td><td>Art Director</td><td>none — done when Amr submits</td></tr>
+  </tbody>
+</table>
+
+<pre><code>Jessika ──start──▶ working ──submit──▶ Alice reviews ──approve──▶ <b>Yasin's turn</b>
+                                             │
+                                             └──request changes──▶ back to Jessika (step 1)
+
+Yasin ──start──▶ working ──submit──▶ Omar reviews ──approve──▶ <b>Amr's turn</b>
+
+Amr ──start──▶ working ──submit──▶ (no approver) ──▶ <b>task DONE</b>, creator notified</code></pre>
+
+<table>
+  <thead><tr><th style="width:30%">Rule</th><th>Detail</th></tr></thead>
+  <tbody>
+    <tr><td>Who is told when</td><td>Only the person whose step was just reached. Yasin hears nothing until Alice approves Jessika's step</td></tr>
+    <tr><td>Clocks</td><td>Each step has its own <code>startedAt</code>. Jessika starting does not start Yasin's clock</td></tr>
+    <tr><td>Sent back</td><td>Goes back to <b>the same step and the same person</b>, never to step 1 — later steps stay waiting</td></tr>
+    <tr><td>No approver on a step</td><td>The step is finished the moment its person submits it, and the next step is reached</td></tr>
+    <tr><td>Last step finished</td><td>The task becomes <code>DONE</code>, and whoever created it is notified</td></tr>
+    <tr><td>Without people</td><td>A task with no <code>assignees</code> works exactly as before — one assignee, one approver</td></tr>
+  </tbody>
+</table>
+
+<!-- ================= 2 ================= -->
+<h2><span class="sec">2</span>Creating a flow</h2>
+
+<div class="ep ep--wide">
+  <p class="ep__head"><span class="verb verb--post">POST</span><span class="ep__url">/api/companies/:companyId/tasks</span><span class="chip chip--dep">extended</span></p>
+  <p class="ep__who">Who: Account Manager, Social Media Manager, Art Director</p>
+  <pre><code>{
+  "title": "Launch carousel",
+  "taskTypes": ["DESIGN", "CAPTIONS"],
+  "assignees": [                                         <span class="cm">// in order — this IS the flow</span>
+    { "userId": "&lt;jessika&gt;", "role": "ACCOUNT_MANAGER", "approverId": "&lt;alice&gt;" },  <span class="ok">// approverId NEW</span>
+    { "userId": "&lt;yasin&gt;",   "role": "DESIGNER",        "approverId": "&lt;omar&gt;" },
+    { "userId": "&lt;amr&gt;",     "role": "ART_DIRECTOR" }   <span class="cm">// no approver</span>
+  ]
+}
+
+<span class="cm">// 201 → the task. Only Jessika is notified:
+// "\"Launch carousel\" is ready for you — step 1 of 3, as Account Manager"</span></code></pre>
+  <ul>
+    <li><code>approverId</code> is optional per step and must be an active member of the client — otherwise
+      <b>422</b> <code>ASSIGNEE_NOT_A_MEMBER</code>.</li>
+    <li>With <code>assignees</code>, the task-level <code>assignedToId</code> and <code>approverId</code> are
+      <b>ignored</b> — the flow decides them (section 4). The responsibility matrix is not consulted for flows.</li>
+    <li>Saved as a draft (<code>isDraft: true</code>), the flow does not begin: nobody is notified until
+      <code>publish-draft</code>, which makes step 1 somebody's turn.</li>
+  </ul>
+</div>
+
+<!-- ================= 3 ================= -->
+<h2><span class="sec">3</span>The steps in every task response</h2>
+
+<pre><code>"assignees": [                                  <span class="cm">// always sorted by stepOrder</span>
+  {
+    "id": "a1f0…",
+    "stepOrder": 1,                             <span class="ok">// NEW</span>
+    "status": "DONE",                           <span class="ok">// NEW — see the table below</span>
+    "userId": "&lt;jessika&gt;", "role": "ACCOUNT_MANAGER",
+    "user": { "id": "…", "fullName": "Jessika", "email": "…", "status": "ACTIVE" },
+    "approverId": "&lt;alice&gt;",                    <span class="ok">// NEW</span>
+    "approver": { "id": "…", "fullName": "Alice", "email": "…", "status": "ACTIVE" },  <span class="ok">// NEW</span>
+    "reachedAt":   "2026-11-09T08:00:00.000Z",  <span class="ok">// NEW — became her turn</span>
+    "startedAt":   "2026-11-09T08:20:00.000Z",  <span class="ok">// NEW — her clock started</span>
+    "submittedAt": "2026-11-09T11:05:00.000Z",  <span class="ok">// NEW — handed to Alice</span>
+    "reviewedAt":  "2026-11-09T13:40:00.000Z",  <span class="ok">// NEW — Alice decided</span>
+    "completedAt": "2026-11-09T13:40:00.000Z",  <span class="ok">// NEW — step finished</span>
+    "reviewNote": null,                         <span class="ok">// NEW — Alice's last note if she sent it back</span>
+    "assignedById": "&lt;amr&gt;", "createdAt": "…"
+  },
+  { "stepOrder": 2, "status": "IN_PROGRESS", "userId": "&lt;yasin&gt;", … },
+  { "stepOrder": 3, "status": "PENDING",     "userId": "&lt;amr&gt;",   … }
+]</code></pre>
+
+<table>
+  <caption>Step status</caption>
+  <thead><tr><th style="width:20%" class="mono">status</th><th style="width:30%">Meaning</th><th>Suggested display</th></tr></thead>
+  <tbody>
+    <tr><td class="mono">PENDING</td><td>Not reached yet</td><td>Grey — "Waiting for step 1"</td></tr>
+    <tr><td class="mono">TODO</td><td>Their turn, not started</td><td>"Your turn" / "Jessika's turn"</td></tr>
+    <tr><td class="mono">IN_PROGRESS</td><td>Working — their clock is running</td><td>"Working since 08:20"</td></tr>
+    <tr><td class="mono">IN_REVIEW</td><td>With this step's approver</td><td>"Waiting on Alice"</td></tr>
+    <tr><td class="mono">DONE</td><td>Finished (approved, if it had an approver)</td><td>Green tick</td></tr>
+  </tbody>
+</table>
+
+<p>At most one step is ever <code>TODO</code>, <code>IN_PROGRESS</code> or <code>IN_REVIEW</code> — that is the
+  <b>live step</b>. Time each person spent: <code>completedAt − startedAt</code> (or <code>now − startedAt</code>
+  while working); time waiting on the approver: <code>reviewedAt − submittedAt</code>.</p>
+
+<div class="callout">
+  <p class="callout__label">Suggested UI — the flow on the task page</p>
+  <p>A vertical timeline, one row per step: avatar, name, role, status chip, their own duration, and the approver with
+    their decision. The live step highlighted. This is the "see everybody and their flow" view.</p>
+</div>
+
+<!-- ================= 4 ================= -->
+<h2><span class="sec">4</span>The task follows the live step</h2>
+
+<p>The task's own fields always describe whoever holds the live step. That is what keeps My tasks, the approval
+  queues, the ageing reminders and the dashboards working without knowing about steps.</p>
+
+<table>
+  <thead><tr><th style="width:30%" class="mono">Task field</th><th>In a flow</th></tr></thead>
+  <tbody>
+    <tr><td class="mono">assignedToId / assignedTo</td><td>The live step's person</td></tr>
+    <tr><td class="mono">approverId / approver</td><td>The live step's approver (null if it has none)</td></tr>
+    <tr><td class="mono">status</td><td><code>TODO</code> / <code>IN_PROGRESS</code> / <code>IN_REVIEW</code> from the live step; <code>DONE</code> when every step is done; <code>CANCELED</code> if cancelled</td></tr>
+    <tr><td class="mono">submittedForReviewAt</td><td>The live step's <code>submittedAt</code> while it is in review</td></tr>
+    <tr><td class="mono">startedAt</td><td>When the <b>first</b> step started — when the task as a whole began</td></tr>
+    <tr><td class="mono">reviewNote</td><td>The last note any step approver wrote</td></tr>
+  </tbody>
+</table>
+
+<!-- ================= 5 ================= -->
+<h2><span class="sec">5</span>Moving through the flow</h2>
+
+<p><b>Same endpoints as before</b> — in a task with steps they act on the live step.</p>
+
+<table>
+  <thead><tr><th style="width:38%">Action</th><th style="width:22%">Who</th><th>Effect</th></tr></thead>
+  <tbody>
+    <tr><td><span class="mono">PATCH …/tasks/:id/status</span><br><code>{ "status": "IN_PROGRESS" }</code></td><td>The live step's person</td><td>Starts their step (<code>TODO → IN_PROGRESS</code>), their clock starts. Supervisors are told work began</td></tr>
+    <tr><td><span class="mono">POST …/tasks/:id/submit-for-review</span></td><td>The live step's person</td><td>With an approver → step <code>IN_REVIEW</code>, approver notified. Without → step <code>DONE</code>, next step reached. Allowed from <code>TODO</code> too (starts and submits)</td></tr>
+    <tr><td><span class="mono">POST …/tasks/:id/approve</span></td><td>The live step's approver</td><td>Step <code>DONE</code>; its person told "approved"; next person told "your turn"</td></tr>
+    <tr><td><span class="mono">POST …/tasks/:id/request-changes</span><br><code>{ "note": "…" }</code></td><td>The live step's approver</td><td>Step back to <code>IN_PROGRESS</code>, same person, note stored and sent to them</td></tr>
+    <tr><td><span class="mono">PATCH …/tasks/:id/status</span><br><code>{ "status": "CANCELED" }</code></td><td>As before</td><td>Cancels the whole task, from any step</td></tr>
+  </tbody>
+</table>
+
+<p>Platform admins can act for anybody, as everywhere else; the activity log keeps who really did it. Each event is in
+  the activity log with <code>stepId</code>, <code>stepOrder</code>, <code>stepUserId</code>, <code>role</code> in its
+  metadata; a step finished without an approver is logged as <code>STEP_COMPLETED</code> (new action).</p>
+
+<h4>Errors</h4>
+<pre><code><span class="cm">// 403 — not your turn (Yasin pressing start while it is Jessika's step)</span>
+{ "statusCode": 403, "error": "Forbidden", "code": "NOT_YOUR_STEP",
+  "message": "It is not your turn: step 1 belongs to somebody else" }
+
+<span class="cm">// 403 — approving a step you are not the approver of</span>
+{ "statusCode": 403, "code": "NOT_YOUR_STEP",
+  "message": "Only the approver of step 1 can approve it" }
+
+<span class="cm">// 409 — wrong moment for the action (e.g. approving a step nobody submitted)</span>
+{ "statusCode": 409, "code": "INVALID_TRANSITION",
+  "message": "Step 2 is IN_PROGRESS and cannot take the action approve",
+  "from": "IN_PROGRESS", "action": "approve", "stepOrder": 2 }
+
+<span class="cm">// 409 — any status other than IN_PROGRESS or CANCELED on a flow</span>
+{ "statusCode": 409, "code": "STEP_FLOW_ONLY",
+  "message": "This task runs as a flow of steps: start your step, submit it, or cancel the task.",
+  "to": "DONE" }</code></pre>
+
+<div class="callout callout--warn">
+  <p class="callout__label">Which buttons to show</p>
+  <p>Find the live step (the one with status <code>TODO</code>, <code>IN_PROGRESS</code> or <code>IN_REVIEW</code>).
+    Show <b>Start</b> / <b>Submit</b> only to its <code>userId</code>, and <b>Approve</b> / <b>Request changes</b>
+    only to its <code>approverId</code>. Everybody else sees the timeline, read-only. On a flow, remove the free status
+    dropdown — only Cancel remains.</p>
+</div>
+
+<!-- ================= 6 ================= -->
+<h2><span class="sec">6</span>Changing the flow</h2>
+
+<div class="ep ep--wide">
+  <p class="ep__head"><span class="verb verb--patch">PATCH</span><span class="ep__url">/api/companies/:companyId/tasks/:taskId</span><span class="chip chip--dep">changed</span></p>
+  <pre><code>{ "assignees": [ …the whole flow, in order… ] }
+
+<span class="cm">// 409 — a step that has started was changed, removed or moved</span>
+{ "statusCode": 409, "code": "STEP_FLOW_STARTED",
+  "message": "Steps that have started cannot be changed or reordered. Keep them first, as they are, and change only the steps still ahead.",
+  "lockedSteps": [ { "stepOrder": 1, "userId": "…", "role": "ACCOUNT_MANAGER", "approverId": "…" } ] }</code></pre>
+  <ul>
+    <li>Steps that are <code>IN_PROGRESS</code>, <code>IN_REVIEW</code> or <code>DONE</code> are <b>history</b>: send
+      them first, unchanged. Everything after them can be added, removed or reordered.</li>
+    <li>If the live step is still <code>TODO</code> (nobody started), it can be replaced too; the new first person is
+      told it is their turn. If the same person stays first, they keep their turn and are not told twice.</li>
+    <li>Adding a step to a finished flow re-opens it: the new step becomes somebody's turn.</li>
+    <li>Changing the approver on the fly ("Omar is on holiday"): send <code>{ "approverId": "…" }</code> — on a flow it
+      goes onto the <b>live step</b>, including one already waiting in review.</li>
+    <li><code>assignedToId</code> cannot be set on a flow — <b>400</b>. Change the steps instead.</li>
+  </ul>
+</div>
+
+<!-- ================= 7 ================= -->
+<h2><span class="sec">7</span>Notifications</h2>
+
+<table>
+  <thead><tr><th style="width:24%">When</th><th style="width:16%">To</th><th style="width:26%" class="mono">type</th><th>Message</th></tr></thead>
+  <tbody>
+    <tr><td>A step is reached</td><td>Its person</td><td class="mono">TASK_ASSIGNED</td><td>"Launch carousel" is ready for you — step 2 of 3, as Designer</td></tr>
+    <tr><td>Step submitted</td><td>Step approver</td><td class="mono">TASK_SUBMITTED_FOR_REVIEW</td><td>Yasin submitted "Launch carousel" for your review</td></tr>
+    <tr><td>Step approved</td><td>Its person</td><td class="mono">TASK_APPROVED</td><td>Omar approved your step on "Launch carousel"</td></tr>
+    <tr><td>Changes requested</td><td>Its person</td><td class="mono">TASK_CHANGES_REQUESTED</td><td>Omar requested changes on your step of "…": &lt;note&gt;</td></tr>
+    <tr><td>Step started</td><td>Supervisors</td><td class="mono">TASK_STARTED</td><td>Yasin started working on "…"</td></tr>
+    <tr><td>Last step done</td><td>Task creator</td><td class="mono">TASK_STATUS_CHANGED</td><td>Every step of "…" is done</td></tr>
+  </tbody>
+</table>
+<p>No new notification types — the existing labels and icons apply. Step details are in <code>metadata</code>:
+  <code>stepId</code>, <code>stepOrder</code>, <code>stepCount</code> (on "your turn"), <code>role</code>,
+  <code>approverId</code>. The 24h/48h ageing reminders also work per step, because they read the task's mirrored
+  review clock. Nobody is notified about their own action.</p>
+
+<!-- ================= 8 ================= -->
+<h2><span class="sec">8</span>My tasks and the queues</h2>
+<ul>
+  <li><b>My tasks</b> (<code>GET …/tasks/my</code>) shows a flow to a person once their step has been
+    <b>reached</b> — and keeps showing it after their step is done. A step still <code>PENDING</code> does not put the
+    task in their list: it is not theirs yet.</li>
+  <li><b>Approval queue</b> (<code>…/tasks/approval-queue</code>, <code>/me/approval-queue</code>) shows a flow to the
+    live step's approver while that step is in review — no change needed on your side.</li>
+</ul>
+
+<!-- ================= 9 ================= -->
+<h2><span class="sec">9</span>Frontend checklist</h2>
+<table>
+  <thead><tr><th style="width:6%" class="c">#</th><th style="width:28%">Where</th><th>Change</th><th style="width:12%">Needed</th></tr></thead>
+  <tbody>
+    <tr><td class="c">1</td><td>Types</td><td><code>TaskAssignee</code> gains <code>stepOrder</code>, <code>status</code>, <code>approverId</code>, <code>approver</code>, <code>reachedAt</code>, <code>startedAt</code>, <code>submittedAt</code>, <code>reviewedAt</code>, <code>completedAt</code>, <code>reviewNote</code>; <code>TaskStepStatus</code> union</td><td><b>Required</b></td></tr>
+    <tr><td class="c">2</td><td>Task form</td><td>Ordered rows (drag to reorder) with person, role and optional approver; send in order</td><td><b>Required</b></td></tr>
+    <tr><td class="c">3</td><td>Task page</td><td>Flow timeline; buttons only for the live step's person / approver</td><td><b>Required</b></td></tr>
+    <tr><td class="c">4</td><td>Status control</td><td>On a flow: no free dropdown, only Cancel</td><td><b>Required</b></td></tr>
+    <tr><td class="c">5</td><td>Edit task</td><td>Lock started steps in the UI; handle <code>STEP_FLOW_STARTED</code></td><td>Should</td></tr>
+    <tr><td class="c">6</td><td>Errors</td><td><code>NOT_YOUR_STEP</code>, <code>STEP_FLOW_ONLY</code>, <code>STEP_FLOW_STARTED</code>; refresh on any 409</td><td>Should</td></tr>
+    <tr><td class="c">7</td><td>Reporting</td><td>Per-person duration from each step's timestamps</td><td>Could</td></tr>
+  </tbody>
+</table>
+
+<!-- ================= 10 ================= -->
+<h2><span class="sec">10</span>Deployment</h2>
+<table>
+  <tbody>
+    <tr><td style="width:28%">Migration</td><td><code>TaskStepFlow1790400000000</code>, after <code>AddTaskAssignees</code>. Runs at boot, safe to run twice. Adds the step columns, numbers any existing rows in the order they were added, and makes step 1 of every live task somebody's turn.</td></tr>
+    <tr><td>Environment / dependencies</td><td>None new.</td></tr>
+    <tr><td>Order of release</td><td>Ship together with the Task People changes — it is the same table. Backend first is safe: the current UI keeps working; it just will not show the flow yet.</td></tr>
+    <tr><td>Staging check</td><td>Create Jessika (approver Alice) → Yasin → Amr. Check: only Jessika notified; Yasin cannot start; Alice approves → Yasin notified; Amr submits → task DONE, creator notified.</td></tr>
+    <tr><td>Tests</td><td>119 unit tests pass; 12 cover the flow.</td></tr>
+  </tbody>
+</table>
+
+<div class="callout callout--good">
+  <p class="callout__label">If you need something adjusted</p>
+  <ul>
+    <li><b>Strictly one step at a time.</b> Two people working in parallel (design and captions at once) would need
+      "same step number" support — say if you want it.</li>
+    <li><b>Sent back goes to the same step.</b> Alternative: a step approver could send it back to an earlier step.</li>
+    <li><b>Flows skip the responsibility matrix.</b> Alternative: a step with no approver takes one from the matrix by
+      its role.</li>
+    <li><b>Creator told when the flow finishes.</b> Alternative: nobody, or the account manager step.</li>
+  </ul>
+</div>
+
+<p class="footer-note">Task step flow · frontend integration guide · 9 November 2026 · Solutions Platform. Updates the
+  Task People &amp; Memberships guide of 22 October. Source: <code>api/docs/frontend-task-step-flow.html</code>.</p>

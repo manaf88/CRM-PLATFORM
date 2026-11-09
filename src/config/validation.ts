@@ -65,6 +65,10 @@ export const envValidationSchema = Joi.object({
   SMTP_PASSWORD: Joi.string().optional(),
   MAIL_FROM: Joi.string().default('Solutions Platform <no-reply@localhost>'),
 
+  // Proxies in front of the API — 1 behind a single nginx. Unset means the
+  // client address is taken from the TCP connection.
+  TRUST_PROXY: Joi.string().optional(),
+
   // Daily digest send hour, in DASHBOARD_TIMEZONE.
   DIGEST_HOUR: Joi.number().min(0).max(23).default(8),
 });

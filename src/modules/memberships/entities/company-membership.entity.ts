@@ -50,7 +50,10 @@ export class CompanyMembership {
     enum: CompanyMembershipRole,
     enumName: 'company_memberships_role_enum',
     array: true,
-    default: () => "'{}'",
+    // An array literal, not a function: TypeORM renders a function default
+    // on an enum array as the function's source text, which breaks
+    // synchronize in development.
+    default: [],
   })
   roles!: CompanyMembershipRole[];
 

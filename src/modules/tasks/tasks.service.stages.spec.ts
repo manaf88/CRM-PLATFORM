@@ -78,6 +78,7 @@ describe('TasksService stage chaining', () => {
       {
         transaction: (callback: (m: unknown) => Promise<unknown>) =>
           callback(manager),
+        getRepository: () => ({ count: () => Promise.resolve(0) }),
       } as never,
       { create: () => Promise.resolve({}) } as unknown as NotificationsService,
       {} as never,

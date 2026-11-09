@@ -9,6 +9,7 @@ import { Repository } from 'typeorm';
 
 import * as argon2 from 'argon2';
 
+import { CompanyMembershipRole } from '../memberships/enums/company-membership-role.enum';
 import { MembershipsService } from '../memberships/memberships.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
@@ -24,12 +25,27 @@ type CreateUserInput = {
 };
 
 /** An employee together with the clients they currently work on. */
+/**
+ * Who a person is to the agency. A CLIENT is somebody whose only memberships
+ * are client-side roles; everybody else — admins, anybody holding an agency
+ * role anywhere, and a new hire not yet put on any client — is an EMPLOYEE.
+ */
+export type UserType = 'EMPLOYEE' | 'CLIENT';
+
+export type UserTypeFilter = 'employees' | 'clients' | 'all';
+
+const CLIENT_ROLES: string[] = [
+  CompanyMembershipRole.CLIENT_OWNER,
+  CompanyMembershipRole.CLIENT_REVIEWER,
+];
+
 export type EmployeeView = {
   id: string;
   email: string;
   fullName: string;
   platformRole: PlatformRole;
   status: UserStatus;
+  userType: UserType;
   createdAt: Date;
   clients: Array<{
     membershipId: string;
@@ -90,31 +106,53 @@ export class UsersService {
     });
   }
 
-  /** Every employee with the clients they work on. */
-  async findAllEmployees(): Promise<EmployeeView[]> {
+  /**
+   * Every account with the clients they work on. `type` narrows it to staff
+   * or to client contacts; left out it returns everybody, as it always has,
+   * so nothing that reads the full list changes.
+   */
+  async findAllEmployees(
+    type: UserTypeFilter = 'all',
+  ): Promise<EmployeeView[]> {
     const users = await this.usersRepository.find({
       order: {
         createdAt: 'DESC',
       },
     });
 
-    const memberships =
-      await this.membershipsService.findActiveMembershipsForUsers(
-        users.map((user) => user.id),
+    const userIds = users.map((user) => user.id);
+
+    const [memberships, everMemberships] = await Promise.all([
+      this.membershipsService.findActiveMembershipsForUsers(userIds),
+      this.membershipsService.findAllMembershipsForUsers(userIds),
+    ]);
+
+    const typeOf = (user: User): UserType =>
+      this.userTypeOf(
+        user,
+        everMemberships.filter((membership) => membership.userId === user.id),
       );
 
-    return users.map((user) => ({
-      ...this.toEmployeeBase(user),
-      clients: memberships
-        .filter((membership) => membership.userId === user.id)
-        .map((membership) => ({
-          membershipId: membership.id,
-          companyId: membership.companyId,
-          companyName: membership.company?.name ?? '',
-          role: membership.role,
-          roles: membership.effectiveRoles,
-        })),
-    }));
+    return users
+      .filter(
+        (user) =>
+          type === 'all' ||
+          (type === 'employees' && typeOf(user) === 'EMPLOYEE') ||
+          (type === 'clients' && typeOf(user) === 'CLIENT'),
+      )
+      .map((user) => ({
+        ...this.toEmployeeBase(user),
+        userType: typeOf(user),
+        clients: memberships
+          .filter((membership) => membership.userId === user.id)
+          .map((membership) => ({
+            membershipId: membership.id,
+            companyId: membership.companyId,
+            companyName: membership.company?.name ?? '',
+            role: membership.role,
+            roles: membership.effectiveRoles,
+          })),
+      }));
   }
 
   async findOneEmployee(userId: string): Promise<EmployeeView> {
@@ -126,11 +164,14 @@ export class UsersService {
       throw new NotFoundException('User not found');
     }
 
-    const memberships =
-      await this.membershipsService.findActiveMembershipsForUsers([user.id]);
+    const [memberships, everMemberships] = await Promise.all([
+      this.membershipsService.findActiveMembershipsForUsers([user.id]),
+      this.membershipsService.findAllMembershipsForUsers([user.id]),
+    ]);
 
     return {
       ...this.toEmployeeBase(user),
+      userType: this.userTypeOf(user, everMemberships),
       clients: memberships.map((membership) => ({
         membershipId: membership.id,
         companyId: membership.companyId,
@@ -142,6 +183,7 @@ export class UsersService {
   }
 
   async updateEmployee(
+    actor: { id: string; platformRole: PlatformRole },
     userId: string,
     dto: UpdateUserDto,
   ): Promise<EmployeeView> {
@@ -151,6 +193,28 @@ export class UsersService {
 
     if (!user) {
       throw new NotFoundException('User not found');
+    }
+
+    // A Super Admin's account is touched by Super Admins only. Otherwise an
+    // Agency Admin could reset a Super Admin's password and sign in as them —
+    // the one escalation the role split exists to prevent.
+    if (
+      user.platformRole === PlatformRole.SUPER_ADMIN &&
+      actor.platformRole !== PlatformRole.SUPER_ADMIN
+    ) {
+      throw new ForbiddenException(
+        'Only a Super Admin can change a Super Admin account',
+      );
+    }
+
+    // Nobody switches themselves off: there would be nobody left in the
+    // session to switch them back on.
+    if (
+      actor.id === user.id &&
+      dto.status !== undefined &&
+      dto.status !== UserStatus.ACTIVE
+    ) {
+      throw new ForbiddenException('You cannot deactivate your own account');
     }
 
     // Patched column by column rather than save()d: passwordHash and
@@ -274,7 +338,29 @@ export class UsersService {
     }
   }
 
-  private toEmployeeBase(user: User): Omit<EmployeeView, 'clients'> {
+  private userTypeOf(
+    user: User,
+    memberships: {
+      roles: CompanyMembershipRole[];
+      role: CompanyMembershipRole;
+    }[],
+  ): UserType {
+    if (user.platformRole !== PlatformRole.USER || memberships.length === 0) {
+      return 'EMPLOYEE';
+    }
+
+    const roles = memberships.flatMap((membership) =>
+      membership.roles?.length ? membership.roles : [membership.role],
+    );
+
+    return roles.every((role) => CLIENT_ROLES.includes(role))
+      ? 'CLIENT'
+      : 'EMPLOYEE';
+  }
+
+  private toEmployeeBase(
+    user: User,
+  ): Omit<EmployeeView, 'clients' | 'userType'> {
     return {
       id: user.id,
       email: user.email,

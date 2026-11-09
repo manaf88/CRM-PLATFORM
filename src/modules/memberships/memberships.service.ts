@@ -121,6 +121,23 @@ export class MembershipsService {
     });
   }
 
+  /**
+   * Every membership these users have ever had, whatever its status. Used to
+   * tell staff from client contacts: a client whose access was suspended is
+   * still a client.
+   */
+  async findAllMembershipsForUsers(
+    userIds: string[],
+  ): Promise<CompanyMembership[]> {
+    if (userIds.length === 0) {
+      return [];
+    }
+
+    return this.membershipsRepository.find({
+      where: { userId: In(userIds) },
+    });
+  }
+
   async existsActiveMembership(
     userId: string,
     companyId: string,

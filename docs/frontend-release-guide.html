@@ -1,0 +1,716 @@
+<title>Release Integration Guide</title>
+<style>
+  :root {
+    --ink:      #191C21;
+    --muted:    #5E6672;
+    --faint:    #8A9199;
+    --line:     #DCE0E3;
+    --hairline: #EDF0F1;
+    --surface:  #F4F7F7;
+    --accent:   #0F5D62;
+    --accent-d: #0A4347;
+    --good:     #2C6A4E;
+    --partial:  #8A6212;
+    --gap:      #9C382A;
+    --get:      #1F5C8B;
+    --post:     #2C6A4E;
+    --patch:    #8A6212;
+    --del:      #9C382A;
+
+    --serif: Georgia, "Iowan Old Style", "Palatino Linotype", Palatino, serif;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: "Cascadia Mono", Consolas, "SF Mono", Menlo, "DejaVu Sans Mono", monospace;
+    --ar: "Segoe UI", Tahoma, "Noto Naskh Arabic", "Traditional Arabic", Arial, sans-serif;
+  }
+
+  @page { size: A4; margin: 16mm 14mm 14mm; }
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0; background: #FFF; color: var(--ink);
+    font-family: var(--sans); font-size: 9.5pt; line-height: 1.55;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+
+  .cover { page-break-after: always; padding-top: 3mm; }
+  .cover__block { background: var(--accent); color: #FFF; padding: 15mm 12mm 13mm; }
+  .cover__eyebrow {
+    font-family: var(--mono); font-size: 8pt; letter-spacing: .18em;
+    text-transform: uppercase; color: #A7CFD1; margin: 0 0 7mm;
+  }
+  .cover__title { font-family: var(--serif); font-size: 27pt; line-height: 1.1; font-weight: 400; margin: 0 0 3mm; }
+  .cover__title-ar { font-family: var(--ar); font-size: 18pt; margin: 0 0 5mm; direction: rtl; color: #DCEDEE; }
+  .cover__sub { font-size: 10.8pt; line-height: 1.5; color: #CFE3E4; margin: 0; max-width: 118mm; }
+  .cover__meta {
+    margin-top: 11mm; display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 6mm; border-top: 1px solid var(--line); padding-top: 5mm;
+  }
+  .cover__meta dt {
+    font-family: var(--mono); font-size: 7.4pt; letter-spacing: .13em;
+    text-transform: uppercase; color: var(--faint); margin: 0 0 1.5mm;
+  }
+  .cover__meta dd { margin: 0; font-size: 9.5pt; }
+
+  h2 {
+    font-family: var(--serif); font-size: 14pt; font-weight: 400;
+    margin: 9mm 0 3mm; padding-bottom: 1.5mm; border-bottom: 1px solid var(--line);
+    page-break-after: avoid;
+  }
+  h2:first-of-type { margin-top: 0; }
+  h2 .sec { font-family: var(--mono); font-size: 9pt; color: var(--accent); margin-right: 2.5mm; }
+  h3 { font-size: 10.3pt; font-weight: 650; margin: 6mm 0 2mm; page-break-after: avoid; }
+  h4 {
+    font-family: var(--mono); font-size: 8pt; letter-spacing: .1em; text-transform: uppercase;
+    color: var(--muted); font-weight: 600; margin: 4mm 0 1.8mm; page-break-after: avoid;
+  }
+  p { margin: 0 0 2.5mm; max-width: 168mm; }
+  ul, ol { margin: 0 0 3mm; padding-left: 5.5mm; max-width: 168mm; }
+  li { margin-bottom: 1.1mm; }
+  strong { font-weight: 650; }
+  em { color: var(--muted); }
+
+  code {
+    font-family: var(--mono); font-size: .89em; background: var(--surface);
+    padding: .5pt 2pt; border-radius: 2px; word-break: break-word;
+  }
+  pre {
+    font-family: var(--mono); font-size: 7.9pt; line-height: 1.45;
+    background: var(--surface); border-left: 2pt solid var(--accent);
+    padding: 3mm 4mm; margin: 0 0 3mm; white-space: pre-wrap;
+    word-break: break-word; break-inside: avoid;
+  }
+  pre code { background: none; padding: 0; font-size: inherit; }
+  pre .cm { color: var(--faint); }
+  pre .bad { color: var(--gap); }
+  pre .ok { color: var(--good); }
+
+  /* arabic */
+  .ar {
+    direction: rtl; text-align: right; font-family: var(--ar);
+    font-size: 10.2pt; line-height: 1.85; background: var(--surface);
+    border-right: 2.5pt solid var(--accent); padding: 3.5mm 4.5mm;
+    margin: 0 0 4mm; break-inside: avoid;
+  }
+  .ar p { margin: 0 0 2mm; max-width: none; }
+  .ar p:last-child { margin-bottom: 0; }
+  .ar__label {
+    font-family: var(--mono); direction: ltr; text-align: right;
+    font-size: 7.2pt; letter-spacing: .12em; text-transform: uppercase;
+    color: var(--accent); margin: 0 0 2mm; font-weight: 600;
+  }
+  .ar code { direction: ltr; display: inline-block; }
+
+  /* tables */
+  table {
+    width: 100%; border-collapse: collapse; margin: 0 0 3.5mm;
+    font-size: 8.5pt; font-variant-numeric: tabular-nums;
+  }
+  caption {
+    caption-side: top; text-align: left; font-family: var(--mono);
+    font-size: 7.5pt; letter-spacing: .1em; text-transform: uppercase;
+    color: var(--muted); padding-bottom: 1.5mm;
+  }
+  th {
+    text-align: left; font-weight: 650; font-size: 8pt;
+    border-bottom: 1.2pt solid var(--ink); padding: 1.7mm 2mm; vertical-align: bottom;
+  }
+  td { border-bottom: 1px solid var(--hairline); padding: 1.6mm 2mm; vertical-align: top; }
+  tbody tr:nth-child(even) { background: #FAFCFC; }
+  tr { break-inside: avoid; }
+  th.c, td.c { text-align: center; }
+  td.mono, th.mono { font-family: var(--mono); font-size: 7.9pt; }
+  .yes { color: var(--good); font-weight: 650; }
+  .no { color: var(--gap); font-weight: 650; }
+
+  /* endpoint cards */
+  .ep {
+    border: 1px solid var(--line); border-left: 2.5pt solid var(--accent);
+    padding: 3.5mm 4mm 3mm; margin: 0 0 4mm; break-inside: avoid;
+  }
+  .ep--wide { break-inside: auto; }
+  .ep__head { display: flex; align-items: baseline; gap: 2.5mm; margin: 0 0 1.5mm; flex-wrap: wrap; }
+  .ep__url { font-family: var(--mono); font-size: 8.8pt; font-weight: 650; word-break: break-all; }
+  .verb {
+    font-family: var(--mono); font-size: 7.4pt; font-weight: 700; letter-spacing: .08em;
+    color: #FFF; padding: .8mm 2mm; border-radius: 2px;
+  }
+  .verb--get { background: var(--get); }
+  .verb--post { background: var(--post); }
+  .verb--patch { background: var(--patch); }
+  .verb--delete { background: var(--del); }
+  .ep__who {
+    font-family: var(--mono); font-size: 7.6pt; color: var(--muted);
+    margin: 0 0 2.5mm; padding-bottom: 1.5mm; border-bottom: 1px solid var(--hairline);
+  }
+  .ep p:last-child, .ep pre:last-child, .ep ul:last-child { margin-bottom: 0; }
+
+  .chip {
+    display: inline-block; font-family: var(--mono); font-size: 7pt;
+    letter-spacing: .07em; text-transform: uppercase; padding: .7mm 1.7mm;
+    border-radius: 2px; font-weight: 600; white-space: nowrap;
+  }
+  .chip--live { background: #E4EFE9; color: var(--good); }
+  .chip--dep { background: #F6EEDC; color: var(--partial); }
+
+  /* role pills, as the UI should render them */
+  .pill {
+    display: inline-block; font-size: 7.6pt; font-weight: 600;
+    background: #E7EFEF; color: var(--accent-d); border-radius: 9px;
+    padding: .6mm 2.2mm; margin-right: 1.2mm;
+  }
+  .pill--muted { background: var(--hairline); color: var(--muted); }
+
+  .callout {
+    border-left: 2.5pt solid var(--accent); background: var(--surface);
+    padding: 3.5mm 4.5mm; margin: 0 0 4mm; break-inside: avoid;
+  }
+  .callout--warn { border-left-color: var(--partial); background: #FCF8EF; }
+  .callout--good { border-left-color: var(--good); background: #F3F8F5; }
+  .callout--gap { border-left-color: var(--gap); background: #FBF3F1; }
+  .callout p:last-child { margin-bottom: 0; }
+  .callout__label {
+    font-family: var(--mono); font-size: 7.3pt; letter-spacing: .12em;
+    text-transform: uppercase; color: var(--accent); margin: 0 0 1.5mm; font-weight: 600;
+  }
+  .callout--warn .callout__label { color: var(--partial); }
+  .callout--good .callout__label { color: var(--good); }
+  .callout--gap .callout__label { color: var(--gap); }
+
+  .ba { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; margin: 0 0 4mm; break-inside: avoid; }
+  .ba__col { border: 1px solid var(--line); padding: 3mm 3.5mm; }
+  .ba__col h4 { margin-top: 0; }
+  .ba__col--before { border-top: 2.5pt solid var(--faint); }
+  .ba__col--after { border-top: 2.5pt solid var(--good); }
+  .ba__col pre { margin-bottom: 0; border-left-width: 1.5pt; }
+
+  .footer-note {
+    margin-top: 8mm; padding-top: 3mm; border-top: 1px solid var(--line);
+    font-size: 8.3pt; color: var(--faint);
+  }
+
+  /* On a screen this is read in a browser, not printed, so it needs the
+     margins @page only gives to paper. Print output is untouched. */
+  @media screen {
+    body { max-width: 980px; margin: 0 auto; padding: 28px 20px 40px; font-size: 11pt; }
+    pre { font-size: 9.5pt; }
+    table { font-size: 10pt; }
+    .table-wrap { overflow-x: auto; }
+  }
+
+  @media screen and (max-width: 640px) {
+    body { padding: 20px 16px 32px; }
+    .ba, .cover__meta { grid-template-columns: 1fr; }
+    .cover__block { padding: 22px 18px; }
+    .cover__title { font-size: 22pt; }
+    table { display: block; overflow-x: auto; white-space: normal; }
+  }
+</style>
+
+<!-- ================= COVER ================= -->
+<section class="cover">
+  <div class="cover__block">
+    <p class="cover__eyebrow">Frontend Integration Guide · Complete Release</p>
+    <h1 class="cover__title">Release Integration Guide</h1>
+    <p class="cover__sub">Every backend change in this release, in one place, as it works now: the task approval
+      flow, task steps, drafts and types, attachments with links and text, notifications, reports, accounts and access.
+      What each endpoint takes, what it returns, the errors, and what to build.</p>
+  </div>
+
+  <dl class="cover__meta">
+    <div><dt>For</dt><dd>Frontend team</dd></div>
+    <div><dt>Status</dt><dd>Tested end to end on a production-shaped database</dd></div>
+    <div><dt>Date</dt><dd>9 November 2026</dd></div>
+  </dl>
+
+  <div class="callout callout--good" style="margin-top:7mm">
+    <p class="callout__label">This is the one to follow</p>
+    <p>It replaces the earlier guides (Task Approval Flow, Backend Seams, Task Adjustments, Task People, Task Step
+      Flow). Where they disagree, <b>this document is correct</b> — some rules changed between them, and only the final
+      behaviour is described here.</p>
+  </div>
+</section>
+
+<!-- ================= 0 ================= -->
+<h2><span class="sec">0</span>Start here</h2>
+
+<div class="callout callout--gap">
+  <p class="callout__label">Changes that break the current frontend — do these first</p>
+  <ol>
+    <li><b>Task type is a list.</b> Read <code>taskTypes</code> (array), not <code>taskType</code>, which is no longer
+      returned. The values changed too (section 3.2).</li>
+    <li><b><code>IN_REVIEW</code> cannot be set from the status dropdown</b> — it answers 409. Use Submit for review /
+      Approve / Request changes (section 3.4).</li>
+    <li><b>An attachment can be a link or text.</b> <code>file</code> is <code>null</code> for those; check
+      <code>kind</code> first (section 4).</li>
+    <li><b>Task attachment items have a new shape</b> (section 4).</li>
+    <li><b><code>resolve-approver</code> takes <code>taskTypes</code> and returns <code>areas</code></b> (section 3.6).</li>
+  </ol>
+  <p>Everything else is additive. For one release the API still <i>accepts</i> the old single <code>taskType</code>
+    on create and update.</p>
+</div>
+
+<table>
+  <caption>Conventions used throughout</caption>
+  <tbody>
+    <tr><td style="width:26%">Base path</td><td>Every path starts with <code>/api</code>. Auth: <code>Authorization: Bearer &lt;accessToken&gt;</code></td></tr>
+    <tr><td>Client scope</td><td><code>:cid</code> / <code>:companyId</code> is the client (company) id</td></tr>
+    <tr><td>Admin</td><td>"Admin" means platform <code>SUPER_ADMIN</code> or <code>AGENCY_ADMIN</code>; they pass every client-level role check</td></tr>
+    <tr><td>Errors</td><td>Nest's <code>{ statusCode, message, error }</code>; the new endpoints add a stable <code>code</code>. <b>Switch on <code>code</code>, never on <code>message</code></b>. All codes: section 11</td></tr>
+    <tr><td>Paging</td><td><code>?limit=&amp;offset=</code> → <code>{ items, total, limit, offset }</code> (default 25, max 100)</td></tr>
+  </tbody>
+</table>
+
+<!-- ================= 1 ================= -->
+<h2><span class="sec">1</span>Accounts, roles and access</h2>
+
+<h3>1.1 New company role: Art Director</h3>
+<p><code>ART_DIRECTOR</code> joins the existing roles (all unchanged). An Art Director can do everything a Designer
+  can, and can also <b>create and assign tasks</b>. Add it to the member role picker and the invitation form —
+  label <b>Art Director</b> · <b>المدير الفني</b>.</p>
+<p>Roles that can create tasks are now: <code>ACCOUNT_MANAGER</code>, <code>SOCIAL_MEDIA_MANAGER</code>,
+  <code>ART_DIRECTOR</code>. Every internal role (<code>ACCOUNT_MANAGER</code>, <code>COPYWRITER</code>,
+  <code>DESIGNER</code>, <code>ART_DIRECTOR</code>, <code>SOCIAL_MEDIA_MANAGER</code>, <code>SALES_AGENT</code>) can
+  upload files.</p>
+
+<h3>1.2 My memberships</h3>
+<div class="ep">
+  <p class="ep__head"><span class="verb verb--get">GET</span><span class="ep__url">/api/me/memberships</span><span class="chip chip--live">new</span></p>
+  <p class="ep__who">Any signed-in user · own active memberships · newest first</p>
+  <pre><code>[ {
+  "membershipId": "…", "companyId": "…",
+  "company": { "id": "…", "name": "Taxero", "status": "ACTIVE" },
+  "roles": ["ART_DIRECTOR", "DESIGNER"],
+  "status": "ACTIVE", "createdAt": "…"
+} ]</code></pre>
+  <p>Use it for the client switcher and per-client button visibility. Platform admins usually have no memberships —
+    read <code>platformRole</code> from <code>GET /api/auth/me</code>.</p>
+</div>
+
+<h3>1.3 Members list — who can read it</h3>
+<p><code>GET /api/companies/:cid/members</code> is now open to <b>Account Manager, Social Media Manager and Art
+  Director</b> (was Account Manager only), so task creators can pick people. Adding, changing and removing members
+  are unchanged.</p>
+
+<h3>1.4 Sign-in of a disabled account</h3>
+<pre><code><span class="cm">// POST /api/auth/login — correct password, INACTIVE or SUSPENDED account</span>
+{ "statusCode": 401, "error": "Unauthorized", "code": "ACCOUNT_DISABLED",
+  "message": "This account has been disabled. Ask an administrator." }</code></pre>
+<p>No token is issued. A wrong password still answers the generic 401 with no code.</p>
+
+<h3>1.5 Employees list and deactivation</h3>
+<pre><code>GET /api/users?type=employees   <span class="cm">// staff only — use this on the Employees page</span>
+GET /api/users?type=clients     <span class="cm">// client contacts only</span>
+GET /api/users                  <span class="cm">// everybody, as before</span>
+
+<span class="cm">// every user (list and detail) now carries</span>
+"userType": "EMPLOYEE"          <span class="ok">// NEW — EMPLOYEE | CLIENT</span></code></pre>
+<table>
+  <caption>PATCH /api/users/:userId — rules now enforced by the backend</caption>
+  <thead><tr><th style="width:50%">Attempt</th><th>Answer</th></tr></thead>
+  <tbody>
+    <tr><td>Deactivating your own account</td><td>403 — "You cannot deactivate your own account"</td></tr>
+    <tr><td>Agency Admin changing anything on a Super Admin (status, password, name)</td><td>403 — "Only a Super Admin can change a Super Admin account"</td></tr>
+    <tr><td>Deactivating the last active Super Admin</td><td>409</td></tr>
+    <tr><td>Anybody who is not an admin</td><td>403</td></tr>
+  </tbody>
+</table>
+<p>Deactivation ends the person's session; reactivation (<code>status: "ACTIVE"</code>) lets them sign in again with
+  their memberships as they were. Hide the action on the user's own row and, for Agency Admins, on Super Admin rows.</p>
+
+<h3>1.6 Password reset</h3>
+<pre><code>POST /api/auth/forgot-password   { "email": "…" }                 <span class="cm">// always 200, never reveals if the account exists</span>
+POST /api/auth/reset-password    { "token": "…", "password": "…" }   <span class="cm">// 200, or 400 if the link is used/expired</span></code></pre>
+<p>The email links to <code>&lt;app&gt;/forgot-password?token=…</code>, single use, one hour. Minimum password length
+  is <b>12</b> (same as everywhere else on the platform). Both endpoints need no session — keep them out of the 401
+  refresh interceptor.</p>
+
+<!-- ================= 2 ================= -->
+<h2><span class="sec">2</span>The task object</h2>
+
+<pre><code>{
+  "id": "…", "companyId": "…",
+  "title": "Launch carousel", "description": "…", "notes": null,
+  "taskTypes": ["DESIGN", "CAPTIONS", "OTHER"],     <span class="ok">// list — section 3.2</span>
+  "customTaskType": "Event setup",                  <span class="ok">// wording for OTHER, else null</span>
+  "isDraft": false,                                 <span class="ok">// section 3.3</span>
+  "status": "IN_REVIEW",                            <span class="cm">// TODO | IN_PROGRESS | IN_REVIEW | BLOCKED | DONE | CANCELED</span>
+  "priority": "HIGH",
+
+  "assignedToId": "…",   "assignedTo": { "id", "fullName", "email", "status" },   <span class="cm">// who is working on it now</span>
+  "approverId": "…",     "approver":   { "id", "fullName", "email", "status" },   <span class="cm">// who must approve now</span>
+  "assignees": [ …steps, section 3.5… ],            <span class="ok">// [] for a task without people</span>
+
+  "submittedForReviewAt": "…",                      <span class="ok">// the waiting clock while IN_REVIEW</span>
+  "reviewedAt": null, "reviewNote": null,           <span class="ok">// last decision and note</span>
+  "startedAt": "…",                                 <span class="ok">// when work first began</span>
+  "completedAt": null, "dueDate": "…",
+
+  "relatedEntityType": "POST", "relatedEntityId": "…",
+  "sequence": null,                                 <span class="ok">// stage number on a post — section 3.8</span>
+  "campaignId": null,
+  "createdById": "…", "updatedById": "…", "createdAt": "…", "updatedAt": "…"
+}</code></pre>
+<p>This same shape comes back from every endpoint that returns a task: list, detail, My tasks, the approval queues,
+  create, update, status change, and every review action.</p>
+
+<!-- ================= 3 ================= -->
+<h2><span class="sec">3</span>Tasks</h2>
+
+<h3>3.1 Endpoints</h3>
+<table>
+  <thead><tr><th style="width:9%">Verb</th><th style="width:44%" class="mono">Path (under /api/companies/:cid)</th><th>Who · purpose</th></tr></thead>
+  <tbody>
+    <tr><td class="mono">POST</td><td class="mono">/tasks</td><td>AM, SMM, Art Director · create (draft, types, people, attachments)</td></tr>
+    <tr><td class="mono">GET</td><td class="mono">/tasks?taskType=&amp;drafts=true&amp;…</td><td>All roles · list; <code>drafts=true</code> = your own drafts</td></tr>
+    <tr><td class="mono">GET</td><td class="mono">/tasks/my</td><td>All roles · tasks you lead or whose step has reached you</td></tr>
+    <tr><td class="mono">GET</td><td class="mono">/tasks/:taskId</td><td>All roles · detail (somebody else's draft → 404)</td></tr>
+    <tr><td class="mono">PATCH</td><td class="mono">/tasks/:taskId</td><td>AM, SMM, Art Director · edit (incl. <code>assignees</code>, <code>approverId</code>)</td></tr>
+    <tr><td class="mono">PATCH</td><td class="mono">/tasks/:taskId/status</td><td>Internal roles · move status (fenced — 3.4 / 3.5)</td></tr>
+    <tr><td class="mono">POST</td><td class="mono">/tasks/:taskId/submit-for-review</td><td>The person working on it</td></tr>
+    <tr><td class="mono">POST</td><td class="mono">/tasks/:taskId/approve</td><td>The current approver</td></tr>
+    <tr><td class="mono">POST</td><td class="mono">/tasks/:taskId/request-changes</td><td>The current approver · body <code>{ "note": "…" }</code></td></tr>
+    <tr><td class="mono">POST</td><td class="mono">/tasks/:taskId/publish-draft</td><td>Draft author, or admin</td></tr>
+    <tr><td class="mono">DELETE</td><td class="mono">/tasks/:taskId</td><td>Draft author, or admin · drafts only (204)</td></tr>
+    <tr><td class="mono">GET</td><td class="mono">/tasks/approval-queue</td><td>Internal roles · waiting on you, this client</td></tr>
+    <tr><td class="mono">GET</td><td class="mono">/tasks/resolve-approver?taskTypes=DESIGN,REELS</td><td>AM, SMM, Art Director · pre-fill the approver picker</td></tr>
+    <tr><td class="mono">GET</td><td class="mono">/api/me/approval-queue</td><td>Any signed-in user · waiting on you, across every client</td></tr>
+  </tbody>
+</table>
+
+<h3>3.2 Task types — multi-select with "Other"</h3>
+<table>
+  <thead><tr><th style="width:24%" class="mono">Value</th><th style="width:28%">Label</th><th>Arabic</th></tr></thead>
+  <tbody>
+    <tr><td class="mono">PLAN</td><td>Plan</td><td>الخطة</td></tr>
+    <tr><td class="mono">DESIGN</td><td>Design</td><td>التصميم</td></tr>
+    <tr><td class="mono">CAPTIONS</td><td>Captions</td><td>الكابشن</td></tr>
+    <tr><td class="mono">REELS</td><td>Reels</td><td>الريلز</td></tr>
+    <tr><td class="mono">PHOTO_SHOOT</td><td>Photo Shoot</td><td>التصوير</td></tr>
+    <tr><td class="mono">IT</td><td>IT</td><td>تقنية المعلومات</td></tr>
+    <tr><td class="mono">OPERATIONS</td><td>Operations</td><td>العمليات</td></tr>
+    <tr><td class="mono">PR</td><td>PR</td><td>العلاقات العامة</td></tr>
+    <tr><td class="mono">OTHER</td><td>Other — shows a text field</td><td>أخرى</td></tr>
+  </tbody>
+</table>
+<pre><code>{ "taskTypes": ["REELS", "PHOTO_SHOOT", "OTHER"], "customTaskType": "Event setup" }
+
+<span class="cm">// 422 CUSTOM_TASK_TYPE_REQUIRED — OTHER ticked with no wording</span>
+<span class="cm">// Unticking OTHER clears customTaskType automatically.  On PATCH, send the whole list.</span></code></pre>
+<p>Filter: <code>GET …/tasks?taskType=DESIGN</code> = tasks that have DESIGN among their types. Existing tasks were
+  converted: <code>COPYWRITING → ["CAPTIONS"]</code>, <code>DESIGN → ["DESIGN"]</code>, every other old type →
+  <code>["OTHER"]</code> with the old name as <code>customTaskType</code> ("Follow up", "Publishing", "Reporting",
+  "Client review", "General"). The old single <code>taskType</code> is still accepted on create/update for one
+  release (unknown value → 422 <code>UNKNOWN_TASK_TYPE</code>), but is no longer returned.</p>
+
+<h3>3.3 Drafts</h3>
+<table>
+  <tbody>
+    <tr><td style="width:26%">Save</td><td><code>POST /tasks</code> with <code>"isDraft": true</code> — only <code>title</code> required</td></tr>
+    <tr><td>Who sees it</td><td>Its author and platform admins only — anybody else gets 404</td></tr>
+    <tr><td>While a draft</td><td>No notifications; not in lists, queues, dashboards, campaign counts or post stages; cannot change status (409 <code>TASK_IS_DRAFT</code>); can be edited and given attachments</td></tr>
+    <tr><td>List your drafts</td><td><code>GET …/tasks?drafts=true</code></td></tr>
+    <tr><td>Publish</td><td><code>POST …/tasks/:id/publish-draft</code> → issued, people notified (409 <code>NOT_A_DRAFT</code> if already published)</td></tr>
+    <tr><td>Discard</td><td><code>DELETE …/tasks/:id</code> → 204; an issued task answers 409 <code>NOT_A_DRAFT</code> (cancel it instead)</td></tr>
+  </tbody>
+</table>
+<p><code>isDraft</code> cannot be changed through PATCH — publishing always goes through <code>publish-draft</code>.</p>
+
+<h3>3.4 A task without people — one assignee, one approver</h3>
+<pre><code>TODO / IN_PROGRESS ──submit-for-review──▶ IN_REVIEW ──approve──▶ DONE
+                                              └──request-changes──▶ IN_PROGRESS (same assignee, note attached)</code></pre>
+<ul>
+  <li><b>Submit</b>: the assignee (or admin). Needs an approver — otherwise 422 <code>APPROVER_REQUIRED</code>.</li>
+  <li><b>Approve / Request changes</b>: the approver (or admin); a note is required to send back (422
+    <code>REVIEW_NOTE_REQUIRED</code>).</li>
+  <li><b>The status endpoint cannot enter or leave <code>IN_REVIEW</code></b> (409 <code>REVIEW_ACTIONS_ONLY</code>)
+    — except cancelling, which always works.</li>
+  <li>Wrong moment for an action: 409 <code>INVALID_TRANSITION</code> with <code>from</code> and <code>action</code>.
+    Two approvers at once: the second gets 409 — refresh.</li>
+  <li>Moving to <code>IN_PROGRESS</code> the first time stamps <code>startedAt</code> and notifies supervisors
+    (section 5).</li>
+</ul>
+
+<h3>3.5 A task with people — the step flow</h3>
+<p>When a task has <code>assignees</code>, it runs as <b>one flow of steps, in order</b>. Each person is a step with
+  their own status, their own clock and optionally their own approver. <b>Only the person whose turn it is is told
+  about the task</b>; the next person hears about it when the previous step is done.</p>
+
+<pre><code><span class="cm">// POST …/tasks — the order of the list IS the order of the flow</span>
+{
+  "title": "Launch carousel",
+  "assignees": [
+    { "userId": "&lt;jessika&gt;", "role": "ACCOUNT_MANAGER", "approverId": "&lt;alice&gt;" },
+    { "userId": "&lt;yasin&gt;",   "role": "DESIGNER",        "approverId": "&lt;omar&gt;" },
+    { "userId": "&lt;amr&gt;",     "role": "ART_DIRECTOR" }   <span class="cm">// no approver: done on submit</span>
+  ]
+}</code></pre>
+
+<pre><code>Jessika: start → working → submit → Alice approves → <b>Yasin's turn</b>   (Alice requests changes → back to Jessika)
+Yasin:   start → working → submit → Omar approves  → <b>Amr's turn</b>
+Amr:     start → working → submit → (no approver)  → <b>task DONE</b>, the creator is notified</code></pre>
+
+<table>
+  <caption>Roles a person can have on a task</caption>
+  <thead><tr><th style="width:34%" class="mono">role</th><th style="width:32%">Label</th><th>Arabic</th></tr></thead>
+  <tbody>
+    <tr><td class="mono">ACCOUNT_MANAGER</td><td>Account Manager</td><td>مدير الحساب</td></tr>
+    <tr><td class="mono">ART_DIRECTOR</td><td>Art Director</td><td>المدير الفني</td></tr>
+    <tr><td class="mono">DESIGNER</td><td>Designer</td><td>المصمّم</td></tr>
+    <tr><td class="mono">COPYWRITER</td><td>Copywriter</td><td>كاتب المحتوى</td></tr>
+    <tr><td class="mono">CONTENT_CREATOR</td><td>Content Creator</td><td>صانع المحتوى</td></tr>
+    <tr><td class="mono">SOCIAL_MEDIA_MANAGER</td><td>Social Media Manager</td><td>مدير السوشال ميديا</td></tr>
+    <tr><td class="mono">SALES_AGENT</td><td>Sales Agent</td><td>مندوب المبيعات</td></tr>
+  </tbody>
+</table>
+
+<h4>Each step in the response (sorted by stepOrder)</h4>
+<pre><code>{
+  "id": "…", "stepOrder": 1, "status": "IN_REVIEW",
+  "userId": "…", "role": "ACCOUNT_MANAGER", "user": { "id", "fullName", "email", "status" },
+  "approverId": "…", "approver": { "id", "fullName", "email", "status" },
+  "reachedAt": "…",    <span class="cm">// became their turn</span>
+  "startedAt": "…",    <span class="cm">// their clock started</span>
+  "submittedAt": "…",  <span class="cm">// handed to the step approver</span>
+  "reviewedAt": null, "completedAt": null, "reviewNote": null,
+  "assignedById": "…", "createdAt": "…"
+}</code></pre>
+<table>
+  <thead><tr><th style="width:20%" class="mono">step status</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td class="mono">PENDING</td><td>Not reached — they have not been told yet</td></tr>
+    <tr><td class="mono">TODO</td><td>Their turn, not started</td></tr>
+    <tr><td class="mono">IN_PROGRESS</td><td>Working — their own clock is running</td></tr>
+    <tr><td class="mono">IN_REVIEW</td><td>With this step's approver</td></tr>
+    <tr><td class="mono">DONE</td><td>Finished (approved, if it had an approver)</td></tr>
+  </tbody>
+</table>
+<p>At most one step is <code>TODO</code>/<code>IN_PROGRESS</code>/<code>IN_REVIEW</code> — the <b>live step</b>. The
+  task's own <code>assignedToId</code>, <code>approverId</code>, <code>status</code> and
+  <code>submittedForReviewAt</code> always describe the live step, so queues, reminders and dashboards keep working.
+  Time per person: <code>completedAt − startedAt</code>.</p>
+
+<h4>Moving through the flow — same endpoints, acting on the live step</h4>
+<table>
+  <thead><tr><th style="width:36%">Call</th><th style="width:20%">Who</th><th>Effect</th></tr></thead>
+  <tbody>
+    <tr><td><code>PATCH …/status {"status":"IN_PROGRESS"}</code></td><td>Live step's person</td><td>Starts their step; only their clock starts</td></tr>
+    <tr><td><code>POST …/submit-for-review</code></td><td>Live step's person</td><td>With an approver → step IN_REVIEW. Without → step DONE, next step reached</td></tr>
+    <tr><td><code>POST …/approve</code></td><td>Live step's approver</td><td>Step DONE; next person told "your turn"</td></tr>
+    <tr><td><code>POST …/request-changes {"note"}</code></td><td>Live step's approver</td><td>Back to the same person, same step</td></tr>
+    <tr><td><code>PATCH …/status {"status":"CANCELED"}</code></td><td>As before</td><td>Cancels the whole task</td></tr>
+  </tbody>
+</table>
+<p>Any other status on a flow → 409 <code>STEP_FLOW_ONLY</code>. Acting out of turn → 403 <code>NOT_YOUR_STEP</code>.
+  Show Start/Submit only to the live step's <code>userId</code>, Approve/Request changes only to its
+  <code>approverId</code>; remove the free status dropdown on flows (keep Cancel).</p>
+
+<h4>Changing the flow</h4>
+<ul>
+  <li><code>PATCH …/tasks/:id { "assignees": [ …whole list, in order… ] }</code>.</li>
+  <li>Steps already <code>IN_PROGRESS</code>, <code>IN_REVIEW</code> or <code>DONE</code> are history: send them
+    first, unchanged — otherwise 409 <code>STEP_FLOW_STARTED</code> (lists the locked steps). Everything after them can
+    be added, removed or reordered.</li>
+  <li><code>{ "approverId": "…" }</code> on a flow changes the <b>live step's</b> approver ("Omar is on holiday").</li>
+  <li><code>assignedToId</code> cannot be set on a flow — 400.</li>
+  <li>Errors on the list: 400 <code>DUPLICATE_ASSIGNEE</code> (same person, same role twice), 422
+    <code>ASSIGNEE_NOT_A_MEMBER</code> (person or step approver not on this client).</li>
+</ul>
+
+<h3>3.6 Approver from the responsibility matrix</h3>
+<p>For a task <b>without</b> people, if no <code>approverId</code> is sent, the backend looks up who holds
+  <code>TO_APPROVE</code> on the matching service area (section 6). Exactly one person → set; otherwise left empty and
+  the UI asks. Flows use their per-step approvers instead.</p>
+<pre><code>GET …/tasks/resolve-approver?taskTypes=DESIGN,REELS
+{
+  "taskTypes": ["DESIGN", "REELS"], "approverId": "…", "reason": "RESOLVED",
+  "areas": [ { "taskType": "DESIGN", "areaId": "…", "areaName": "Design", "userIds": ["…"] } ],
+  "candidateUserIds": ["…"]
+}
+<span class="cm">// reason: RESOLVED | MULTIPLE_APPROVERS (pick from candidateUserIds) | NO_APPROVER_IN_AREA
+//         | NO_MATCHING_AREA | UNMAPPED_TASK_TYPE (OTHER alone)</span></code></pre>
+
+<h3>3.7 Queues and My tasks</h3>
+<ul>
+  <li><b>My tasks</b>: tasks you lead, plus flows whose step has <b>reached</b> you (and stays after your step is
+    done). A step still <code>PENDING</code> does not put the task in your list.</li>
+  <li><b>Approval queue</b> (<code>…/tasks/approval-queue</code>, <code>/api/me/approval-queue</code>): tasks in
+    review waiting on you, oldest first. The cross-client one adds <code>company: { id, name }</code> to each row.</li>
+</ul>
+
+<h3>3.8 Stages across tasks on a post</h3>
+<p>Separate from the step flow: several <b>separate tasks</b> linked to one post can carry a <code>sequence</code>
+  (1, 2, 3…). A task with sequence <i>n</i> cannot be submitted while an earlier one on that post is open — 409
+  <code>PREVIOUS_STAGE_OPEN</code> with <code>openTaskIds</code>. Sending the post to the client while staged tasks are
+  open → 409 <code>STAGES_OPEN</code>. <code>GET …/posts/:postId</code> returns
+  <code>stages: { total, done, open: [{ taskId, title, sequence, status }] }</code>. Sequence errors: 409
+  <code>SEQUENCE_TAKEN</code>, 422 <code>SEQUENCE_NEEDS_POST</code>.</p>
+<div class="callout">
+  <p class="callout__label">Which one to use</p>
+  <p><b>Step flow</b> (3.5): one deliverable passing between people — one task. <b>Post stages</b> (3.8): several
+    separate tasks for one post, each with its own due date and history.</p>
+</div>
+
+<!-- ================= 4 ================= -->
+<h2><span class="sec">4</span>Attachments — files, links and text</h2>
+
+<pre><code>GET    /api/companies/:cid/{tasks|posts|campaigns|leads}/:id/attachments
+POST   /api/companies/:cid/{tasks|posts|campaigns|leads}/:id/attachments
+DELETE /api/companies/:cid/{tasks|posts|campaigns|leads}/:id/attachments/:attachmentId
+GET | POST | DELETE  /api/companies/:cid/brand-profile/attachments[/:attachmentId]
+
+<span class="cm">// POST — exactly one of fileId, url, text (422 ATTACHMENT_PAYLOAD_INVALID otherwise)</span>
+{ "fileId": "…", "label": "Logo pack" }
+{ "url": "https://drive.google.com/…", "label": "Brief" }      <span class="cm">// full http(s) address</span>
+{ "text": "Client wants the logo bigger", "label": "Note" }    <span class="cm">// up to 5000 characters</span>
+
+<span class="cm">// every item, everywhere</span>
+{
+  "id": "…", "kind": "LINK",                 <span class="cm">// FILE | LINK | TEXT</span>
+  "entityType": "TASK", "entityId": "…", "label": "Brief",
+  "url": "https://…", "text": null,
+  "uploadedById": "…", "uploadedBy": { "id": "…", "fullName": "Maria" },
+  "createdAt": "…",
+  "file": null                               <span class="cm">// { id, originalName, mimeType, size } for FILE</span>
+}</code></pre>
+
+<table>
+  <thead><tr><th style="width:26%">Rule</th><th>Detail</th></tr></thead>
+  <tbody>
+    <tr><td>At creation</td><td><code>POST</code> tasks, posts, campaigns, leads accept <code>attachmentFileIds</code>, <code>attachmentLinks: [{url,label?}]</code>, <code>attachmentTexts: [{text,label?}]</code> — upload files first, then send ids. Saved with the record in one transaction</td></tr>
+    <tr><td>Limits</td><td>25MB per file (422 <code>FILE_TOO_LARGE</code>); 20 attachments of any kind per record (422 <code>ATTACHMENT_LIMIT</code>)</td></tr>
+    <tr><td>File types</td><td>Images, PDF, Office documents, CSV/text, MP4/MOV, ZIP</td></tr>
+    <tr><td>Who reads</td><td>Whoever can read the parent. Client users: <b>posts only</b></td></tr>
+    <tr><td>Who deletes</td><td>Who attached it, an Account Manager on the client, or an admin — else 403</td></tr>
+    <tr><td>Preview</td><td><code>GET …/files/:fileId/download-url?disposition=inline</code> → signed URL that opens in the browser (15 minutes)</td></tr>
+  </tbody>
+</table>
+
+<!-- ================= 5 ================= -->
+<h2><span class="sec">5</span>Notifications</h2>
+
+<table>
+  <thead><tr><th style="width:30%" class="mono">type</th><th style="width:22%">Goes to</th><th>When</th></tr></thead>
+  <tbody>
+    <tr><td class="mono">TASK_ASSIGNED</td><td>Assignee / step person</td><td>A task is issued to them, or their step is reached ("ready for you — step 2 of 3, as Designer")</td></tr>
+    <tr><td class="mono">TASK_SUBMITTED_FOR_REVIEW</td><td>The approver</td><td>Work handed over for review</td></tr>
+    <tr><td class="mono">TASK_APPROVED</td><td>The doer</td><td>Their work / step approved</td></tr>
+    <tr><td class="mono">TASK_CHANGES_REQUESTED</td><td>The doer</td><td>Sent back, with the note</td></tr>
+    <tr><td class="mono">TASK_STARTED</td><td>Supervisors</td><td>Work begins: holders of <code>TO_SUPERVISE</code> on the task's areas, or the approver if nobody supervises</td></tr>
+    <tr><td class="mono">REVIEW_WAITING_24H</td><td>The approver</td><td>A review has waited 24 hours</td></tr>
+    <tr><td class="mono">REVIEW_WAITING_48H</td><td>Account Managers of the client</td><td>A review has waited 48 hours</td></tr>
+    <tr><td class="mono">TASK_STATUS_CHANGED</td><td>Task creator</td><td>Also sent when every step of a flow is done ("Task finished")</td></tr>
+  </tbody>
+</table>
+<p>All arrive through <code>GET /api/notifications</code> with <code>entityType: "TASK"</code> and
+  <code>entityId</code> = task id; step details are in <code>metadata</code> (<code>stepOrder</code>,
+  <code>stepCount</code>, <code>role</code>, <code>approverId</code>). Nobody is notified of their own action.</p>
+
+<h4>Preferences</h4>
+<pre><code>GET /api/me/notification-preferences      →  { "mutedTypes": [], "emailDigest": true }   <span class="cm">// defaults, never 404</span>
+PUT /api/me/notification-preferences      { "mutedTypes": ["TASK_COMMENTED"], "emailDigest": false }   <span class="cm">// replaces the whole object</span></code></pre>
+<p>Muted types are left out of <code>GET /notifications</code> and <code>/notifications/unread-count</code> (add
+  <code>?includeMuted=true</code> to the list to see them) and out of the daily email digest (08:00 agency time, only
+  when something is waiting).</p>
+
+<!-- ================= 6 ================= -->
+<h2><span class="sec">6</span>Service areas — the dropdown</h2>
+<pre><code>GET /api/companies/:cid/responsibility-areas/options
+[ { "key": "DESIGN", "name": "Design", "nameAr": "التصميم", "inUse": true, "areaId": "…", "custom": false },
+  …PLAN, CAPTIONS, REELS, PHOTO_SHOOT, IT, OPERATIONS, PR…,
+  { "key": "OTHER", "name": "Other", "nameAr": "أخرى", "inUse": false, "areaId": null, "custom": true } ]
+
+POST /api/companies/:cid/responsibility-areas   { "areaKey": "DESIGN" }                 <span class="cm">// named by the list</span>
+POST /api/companies/:cid/responsibility-areas   { "areaKey": "OTHER", "name": "Events" } <span class="cm">// own name</span></code></pre>
+<p>Disable options with <code>inUse: true</code> (an area exists once per client). A name that contradicts a listed
+  area → 400. The area keys equal the task types — that is how a task finds its approver and supervisors.</p>
+
+<!-- ================= 7 ================= -->
+<h2><span class="sec">7</span>Posts, leads, campaigns, reports</h2>
+<table>
+  <tbody>
+    <tr><td style="width:26%"><b>Client visibility</b></td><td>Client-only users no longer receive <code>DRAFT</code> or <code>IN_INTERNAL_REVIEW</code> posts; fetching one by id → 404</td></tr>
+    <tr><td><b>campaignId</b></td><td>Returned on posts and leads (list and detail)</td></tr>
+    <tr><td><b>Lead outcome</b></td><td><code>PATCH …/leads/:id/status</code> accepts <code>lostReason</code> (only with LOST: PRICE, TIMING, WENT_ELSEWHERE, NO_RESPONSE, NOT_A_FIT, OTHER) and <code>dealValue</code> (only with WON); both returned on the lead and cleared when it leaves that status</td></tr>
+    <tr><td><b>Report figures</b></td><td><code>GET …/reports/overview</code> → <code>metrics.leads.byLostReason</code> (with <code>UNSPECIFIED</code>) and <code>metrics.leads.wonValue</code></td></tr>
+    <tr><td><b>Public report link</b></td><td><code>POST / GET / DELETE …/reports/:id/share</code> (Account Manager). First POST returns <code>url</code>; a repeat POST returns <code>url: null, created: false</code>; <code>?rotate=true</code> replaces it. Public read: <code>GET /api/public/reports/:token</code>, no login, wrong link → 404</td></tr>
+  </tbody>
+</table>
+
+<!-- ================= 8 ================= -->
+<h2><span class="sec">8</span>Admin dashboard additions</h2>
+<pre><code>GET /api/admin/dashboard/tasks
+{ …existing fields…,
+  "waitingInternalApproval": 9,
+  "averageInternalApprovalWaitHours": 9.4,
+  "internalApprovalByApprover": [ { "userId", "fullName", "count", "oldestWaitingHours", "approverIsInactive" } ],
+  "internalApprovalWithoutApprover": 3,
+  "internalApprovalWithInactiveApprover": 1 }</code></pre>
+<p>Drafts are excluded from every dashboard figure.</p>
+
+<!-- ================= 9 ================= -->
+<h2><span class="sec">9</span>Frontend checklist</h2>
+<table>
+  <thead><tr><th style="width:5%" class="c">#</th><th style="width:24%">Area</th><th>Change</th><th style="width:11%">Needed</th></tr></thead>
+  <tbody>
+    <tr><td class="c">1</td><td>Types</td><td>Task fields (section 2), step type, attachment <code>kind/url/text</code>, new enums, <code>userType</code>, memberships</td><td><b>Required</b></td></tr>
+    <tr><td class="c">2</td><td>Task form</td><td>Type multi-select + Other text; people as ordered steps with role + optional approver; Save draft; link/text beside attachments</td><td><b>Required</b></td></tr>
+    <tr><td class="c">3</td><td>Task page</td><td>Step timeline; actions only for the live step's person/approver; Submit/Approve/Request changes for single-approver tasks; no IN_REVIEW in the status dropdown</td><td><b>Required</b></td></tr>
+    <tr><td class="c">4</td><td>Attachments</td><td>Render by <code>kind</code>; new item shape on tasks</td><td><b>Required</b></td></tr>
+    <tr><td class="c">5</td><td>Approver picker</td><td><code>resolve-approver?taskTypes=</code>, read <code>areas</code></td><td><b>Required</b></td></tr>
+    <tr><td class="c">6</td><td>After sign-in</td><td><code>/me/memberships</code>; <code>ACCOUNT_DISABLED</code> message</td><td><b>Required</b></td></tr>
+    <tr><td class="c">7</td><td>Employees page</td><td><code>/users?type=employees</code>; hide self / Super Admin deactivation</td><td>Should</td></tr>
+    <tr><td class="c">8</td><td>Drafts</td><td>My drafts list, Publish, Discard</td><td>Should</td></tr>
+    <tr><td class="c">9</td><td>Matrix</td><td>Area-name dropdown from <code>/options</code></td><td>Should</td></tr>
+    <tr><td class="c">10</td><td>Notifications</td><td>Labels for the new types; preferences screen</td><td>Should</td></tr>
+    <tr><td class="c">11</td><td>Roles</td><td>Art Director in pickers</td><td>Should</td></tr>
+    <tr><td class="c">12</td><td>Reports / leads</td><td>Share link; lost reason &amp; deal value</td><td>Could</td></tr>
+  </tbody>
+</table>
+
+<!-- ================= 10 ================= -->
+<h2><span class="sec">10</span>Deployment</h2>
+<table>
+  <tbody>
+    <tr><td style="width:26%">Migrations</td><td>Seven, run automatically at API start, in one go: AddMembershipRoles, AddTaskApprovalFlow, AddFrontendSeams, AddEntityAttachments, TaskAdjustments, AddTaskAssignees, TaskStepFlow. Already-applied ones are skipped. All are safe to run twice</td></tr>
+    <tr><td>Existing data</td><td>Converted, never deleted: old task types → new list; tasks already moving get <code>startedAt</code>; old task attachments copied to the new table; membership roles back-filled</td></tr>
+    <tr><td>Install</td><td><code>npm ci</code> — two new packages (<code>@nestjs/schedule</code>, <code>nodemailer</code>) are in the lockfile</td></tr>
+    <tr><td>Environment</td><td>Nothing new is required. Optional: <code>SMTP_*</code> + <code>MAIL_FROM</code> (without them emails are written to the log), <code>DIGEST_HOUR</code>, <code>TRUST_PROXY=1</code> behind nginx (after checking nginx sends <code>X-Forwarded-For</code>)</td></tr>
+    <tr><td>Order</td><td>Backend first is safe for most screens, but task types show empty until checklist items 1–3 ship — release the frontend right after</td></tr>
+    <tr><td>Verified</td><td>A database shaped like production before this release was migrated and the API run in production mode: <b>56 of 56</b> end-to-end checks passed (sign-in, the full step flow, drafts, attachments, dashboards, permissions, reports). 119 unit tests pass. Local development mode also starts</td></tr>
+    <tr><td>Open decision</td><td>Who may change or remove client members (currently Account Managers) — product to decide</td></tr>
+  </tbody>
+</table>
+
+<!-- ================= 11 ================= -->
+<h2><span class="sec">11</span>All error codes</h2>
+<table>
+  <thead><tr><th style="width:34%" class="mono">code</th><th style="width:8%" class="c">HTTP</th><th>When</th></tr></thead>
+  <tbody>
+    <tr><td class="mono">ACCOUNT_DISABLED</td><td class="c">401</td><td>Sign-in with a disabled account</td></tr>
+    <tr><td class="mono">APPROVER_REQUIRED</td><td class="c">422</td><td>Submit with no approver, or approver not on the client</td></tr>
+    <tr><td class="mono">REVIEW_NOTE_REQUIRED</td><td class="c">422</td><td>Request changes without a note</td></tr>
+    <tr><td class="mono">INVALID_TRANSITION</td><td class="c">409</td><td>Wrong status for the action (<code>from</code>, <code>action</code>, <code>stepOrder</code>)</td></tr>
+    <tr><td class="mono">REVIEW_ACTIONS_ONLY</td><td class="c">409</td><td>Status endpoint touching IN_REVIEW</td></tr>
+    <tr><td class="mono">CUSTOM_TASK_TYPE_REQUIRED</td><td class="c">422</td><td>OTHER without wording</td></tr>
+    <tr><td class="mono">UNKNOWN_TASK_TYPE</td><td class="c">422</td><td>Old <code>taskType</code> with an unknown value</td></tr>
+    <tr><td class="mono">TASK_IS_DRAFT</td><td class="c">409</td><td>Moving a draft</td></tr>
+    <tr><td class="mono">NOT_A_DRAFT</td><td class="c">409</td><td>Publishing / deleting an issued task</td></tr>
+    <tr><td class="mono">ASSIGNEE_NOT_A_MEMBER</td><td class="c">422</td><td>Person or step approver not on the client</td></tr>
+    <tr><td class="mono">DUPLICATE_ASSIGNEE</td><td class="c">400</td><td>Same person, same role twice</td></tr>
+    <tr><td class="mono">NOT_YOUR_STEP</td><td class="c">403</td><td>Acting on a step that is not yours</td></tr>
+    <tr><td class="mono">STEP_FLOW_ONLY</td><td class="c">409</td><td>Free status change on a flow</td></tr>
+    <tr><td class="mono">STEP_FLOW_STARTED</td><td class="c">409</td><td>Changing a step that has started</td></tr>
+    <tr><td class="mono">PREVIOUS_STAGE_OPEN</td><td class="c">409</td><td>Earlier post stage still open</td></tr>
+    <tr><td class="mono">STAGES_OPEN</td><td class="c">409</td><td>Post sent to client with stages open</td></tr>
+    <tr><td class="mono">SEQUENCE_TAKEN</td><td class="c">409</td><td>Stage number already used on the post</td></tr>
+    <tr><td class="mono">SEQUENCE_NEEDS_POST</td><td class="c">422</td><td>Stage number on a task not linked to a post</td></tr>
+    <tr><td class="mono">FILE_TOO_LARGE</td><td class="c">422</td><td>File over 25MB</td></tr>
+    <tr><td class="mono">ATTACHMENT_LIMIT</td><td class="c">422</td><td>More than 20 attachments</td></tr>
+    <tr><td class="mono">ATTACHMENT_PAYLOAD_INVALID</td><td class="c">422</td><td>Not exactly one of fileId / url / text</td></tr>
+  </tbody>
+</table>
+<p>On any <b>409</b>, refresh the task — somebody else acted first or the state moved on.</p>
+
+<p class="footer-note">Release integration guide · 9 November 2026 · Solutions Platform. Supersedes the earlier
+  frontend guides of 19 September, 27 September, 18 October, 22 October and 9 November. Source:
+  <code>api/docs/frontend-release-guide.html</code>.</p>

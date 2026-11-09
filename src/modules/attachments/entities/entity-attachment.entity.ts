@@ -57,7 +57,6 @@ export class EntityAttachment {
   @Column({
     type: 'enum',
     enum: AttachmentKind,
-    enumName: 'entity_attachments_kind_enum',
     default: AttachmentKind.FILE,
   })
   kind!: AttachmentKind;

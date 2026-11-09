@@ -78,14 +78,35 @@ describe('TasksService adjustments', () => {
     const assigneeRows: Partial<TaskAssignee>[] = [...(initialAssignees ?? [])];
     const activities: { action: string; metadata: unknown }[] = [];
 
-    const assigneeRepository = {
-      create: (row: Partial<TaskAssignee>) => row,
-      save: (rows: Partial<TaskAssignee>[]) => {
-        assigneeRows.push(...rows);
+    let nextStepId = 1;
 
-        return Promise.resolve(rows);
+    const assigneeRepository = {
+      create: (row: Partial<TaskAssignee>) => ({
+        id: `step-${nextStepId++}`,
+        startedAt: null,
+        submittedAt: null,
+        reviewedAt: null,
+        completedAt: null,
+        reviewNote: null,
+        ...row,
+      }),
+      save: <T extends Partial<TaskAssignee> | Partial<TaskAssignee>[]>(
+        input: T,
+      ) => {
+        for (const row of Array.isArray(input) ? input : [input]) {
+          if (!assigneeRows.includes(row)) {
+            assigneeRows.push(row);
+          }
+        }
+
+        return Promise.resolve(input);
       },
-      find: () => Promise.resolve([...assigneeRows]),
+      find: () =>
+        Promise.resolve(
+          [...assigneeRows].sort(
+            (a, b) => (a.stepOrder ?? 0) - (b.stepOrder ?? 0),
+          ),
+        ),
       remove: (rows: Partial<TaskAssignee>[]) => {
         for (const row of rows) {
           assigneeRows.splice(assigneeRows.indexOf(row), 1);
@@ -93,10 +114,13 @@ describe('TasksService adjustments', () => {
 
         return Promise.resolve(rows);
       },
-      count: (query: { where: { userId: string } }) =>
+      count: (query: { where: { userId?: string } }) =>
         Promise.resolve(
-          assigneeRows.filter((row) => row.userId === query.where.userId)
-            .length,
+          assigneeRows.filter(
+            (row) =>
+              query.where.userId === undefined ||
+              row.userId === query.where.userId,
+          ).length,
         ),
     };
 
@@ -441,48 +465,216 @@ describe('TasksService adjustments', () => {
       expect(notified.filter((n) => n.type === 'TASK_STARTED')).toEqual([]);
     });
   });
-  describe('several people, each in a role', () => {
+  describe('the step flow', () => {
     const AMR = user('amr'); // art director, creates the task
+    const JESSIKA = user('jessika');
+    const ALICE = user('alice');
 
-    it('puts everybody on the task in their role and tells each of them', async () => {
+    /** Jessika writes it, Alice approves her; then Yasin designs, no approval. */
+    const FLOW = [
+      {
+        userId: 'jessika',
+        role: TaskAssigneeRole.ACCOUNT_MANAGER,
+        approverId: 'alice',
+      },
+      { userId: 'yasin', role: TaskAssigneeRole.DESIGNER },
+    ];
+
+    const created = async (resolver = {}) => {
+      const harness = build({ createdById: AMR.id }, resolver);
+
+      await harness.service.create(
+        COMPANY,
+        { title: 'Launch carousel', assignees: FLOW },
+        AMR,
+      );
+
+      harness.notified.length = 0;
+
+      return harness;
+    };
+
+    const stepOf = (
+      rows: Partial<TaskAssignee>[],
+      order: number,
+    ): Partial<TaskAssignee> =>
+      rows.find((row) => row.stepOrder === order) as Partial<TaskAssignee>;
+
+    it('tells only the first person; the rest wait their turn', async () => {
       const { service, assigneeRows, stored, notified } = build();
 
       await service.create(
         COMPANY,
-        {
-          title: 'Launch carousel',
-          assignees: [
-            { userId: 'yasin', role: TaskAssigneeRole.DESIGNER },
-            { userId: 'jessika', role: TaskAssigneeRole.ACCOUNT_MANAGER },
-            { userId: 'sara', role: TaskAssigneeRole.CONTENT_CREATOR },
-          ],
-        },
+        { title: 'Launch carousel', assignees: FLOW },
         AMR,
       );
 
-      expect(assigneeRows.map((row) => [row.userId, row.role])).toEqual([
-        ['yasin', TaskAssigneeRole.DESIGNER],
-        ['jessika', TaskAssigneeRole.ACCOUNT_MANAGER],
-        ['sara', TaskAssigneeRole.CONTENT_CREATOR],
-      ]);
-      // With no lead named, the first person is the lead.
-      expect(stored().assignedToId).toBe('yasin');
+      expect(stepOf(assigneeRows, 1)).toMatchObject({
+        userId: 'jessika',
+        status: 'TODO',
+        approverId: 'alice',
+      });
+      expect(stepOf(assigneeRows, 2)).toMatchObject({
+        userId: 'yasin',
+        status: 'PENDING',
+      });
 
-      const assigned = notified.filter((n) => n.type === 'TASK_ASSIGNED');
+      // The task itself describes the live step.
+      expect(stored().assignedToId).toBe('jessika');
+      expect(stored().approverId).toBe('alice');
 
-      expect(assigned).toHaveLength(3);
-      expect(assigned).toEqual(
-        expect.arrayContaining([
-          expect.objectContaining({
-            recipientUserId: 'yasin',
-            message: 'You were added to "Launch carousel" as Designer',
-          }),
-          expect.objectContaining({
-            recipientUserId: 'jessika',
-            message: 'You were added to "Launch carousel" as Account Manager',
-          }),
-        ]),
+      expect(notified.map((n) => n.recipientUserId)).toEqual(['jessika']);
+      expect(notified[0]).toMatchObject({
+        message:
+          '"Launch carousel" is ready for you — step 1 of 2, as Account Manager',
+      });
+    });
+
+    it('starts only the live step, and only its owner may start it', async () => {
+      const { service, assigneeRows } = await created();
+
+      await expect(
+        service.updateStatus(
+          COMPANY,
+          'task-1',
+          { status: TaskStatus.IN_PROGRESS },
+          YASIN,
+        ),
+      ).rejects.toMatchObject({ response: { code: 'NOT_YOUR_STEP' } });
+
+      await service.updateStatus(
+        COMPANY,
+        'task-1',
+        { status: TaskStatus.IN_PROGRESS },
+        JESSIKA,
       );
+
+      expect(stepOf(assigneeRows, 1)).toMatchObject({ status: 'IN_PROGRESS' });
+      expect(stepOf(assigneeRows, 1).startedAt).toBeInstanceOf(Date);
+      // Yasin's clock has not started: his step has not even reached him.
+      expect(stepOf(assigneeRows, 2).startedAt).toBeNull();
+    });
+
+    it('in a flow, status follows the steps', async () => {
+      const { service } = await created();
+
+      await expect(
+        service.updateStatus(
+          COMPANY,
+          'task-1',
+          { status: TaskStatus.DONE },
+          JESSIKA,
+        ),
+      ).rejects.toMatchObject({ response: { code: 'STEP_FLOW_ONLY' } });
+    });
+
+    it('hands a step with an approver to that approver, and only them', async () => {
+      const { service, assigneeRows, stored, notified } = await created();
+
+      await service.submitForReview(COMPANY, 'task-1', JESSIKA);
+
+      expect(stepOf(assigneeRows, 1)).toMatchObject({ status: 'IN_REVIEW' });
+      expect(stored().status).toBe(TaskStatus.IN_REVIEW);
+      expect(stored().approverId).toBe('alice');
+      expect(notified.map((n) => n.recipientUserId)).toEqual(['alice']);
+    });
+
+    it("moves on after the approval, and tells the next person it's their turn", async () => {
+      const { service, assigneeRows, stored, notified } = await created();
+
+      await service.submitForReview(COMPANY, 'task-1', JESSIKA);
+      notified.length = 0;
+
+      await service.approve(COMPANY, 'task-1', ALICE);
+
+      expect(stepOf(assigneeRows, 1)).toMatchObject({ status: 'DONE' });
+      expect(stepOf(assigneeRows, 2)).toMatchObject({ status: 'TODO' });
+      expect(stored().assignedToId).toBe('yasin');
+      expect(stored().status).toBe(TaskStatus.TODO);
+
+      expect(notified).toEqual([
+        expect.objectContaining({
+          recipientUserId: 'jessika',
+          type: 'TASK_APPROVED',
+        }),
+        expect.objectContaining({
+          recipientUserId: 'yasin',
+          type: 'TASK_ASSIGNED',
+          message:
+            '"Launch carousel" is ready for you — step 2 of 2, as Designer',
+        }),
+      ]);
+    });
+
+    it('stops anybody but the step approver approving', async () => {
+      const { service } = await created();
+
+      await service.submitForReview(COMPANY, 'task-1', JESSIKA);
+
+      await expect(
+        service.approve(COMPANY, 'task-1', AMR),
+      ).rejects.toMatchObject({ response: { code: 'NOT_YOUR_STEP' } });
+    });
+
+    it('sends a step back to the same person, with the note', async () => {
+      const { service, assigneeRows, notified } = await created();
+
+      await service.submitForReview(COMPANY, 'task-1', JESSIKA);
+      notified.length = 0;
+
+      await service.requestChanges(
+        COMPANY,
+        'task-1',
+        { note: 'Tighten the headline' },
+        ALICE,
+      );
+
+      expect(stepOf(assigneeRows, 1)).toMatchObject({
+        status: 'IN_PROGRESS',
+        reviewNote: 'Tighten the headline',
+      });
+      expect(stepOf(assigneeRows, 2)).toMatchObject({ status: 'PENDING' });
+      expect(notified.map((n) => n.recipientUserId)).toEqual(['jessika']);
+    });
+
+    it('a step with no approver finishes on submit; the last one finishes the task', async () => {
+      const { service, assigneeRows, stored, notified } = await created();
+
+      await service.submitForReview(COMPANY, 'task-1', JESSIKA);
+      await service.approve(COMPANY, 'task-1', ALICE);
+      notified.length = 0;
+
+      await service.submitForReview(COMPANY, 'task-1', YASIN);
+
+      expect(stepOf(assigneeRows, 2)).toMatchObject({ status: 'DONE' });
+      expect(stored().status).toBe(TaskStatus.DONE);
+      expect(notified).toEqual([
+        expect.objectContaining({
+          recipientUserId: AMR.id,
+          title: 'Task finished',
+        }),
+      ]);
+    });
+
+    it('refuses an approver who is not on this client', async () => {
+      const { service } = build();
+
+      await expect(
+        service.create(
+          COMPANY,
+          {
+            title: 'Outside approval',
+            assignees: [
+              {
+                userId: 'yasin',
+                role: TaskAssigneeRole.DESIGNER,
+                approverId: 'stranger',
+              },
+            ],
+          },
+          AMR,
+        ),
+      ).rejects.toMatchObject({ response: { code: 'ASSIGNEE_NOT_A_MEMBER' } });
     });
 
     it('refuses the same person twice in the same role', async () => {
@@ -503,28 +695,34 @@ describe('TasksService adjustments', () => {
       ).rejects.toMatchObject({ response: { code: 'DUPLICATE_ASSIGNEE' } });
     });
 
-    it('refuses somebody who does not work on this client', async () => {
-      const { service } = build();
+    it('will not rewrite a step that has started', async () => {
+      const { service } = await created();
+
+      await service.updateStatus(
+        COMPANY,
+        'task-1',
+        { status: TaskStatus.IN_PROGRESS },
+        JESSIKA,
+      );
 
       await expect(
-        service.create(
+        service.update(
           COMPANY,
-          {
-            title: 'Outsider',
-            assignees: [
-              { userId: 'stranger', role: TaskAssigneeRole.DESIGNER },
-            ],
-          },
+          'task-1',
+          { assignees: [{ userId: 'yasin', role: TaskAssigneeRole.DESIGNER }] },
           AMR,
         ),
-      ).rejects.toMatchObject({ response: { code: 'ASSIGNEE_NOT_A_MEMBER' } });
+      ).rejects.toMatchObject({ response: { code: 'STEP_FLOW_STARTED' } });
     });
 
-    it('on edit, tells only the people who were added', async () => {
-      const { service, notified, assigneeRows, activities } = build(
-        { assignedToId: 'yasin' },
-        {},
-        [{ userId: 'yasin', role: TaskAssigneeRole.DESIGNER }],
+    it('lets the steps still ahead be changed', async () => {
+      const { service, assigneeRows } = await created();
+
+      await service.updateStatus(
+        COMPANY,
+        'task-1',
+        { status: TaskStatus.IN_PROGRESS },
+        JESSIKA,
       );
 
       await service.update(
@@ -532,38 +730,23 @@ describe('TasksService adjustments', () => {
         'task-1',
         {
           assignees: [
+            FLOW[0],
+            { userId: 'sara', role: TaskAssigneeRole.CONTENT_CREATOR },
             { userId: 'yasin', role: TaskAssigneeRole.DESIGNER },
-            { userId: 'jessika', role: TaskAssigneeRole.ACCOUNT_MANAGER },
           ],
         },
         AMR,
       );
 
-      expect(assigneeRows).toHaveLength(2);
       expect(
-        notified
-          .filter((n) => n.type === 'TASK_ASSIGNED')
-          .map((n) => n.recipientUserId),
-      ).toEqual(['jessika']);
-      expect(activities.some((a) => a.action === 'ASSIGNEES_CHANGED')).toBe(
-        true,
-      );
-    });
-
-    it('lets anybody on the task submit it, not only the lead', async () => {
-      const { service, stored } = build(
-        {
-          status: TaskStatus.IN_PROGRESS,
-          assignedToId: 'jessika',
-          approverId: 'omar',
-        },
-        {},
-        [{ userId: 'yasin', role: TaskAssigneeRole.DESIGNER }],
-      );
-
-      await service.submitForReview(COMPANY, 'task-1', YASIN);
-
-      expect(stored().status).toBe(TaskStatus.IN_REVIEW);
+        [...assigneeRows]
+          .sort((a, b) => (a.stepOrder ?? 0) - (b.stepOrder ?? 0))
+          .map((row) => [row.stepOrder, row.userId, row.status]),
+      ).toEqual([
+        [1, 'jessika', 'IN_PROGRESS'],
+        [2, 'sara', 'PENDING'],
+        [3, 'yasin', 'PENDING'],
+      ]);
     });
   });
 });

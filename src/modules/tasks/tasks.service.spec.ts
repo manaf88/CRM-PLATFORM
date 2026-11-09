@@ -92,6 +92,7 @@ describe('TasksService review actions', () => {
     const dataSource = {
       transaction: (callback: (manager: unknown) => Promise<unknown>) =>
         callback(manager),
+      getRepository: () => ({ count: () => Promise.resolve(0) }),
     };
 
     const notificationsService = {

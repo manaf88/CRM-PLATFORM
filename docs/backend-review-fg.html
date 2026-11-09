@@ -1,0 +1,439 @@
+<title>FG Findings Review</title>
+<style>
+  :root {
+    --ink:      #191C21;
+    --muted:    #5E6672;
+    --faint:    #8A9199;
+    --line:     #DCE0E3;
+    --hairline: #EDF0F1;
+    --surface:  #F4F7F7;
+    --accent:   #0F5D62;
+    --accent-d: #0A4347;
+    --good:     #2C6A4E;
+    --partial:  #8A6212;
+    --gap:      #9C382A;
+    --get:      #1F5C8B;
+    --post:     #2C6A4E;
+    --patch:    #8A6212;
+    --del:      #9C382A;
+
+    --serif: Georgia, "Iowan Old Style", "Palatino Linotype", Palatino, serif;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: "Cascadia Mono", Consolas, "SF Mono", Menlo, "DejaVu Sans Mono", monospace;
+    --ar: "Segoe UI", Tahoma, "Noto Naskh Arabic", "Traditional Arabic", Arial, sans-serif;
+  }
+
+  @page { size: A4; margin: 16mm 14mm 14mm; }
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0; background: #FFF; color: var(--ink);
+    font-family: var(--sans); font-size: 9.5pt; line-height: 1.55;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+
+  .cover { page-break-after: always; padding-top: 3mm; }
+  .cover__block { background: var(--accent); color: #FFF; padding: 15mm 12mm 13mm; }
+  .cover__eyebrow {
+    font-family: var(--mono); font-size: 8pt; letter-spacing: .18em;
+    text-transform: uppercase; color: #A7CFD1; margin: 0 0 7mm;
+  }
+  .cover__title { font-family: var(--serif); font-size: 27pt; line-height: 1.1; font-weight: 400; margin: 0 0 3mm; }
+  .cover__title-ar { font-family: var(--ar); font-size: 18pt; margin: 0 0 5mm; direction: rtl; color: #DCEDEE; }
+  .cover__sub { font-size: 10.8pt; line-height: 1.5; color: #CFE3E4; margin: 0; max-width: 118mm; }
+  .cover__meta {
+    margin-top: 11mm; display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 6mm; border-top: 1px solid var(--line); padding-top: 5mm;
+  }
+  .cover__meta dt {
+    font-family: var(--mono); font-size: 7.4pt; letter-spacing: .13em;
+    text-transform: uppercase; color: var(--faint); margin: 0 0 1.5mm;
+  }
+  .cover__meta dd { margin: 0; font-size: 9.5pt; }
+
+  h2 {
+    font-family: var(--serif); font-size: 14pt; font-weight: 400;
+    margin: 9mm 0 3mm; padding-bottom: 1.5mm; border-bottom: 1px solid var(--line);
+    page-break-after: avoid;
+  }
+  h2:first-of-type { margin-top: 0; }
+  h2 .sec { font-family: var(--mono); font-size: 9pt; color: var(--accent); margin-right: 2.5mm; }
+  h3 { font-size: 10.3pt; font-weight: 650; margin: 6mm 0 2mm; page-break-after: avoid; }
+  h4 {
+    font-family: var(--mono); font-size: 8pt; letter-spacing: .1em; text-transform: uppercase;
+    color: var(--muted); font-weight: 600; margin: 4mm 0 1.8mm; page-break-after: avoid;
+  }
+  p { margin: 0 0 2.5mm; max-width: 168mm; }
+  ul, ol { margin: 0 0 3mm; padding-left: 5.5mm; max-width: 168mm; }
+  li { margin-bottom: 1.1mm; }
+  strong { font-weight: 650; }
+  em { color: var(--muted); }
+
+  code {
+    font-family: var(--mono); font-size: .89em; background: var(--surface);
+    padding: .5pt 2pt; border-radius: 2px; word-break: break-word;
+  }
+  pre {
+    font-family: var(--mono); font-size: 7.9pt; line-height: 1.45;
+    background: var(--surface); border-left: 2pt solid var(--accent);
+    padding: 3mm 4mm; margin: 0 0 3mm; white-space: pre-wrap;
+    word-break: break-word; break-inside: avoid;
+  }
+  pre code { background: none; padding: 0; font-size: inherit; }
+  pre .cm { color: var(--faint); }
+  pre .bad { color: var(--gap); }
+  pre .ok { color: var(--good); }
+
+  /* arabic */
+  .ar {
+    direction: rtl; text-align: right; font-family: var(--ar);
+    font-size: 10.2pt; line-height: 1.85; background: var(--surface);
+    border-right: 2.5pt solid var(--accent); padding: 3.5mm 4.5mm;
+    margin: 0 0 4mm; break-inside: avoid;
+  }
+  .ar p { margin: 0 0 2mm; max-width: none; }
+  .ar p:last-child { margin-bottom: 0; }
+  .ar__label {
+    font-family: var(--mono); direction: ltr; text-align: right;
+    font-size: 7.2pt; letter-spacing: .12em; text-transform: uppercase;
+    color: var(--accent); margin: 0 0 2mm; font-weight: 600;
+  }
+  .ar code { direction: ltr; display: inline-block; }
+
+  /* tables */
+  table {
+    width: 100%; border-collapse: collapse; margin: 0 0 3.5mm;
+    font-size: 8.5pt; font-variant-numeric: tabular-nums;
+  }
+  caption {
+    caption-side: top; text-align: left; font-family: var(--mono);
+    font-size: 7.5pt; letter-spacing: .1em; text-transform: uppercase;
+    color: var(--muted); padding-bottom: 1.5mm;
+  }
+  th {
+    text-align: left; font-weight: 650; font-size: 8pt;
+    border-bottom: 1.2pt solid var(--ink); padding: 1.7mm 2mm; vertical-align: bottom;
+  }
+  td { border-bottom: 1px solid var(--hairline); padding: 1.6mm 2mm; vertical-align: top; }
+  tbody tr:nth-child(even) { background: #FAFCFC; }
+  tr { break-inside: avoid; }
+  th.c, td.c { text-align: center; }
+  td.mono, th.mono { font-family: var(--mono); font-size: 7.9pt; }
+  .yes { color: var(--good); font-weight: 650; }
+  .no { color: var(--gap); font-weight: 650; }
+
+  /* endpoint cards */
+  .ep {
+    border: 1px solid var(--line); border-left: 2.5pt solid var(--accent);
+    padding: 3.5mm 4mm 3mm; margin: 0 0 4mm; break-inside: avoid;
+  }
+  .ep--wide { break-inside: auto; }
+  .ep__head { display: flex; align-items: baseline; gap: 2.5mm; margin: 0 0 1.5mm; flex-wrap: wrap; }
+  .ep__url { font-family: var(--mono); font-size: 8.8pt; font-weight: 650; word-break: break-all; }
+  .verb {
+    font-family: var(--mono); font-size: 7.4pt; font-weight: 700; letter-spacing: .08em;
+    color: #FFF; padding: .8mm 2mm; border-radius: 2px;
+  }
+  .verb--get { background: var(--get); }
+  .verb--post { background: var(--post); }
+  .verb--patch { background: var(--patch); }
+  .verb--delete { background: var(--del); }
+  .ep__who {
+    font-family: var(--mono); font-size: 7.6pt; color: var(--muted);
+    margin: 0 0 2.5mm; padding-bottom: 1.5mm; border-bottom: 1px solid var(--hairline);
+  }
+  .ep p:last-child, .ep pre:last-child, .ep ul:last-child { margin-bottom: 0; }
+
+  .chip {
+    display: inline-block; font-family: var(--mono); font-size: 7pt;
+    letter-spacing: .07em; text-transform: uppercase; padding: .7mm 1.7mm;
+    border-radius: 2px; font-weight: 600; white-space: nowrap;
+  }
+  .chip--live { background: #E4EFE9; color: var(--good); }
+  .chip--dep { background: #F6EEDC; color: var(--partial); }
+
+  /* role pills, as the UI should render them */
+  .pill {
+    display: inline-block; font-size: 7.6pt; font-weight: 600;
+    background: #E7EFEF; color: var(--accent-d); border-radius: 9px;
+    padding: .6mm 2.2mm; margin-right: 1.2mm;
+  }
+  .pill--muted { background: var(--hairline); color: var(--muted); }
+
+  .callout {
+    border-left: 2.5pt solid var(--accent); background: var(--surface);
+    padding: 3.5mm 4.5mm; margin: 0 0 4mm; break-inside: avoid;
+  }
+  .callout--warn { border-left-color: var(--partial); background: #FCF8EF; }
+  .callout--good { border-left-color: var(--good); background: #F3F8F5; }
+  .callout--gap { border-left-color: var(--gap); background: #FBF3F1; }
+  .callout p:last-child { margin-bottom: 0; }
+  .callout__label {
+    font-family: var(--mono); font-size: 7.3pt; letter-spacing: .12em;
+    text-transform: uppercase; color: var(--accent); margin: 0 0 1.5mm; font-weight: 600;
+  }
+  .callout--warn .callout__label { color: var(--partial); }
+  .callout--good .callout__label { color: var(--good); }
+  .callout--gap .callout__label { color: var(--gap); }
+
+  .ba { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; margin: 0 0 4mm; break-inside: avoid; }
+  .ba__col { border: 1px solid var(--line); padding: 3mm 3.5mm; }
+  .ba__col h4 { margin-top: 0; }
+  .ba__col--before { border-top: 2.5pt solid var(--faint); }
+  .ba__col--after { border-top: 2.5pt solid var(--good); }
+  .ba__col pre { margin-bottom: 0; border-left-width: 1.5pt; }
+
+  .footer-note {
+    margin-top: 8mm; padding-top: 3mm; border-top: 1px solid var(--line);
+    font-size: 8.3pt; color: var(--faint);
+  }
+
+  /* On a screen this is read in a browser, not printed, so it needs the
+     margins @page only gives to paper. Print output is untouched. */
+  @media screen {
+    body { max-width: 980px; margin: 0 auto; padding: 28px 20px 40px; font-size: 11pt; }
+    pre { font-size: 9.5pt; }
+    table { font-size: 10pt; }
+    .table-wrap { overflow-x: auto; }
+  }
+
+  @media screen and (max-width: 640px) {
+    body { padding: 20px 16px 32px; }
+    .ba, .cover__meta { grid-template-columns: 1fr; }
+    .cover__block { padding: 22px 18px; }
+    .cover__title { font-size: 22pt; }
+    table { display: block; overflow-x: auto; white-space: normal; }
+  }
+</style>
+
+<!-- ================= COVER ================= -->
+<section class="cover">
+  <div class="cover__block">
+    <p class="cover__eyebrow">Backend Review · Response</p>
+    <h1 class="cover__title">FG Findings Review</h1>
+    <p class="cover__sub">The six items raised, checked against the backend as it stands. For each: what the code
+      actually did, whether it needed a fix, what changed, how it was tested, and what it means for the frontend.
+      Two more problems found along the way are at the end.</p>
+  </div>
+
+  <dl class="cover__meta">
+    <div><dt>For</dt><dd>Frontend &amp; product</dd></div>
+    <div><dt>Status</dt><dd>Fixes on the backend branch, not deployed</dd></div>
+    <div><dt>Date</dt><dd>9 November 2026</dd></div>
+  </dl>
+</section>
+
+<!-- ================= SUMMARY ================= -->
+<h2><span class="sec">0</span>At a glance</h2>
+
+<table>
+  <thead><tr><th style="width:8%">#</th><th style="width:30%">Item</th><th style="width:18%">Finding</th><th>Outcome</th></tr></thead>
+  <tbody>
+    <tr><td class="mono">FG-01</td><td>Inactive user login</td><td class="no">Confirmed</td><td><b>Fixed.</b> Disabled accounts now get no token</td></tr>
+    <tr><td class="mono">—</td><td>Employee deactivation rules</td><td class="no">2 of 4 missing</td><td><b>Fixed.</b> Plus a worse hole on the same endpoint (see §2)</td></tr>
+    <tr><td class="mono">FG-02</td><td>Membership permissions</td><td>Confirmed as described</td><td><b>Not changed</b>, as asked. Options for a decision in §3</td></tr>
+    <tr><td class="mono">FG-04</td><td>Employees list mixes clients</td><td class="no">Confirmed</td><td><b>Added</b> a <code>userType</code> field and a <code>?type=</code> filter. Default unchanged</td></tr>
+    <tr><td class="mono">FG-06</td><td>Rate limiting behind nginx</td><td class="no">Confirmed — wider than reported</td><td><b>Switch added, off by default.</b> Needs one env var and an nginx check (§5)</td></tr>
+    <tr><td class="mono">—</td><td>Brand Notes clearing</td><td class="yes">Works already</td><td>No change. <code>""</code> is stored as <code>null</code></td></tr>
+  </tbody>
+</table>
+
+<p>Unit tests: <b>119 pass</b>, 12 of them new for these items. No new dependencies. One new optional environment
+  variable, <code>TRUST_PROXY</code>.</p>
+
+<!-- ================= 1 ================= -->
+<h2><span class="sec">1</span>FG-01 · Inactive user login</h2>
+
+<table>
+  <tbody>
+    <tr><td style="width:24%"><b>What it did</b></td><td><code>POST /api/auth/login</code> checked the password and nothing else, so an <code>INACTIVE</code> or <code>SUSPENDED</code> user received an access token and a refresh cookie. Every guarded endpoint already refused that token — the token check only accepts active users — and refresh refused it too. So the account could not actually use the API, but the sign-in <i>looked</i> successful.</td></tr>
+    <tr><td><b>Fix needed</b></td><td>Yes.</td></tr>
+    <tr><td><b>What changed</b></td><td>Login now refuses any status other than <code>ACTIVE</code>, <b>after</b> the password check — so the answer reveals nothing to somebody who does not know the password. Nothing is issued: no token, no cookie.</td></tr>
+    <tr><td><b>Still enforced</b></td><td>Every authenticated endpoint rejects a non-active user on every request, and deactivation clears the stored refresh token, so an existing session dies at its next refresh (within 15 minutes).</td></tr>
+    <tr><td><b>Tests</b></td><td>Disabled account refused · suspended account refused · wrong password still answers the generic message.</td></tr>
+  </tbody>
+</table>
+
+<pre><code><span class="cm">// POST /api/auth/login — correct password, disabled account</span>
+{ "statusCode": 401, "error": "Unauthorized",
+  "code": "ACCOUNT_DISABLED",
+  "message": "This account has been disabled. Ask an administrator." }</code></pre>
+
+<div class="callout">
+  <p class="callout__label">Frontend impact</p>
+  <p>Same 401 status as a wrong password, so nothing breaks. To show a helpful message, switch on
+    <code>code === "ACCOUNT_DISABLED"</code>; a wrong password has no code.</p>
+</div>
+
+<!-- ================= 2 ================= -->
+<h2><span class="sec">2</span>Employee deactivation permissions</h2>
+
+<table>
+  <thead><tr><th style="width:44%">Rule asked for</th><th style="width:18%">Before</th><th>Now</th></tr></thead>
+  <tbody>
+    <tr><td>Users cannot deactivate their own account</td><td class="no">Not enforced</td><td class="yes">403</td></tr>
+    <tr><td>Agency Admin cannot deactivate a Super Admin</td><td class="no">Not enforced</td><td class="yes">403</td></tr>
+    <tr><td>The last active Super Admin cannot be deactivated</td><td class="yes">Enforced</td><td class="yes">409, unchanged</td></tr>
+    <tr><td>Only authorised administrators can change status</td><td class="yes">Enforced</td><td class="yes">Super Admin and Agency Admin only, unchanged</td></tr>
+  </tbody>
+</table>
+
+<div class="callout callout--gap">
+  <p class="callout__label">A worse hole on the same endpoint — fixed</p>
+  <p>The same <code>PATCH /api/users/:userId</code> also takes a new <code>password</code>. An Agency Admin could
+    therefore <b>reset a Super Admin's password and sign in as them</b> — exactly the escalation the two admin roles
+    exist to prevent. Now an Agency Admin cannot change <i>anything</i> on a Super Admin account (status, password or
+    name). Super Admins can still manage each other, subject to the last-Super-Admin rule.</p>
+</div>
+
+<h4>Reactivation</h4>
+<p>Setting <code>status: "ACTIVE"</code> again just switches the account back on. Deactivation had cleared the stored
+  refresh token, so the person signs in afresh. Client memberships are untouched by deactivation, so they come back
+  exactly as they were.</p>
+
+<pre><code><span class="cm">// 403 — own account</span>
+{ "statusCode": 403, "message": "You cannot deactivate your own account", "error": "Forbidden" }
+<span class="cm">// 403 — Agency Admin touching a Super Admin</span>
+{ "statusCode": 403, "message": "Only a Super Admin can change a Super Admin account", "error": "Forbidden" }
+<span class="cm">// 409 — the last Super Admin (unchanged)</span>
+{ "statusCode": 409, "message": "The last active Super Admin cannot be deactivated", "error": "Conflict" }</code></pre>
+
+<p><b>Tests:</b> deactivate an employee (session cleared) · refuse self · refuse Agency → Super Admin status ·
+  refuse Agency → Super Admin password · keep the last Super Admin · reactivation.</p>
+
+<div class="callout">
+  <p class="callout__label">Frontend impact</p>
+  <p>Hide the Deactivate action on the signed-in user's own row and, for Agency Admins, on Super Admin rows — but keep
+    handling the 403, since the backend is now the authority.</p>
+</div>
+
+<!-- ================= 3 ================= -->
+<h2><span class="sec">3</span>FG-02 · Client membership permissions</h2>
+
+<p><b>Not changed</b>, as requested. This is the current behaviour, confirmed in the code:</p>
+
+<table>
+  <thead><tr><th style="width:42%">Endpoint</th><th>Who can call it today</th></tr></thead>
+  <tbody>
+    <tr><td class="mono">POST /companies/:id/members</td><td>Super Admin, Agency Admin only</td></tr>
+    <tr><td class="mono">GET /companies/:id/members</td><td>Account Manager, Social Media Manager, Art Director, admins <i>(widened on 22 October so task creators can pick people)</i></td></tr>
+    <tr><td class="mono">PATCH /companies/:id/members/:membershipId</td><td><b>Account Manager</b> on that client, and admins</td></tr>
+    <tr><td class="mono">DELETE /companies/:id/members/:membershipId</td><td><b>Account Manager</b> on that client, and admins</td></tr>
+  </tbody>
+</table>
+
+<p>So yes: an Account Manager can change anybody's roles on their client — including another Account Manager's, and
+  their own — suspend members, and remove them. That does not look intentional, because it contradicts the rule
+  written on the add endpoint: <i>"deciding who works on which client is Solutions management's call"</i> — an AM
+  cannot add somebody, but can remove them.</p>
+
+<table>
+  <caption>Options for the decision</caption>
+  <thead><tr><th style="width:6%">#</th><th style="width:34%">Policy</th><th>Effect</th></tr></thead>
+  <tbody>
+    <tr><td>A</td><td><b>Admins only</b> for PATCH and DELETE</td><td>Consistent with add. AMs ask an admin to change staffing. <i>Recommended.</i></td></tr>
+    <tr><td>B</td><td>AMs manage <b>client-side</b> members only</td><td>AMs keep control of the client's own people (Client Owner / Reviewer); staff changes need an admin.</td></tr>
+    <tr><td>C</td><td>Keep as is, but no AM may change <b>their own</b> membership or another AM's</td><td>Smallest change; closes the self-promotion and "remove the other AM" cases.</td></tr>
+  </tbody>
+</table>
+<p>Each is a small backend change. Pick one and it ships with the same API shape.</p>
+
+<!-- ================= 4 ================= -->
+<h2><span class="sec">4</span>FG-04 · Employees list</h2>
+
+<table>
+  <tbody>
+    <tr><td style="width:24%"><b>What it did</b></td><td><code>GET /api/users</code> returned every account — staff and client contacts alike. Client contacts are ordinary users whose memberships are client-side roles, so they were in the list.</td></tr>
+    <tr><td><b>Fix needed</b></td><td>Yes, to tell them apart — without changing what existing callers get.</td></tr>
+    <tr><td><b>What changed</b></td><td>Every user now carries <code>userType</code>, and the list takes an optional filter. <b>Without the filter the response is exactly what it was</b>, so invitations and memberships screens are unaffected.</td></tr>
+  </tbody>
+</table>
+
+<pre><code>GET /api/users?type=employees   <span class="cm">// the Employees page — staff only</span>
+GET /api/users?type=clients     <span class="cm">// client contacts only</span>
+GET /api/users                  <span class="cm">// everybody, as before (same as ?type=all)</span>
+
+{ "id": "…", "fullName": "…", "platformRole": "USER", "status": "ACTIVE",
+  "userType": "EMPLOYEE",        <span class="ok">// NEW — EMPLOYEE | CLIENT, also on GET /users/:id</span>
+  "clients": [ … ] }</code></pre>
+
+<table>
+  <caption>How a user is classed</caption>
+  <thead><tr><th style="width:40%">Situation</th><th>userType</th></tr></thead>
+  <tbody>
+    <tr><td>Super Admin or Agency Admin</td><td><code>EMPLOYEE</code></td></tr>
+    <tr><td>Holds any agency role on any client</td><td><code>EMPLOYEE</code></td></tr>
+    <tr><td>Only Client Owner / Client Reviewer roles</td><td><code>CLIENT</code></td></tr>
+    <tr><td>No memberships at all (a new hire not yet staffed)</td><td><code>EMPLOYEE</code></td></tr>
+    <tr><td>Client contact whose access was suspended</td><td><code>CLIENT</code> — suspended memberships still count</td></tr>
+  </tbody>
+</table>
+<p><b>Tests:</b> classification of all five cases · staff-only list · clients-only list · default returns everybody.
+  An unknown <code>type</code> answers 400.</p>
+
+<!-- ================= 5 ================= -->
+<h2><span class="sec">5</span>FG-06 · Rate limiting behind nginx</h2>
+
+<table>
+  <tbody>
+    <tr><td style="width:24%"><b>What it does today</b></td><td>The API never tells Express it sits behind a proxy (<code>trust proxy</code> is not set). Behind nginx every request therefore arrives from nginx's address, and the rate limiter counts all users as <b>one client</b>.</td></tr>
+    <tr><td><b>Worse than reported</b></td><td>It is not only login. The <b>global limit of 100 requests per minute applies to the whole API</b> — so behind nginx, all users together share 100 requests a minute, and five failed sign-ins by anybody lock everybody out of login for a minute. Under real use this shows up as random <b>429 Too Many Requests</b> errors.</td></tr>
+    <tr><td><b>What changed</b></td><td>A switch, <b>off by default</b>: <code>TRUST_PROXY</code> = the number of proxies in front of the API. Nothing changes in production until it is set.</td></tr>
+    <tr><td><b>Not verified</b></td><td>The production nginx configuration is not in the repository, so the headers it sends could not be checked from here.</td></tr>
+  </tbody>
+</table>
+
+<h4>To turn it on — after approval</h4>
+<ol>
+  <li>Confirm the nginx site config passes the client address:
+    <pre><code>proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+proxy_set_header X-Real-IP       $remote_addr;
+proxy_set_header X-Forwarded-Proto $scheme;</code></pre></li>
+  <li>Set <code>TRUST_PROXY=1</code> on the API (one nginx in front). If Cloudflare also sits in front of nginx, use
+    <code>2</code>.</li>
+  <li>Restart and check: two people on different networks failing login should no longer lock each other out.</li>
+</ol>
+
+<div class="callout callout--warn">
+  <p class="callout__label">Why it is not simply always on</p>
+  <p>Trusting <code>X-Forwarded-For</code> with no proxy in front lets a client write its own address and dodge the
+    limiter. The value must match the real number of proxies, which only the deployment knows.</p>
+</div>
+<p><b>Frontend impact:</b> none. Fewer spurious 429s once enabled.</p>
+
+<!-- ================= 6 ================= -->
+<h2><span class="sec">6</span>Brand Notes clearing</h2>
+
+<table>
+  <tbody>
+    <tr><td style="width:24%"><b>What it does</b></td><td><code>PATCH /api/companies/:companyId/brand-profile</code> accepts <code>"brandNotes": ""</code>. The value is trimmed and an empty result is stored as <b><code>null</code></b>. The same applies to whitespace-only text.</td></tr>
+    <tr><td><b>Fix needed</b></td><td>No.</td></tr>
+    <tr><td><b>Frontend impact</b></td><td>After clearing, the API returns <code>"brandNotes": null</code>, not <code>""</code>. Treat <code>null</code> as empty in the form. Leaving the field out of the request keeps the old value.</td></tr>
+  </tbody>
+</table>
+
+<!-- ================= 7 ================= -->
+<h2><span class="sec">7</span>Also found and fixed</h2>
+
+<table>
+  <thead><tr><th style="width:30%">Issue</th><th>Detail</th></tr></thead>
+  <tbody>
+    <tr><td>Agency Admin could take over a Super Admin</td><td>By resetting their password through <code>PATCH /users/:id</code>. Closed — see §2.</td></tr>
+    <tr><td>Bootstrap admin was never promoted</td><td>On boot, an existing <code>BOOTSTRAP_ADMIN_EMAIL</code> account that was not a Super Admin was meant to be promoted. The call went through a path that deliberately ignores role changes, so it logged "Promoted" and did nothing. It now uses the guarded role path.</td></tr>
+  </tbody>
+</table>
+
+<!-- ================= 8 ================= -->
+<h2><span class="sec">8</span>Deployment</h2>
+
+<table>
+  <tbody>
+    <tr><td style="width:28%">Migrations</td><td>None for these items.</td></tr>
+    <tr><td>New environment variable</td><td><code>TRUST_PROXY</code> — optional, off by default. Set only after the nginx check in §5.</td></tr>
+    <tr><td>Breaking changes</td><td>None. Disabled accounts and the new 403s were already unable to do these things through the UI; the backend now refuses them too.</td></tr>
+    <tr><td>Pending decision</td><td>FG-02 membership policy — options A, B or C in §3.</td></tr>
+  </tbody>
+</table>
+
+<p class="footer-note">FG findings review · 9 November 2026 · Solutions Platform. Source:
+  <code>api/docs/backend-review-fg.html</code>.</p>

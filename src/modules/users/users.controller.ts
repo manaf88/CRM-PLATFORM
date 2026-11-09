@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   ForbiddenException,
@@ -7,6 +8,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 
@@ -19,7 +21,7 @@ import { CreateUserDto } from './dto/create-user.dto';
 import { UpdatePlatformRoleDto } from './dto/update-platform-role.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { PlatformRole } from './enums/platform-role.enum';
-import { UsersService } from './users.service';
+import { UsersService, type UserTypeFilter } from './users.service';
 
 /**
  * Staff administration for Solutions management. Employees are created here —
@@ -47,9 +49,21 @@ export class UsersController {
     return this.usersService.findOneEmployee(user.id);
   }
 
+  /**
+   * `?type=employees` for the Employees page, `?type=clients` for client
+   * contacts. Without it, everybody — unchanged for existing callers.
+   */
   @Get()
-  findAll() {
-    return this.usersService.findAllEmployees();
+  findAll(@Query('type') type?: string) {
+    if (type !== undefined && !['employees', 'clients', 'all'].includes(type)) {
+      throw new BadRequestException(
+        'type must be one of employees, clients, all',
+      );
+    }
+
+    return this.usersService.findAllEmployees(
+      (type as UserTypeFilter | undefined) ?? 'all',
+    );
   }
 
   @Get(':userId')
@@ -79,7 +93,7 @@ export class UsersController {
       );
     }
 
-    return this.usersService.updateEmployee(userId, dto);
+    return this.usersService.updateEmployee(currentUser, userId, dto);
   }
 
   /** Assign or revoke an administrator role. Super Admin only. */

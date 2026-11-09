@@ -57,7 +57,6 @@ export class Task {
     name: 'task_type',
     type: 'enum',
     enum: LegacyTaskType,
-    enumName: 'tasks_task_type_enum',
     nullable: true,
     select: false,
   })
@@ -68,9 +67,11 @@ export class Task {
     name: 'task_types',
     type: 'enum',
     enum: TaskType,
-    enumName: 'tasks_task_types_enum',
     array: true,
-    default: () => "'{}'",
+    // An array literal, not a function: TypeORM renders a function default
+    // on an enum array as the function's source text, which breaks
+    // synchronize in development.
+    default: [],
   })
   taskTypes!: TaskType[];
 

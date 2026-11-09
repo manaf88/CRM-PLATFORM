@@ -44,9 +44,15 @@ export class UsersBootstrapService implements OnApplicationBootstrap {
 
       if (existingUser) {
         if (existingUser.platformRole !== PlatformRole.SUPER_ADMIN) {
-          await this.usersService.updateEmployee(existingUser.id, {
-            platformRole: PlatformRole.SUPER_ADMIN,
-          });
+          // Through the role path: updateEmployee() deliberately ignores
+          // platformRole, so this promotion never actually happened before.
+          // 'system' is not a user id, which keeps the "not your own role"
+          // rail out of the way for the one actor allowed to do this.
+          await this.usersService.changePlatformRole(
+            'system',
+            existingUser.id,
+            PlatformRole.SUPER_ADMIN,
+          );
 
           this.logger.log(`Promoted ${email} to SUPER_ADMIN`);
         }
@@ -60,7 +66,8 @@ export class UsersBootstrapService implements OnApplicationBootstrap {
 
       const admin = await this.usersService.create({
         email,
-        fullName: this.configService.get<string>('auth.bootstrapAdminName') ??
+        fullName:
+          this.configService.get<string>('auth.bootstrapAdminName') ??
           'Solutions Admin',
         passwordHash,
         platformRole: PlatformRole.SUPER_ADMIN,
