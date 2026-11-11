@@ -35,6 +35,7 @@ import { CreateTaskDto } from './dto/create-task.dto';
 import { FindTasksQueryDto } from './dto/find-tasks-query.dto';
 import { ResolveApproverQueryDto } from './dto/resolve-approver-query.dto';
 import { RequestTaskChangesDto } from './dto/request-task-changes.dto';
+import { SubmitTaskStepDto } from './dto/submit-task-step.dto';
 import { UpdateTaskStatusDto } from './dto/update-task-status.dto';
 import { UpdateTaskDto } from './dto/update-task.dto';
 import { TaskActivityLog } from './entities/task-activity-log.entity';
@@ -70,6 +71,55 @@ const ASSIGNEE_ROLE_LABEL: Record<TaskAssigneeRole, string> = {
 
 /** The three actions that own the IN_REVIEW state. */
 type ReviewAction = 'submit-for-review' | 'approve' | 'request-changes';
+
+/** One step of a flow as asked for: who works on it, and who signs it off. */
+type StepPlan = {
+  approverId: string | null;
+  people: { userId: string; role: TaskAssigneeRole }[];
+};
+
+/** One step of a flow as stored: everybody on it, side by side. */
+type StepGroup = {
+  stepOrder: number;
+  rows: TaskAssignee[];
+};
+
+/** What moving a flow along produced — and so who must be told what. */
+type FlowOutcome = {
+  /** People whose turn it just became. */
+  reached: TaskAssignee[];
+  /** The whole step they are on, for "alongside 2 others". */
+  reachedStep: StepGroup | null;
+  /** The step that just went to its approver. */
+  inReview: StepGroup | null;
+  /** The step that just closed. */
+  completed: StepGroup | null;
+  /** That was the last step: the task is done. */
+  finished: boolean;
+};
+
+/** A person still working on their part of a step. */
+const WORKING = [TaskStepStatus.TODO, TaskStepStatus.IN_PROGRESS];
+
+/** A person who has handed their part in. */
+const HANDED_IN = [
+  TaskStepStatus.SUBMITTED,
+  TaskStepStatus.IN_REVIEW,
+  TaskStepStatus.DONE,
+];
+
+const latestDate = (dates: (Date | null)[]): Date | null =>
+  dates.reduce<Date | null>(
+    (latest, date) => (date && (!latest || date > latest) ? date : latest),
+    null,
+  );
+
+const earliestDate = (dates: (Date | null)[]): Date | null =>
+  dates.reduce<Date | null>(
+    (earliest, date) =>
+      date && (!earliest || date < earliest) ? date : earliest,
+    null,
+  );
 
 @Injectable()
 export class TasksService {
@@ -107,15 +157,15 @@ export class TasksService {
     await this.validateApprover(companyId, dto.approverId);
     this.validateRelatedEntityInput(dto);
 
-    const assignees = await this.validateAssignees(companyId, dto.assignees);
+    const plan = await this.validateAssignees(companyId, dto.assignees);
 
     // A task with people on it runs as a flow of steps, and the task's own
     // lead and approver are whoever holds the step that is live — at the
     // start, the first one.
-    const stepped = assignees.length > 0;
+    const stepped = plan.length > 0;
 
     const assignedToId = stepped
-      ? assignees[0].userId
+      ? plan[0].people[0].userId
       : (dto.assignedToId ?? null);
 
     const selection = this.taskTypeSelection(dto);
@@ -125,7 +175,7 @@ export class TasksService {
     // kind of work for this client". Anything but a single clear answer leaves
     // the task without one, and the frontend asks for a name.
     const approverId = stepped
-      ? (assignees[0].approverId ?? null)
+      ? plan[0].approverId
       : (dto.approverId ??
         (await this.approverResolver.resolveApproverId(
           companyId,
@@ -188,15 +238,19 @@ export class TasksService {
 
         await activityRepository.save(activity);
 
-        const steps = await this.saveAssignees(manager, {
+        const rows = await this.saveAssignees(manager, {
           companyId,
           taskId: savedTask.id,
-          assignees,
+          plan,
           assignedById: currentUser.id,
           firstStepNumber: 1,
-          // A draft's flow has not begun: nobody's turn yet.
-          reachFirst: !isDraft,
         });
+
+        // A draft's flow has not begun: nobody's turn yet.
+        const outcome =
+          rows.length > 0 && !isDraft
+            ? await this.advance(manager, rows, new Date())
+            : this.noOutcome();
 
         // Same transaction as the task: a create that fails leaves no
         // attachment rows pointing at a task that does not exist.
@@ -210,20 +264,15 @@ export class TasksService {
           uploadedById: currentUser.id,
         });
 
-        return { savedTask, steps };
+        return { savedTask, outcome };
       })
-      .then(async ({ savedTask, steps }) => {
-        // A draft tells nobody anything. Otherwise: in a flow, only the person
-        // whose turn it is hears about it; the rest are told when it reaches
+      .then(async ({ savedTask, outcome }) => {
+        // A draft tells nobody anything. Otherwise: in a flow, only the people
+        // whose turn it is hear about it; the rest are told when it reaches
         // them.
         if (!savedTask.isDraft) {
-          if (steps.length > 0) {
-            await this.notifyStepReady(
-              savedTask,
-              steps[0],
-              steps.length,
-              currentUser,
-            );
+          if (stepped) {
+            await this.announce(savedTask, outcome, plan.length, currentUser);
           } else {
             await this.notifyTaskAssigned({ task: savedTask, currentUser });
           }
@@ -325,7 +374,7 @@ export class TasksService {
     const [items, total] = await qb.getManyAndCount();
 
     return {
-      items: items.map((task) => this.sortSteps(task)),
+      items: items.map((task) => this.withSteps(task)),
       total,
       limit,
       offset,
@@ -355,7 +404,7 @@ export class TasksService {
       throw new NotFoundException('Task not found');
     }
 
-    return this.sortSteps(task);
+    return this.withSteps(task);
   }
 
   async update(
@@ -368,7 +417,7 @@ export class TasksService {
     await this.validateApprover(companyId, dto.approverId);
     this.validateRelatedEntityInput(dto);
 
-    const assignees =
+    const plan =
       dto.assignees !== undefined
         ? await this.validateAssignees(companyId, dto.assignees)
         : undefined;
@@ -396,7 +445,7 @@ export class TasksService {
         .count({ where: { taskId: task.id } });
 
       const stepped =
-        assignees !== undefined ? assignees.length > 0 : existingStepCount > 0;
+        plan !== undefined ? plan.length > 0 : existingStepCount > 0;
 
       // In a flow the person working is whoever holds the live step, so it is
       // changed by changing the steps, not by naming somebody here.
@@ -491,33 +540,48 @@ export class TasksService {
 
       task.updatedById = currentUser.id;
 
-      let reachedStep: TaskAssignee | null = null;
+      let outcome = this.noOutcome();
+      let joined: TaskAssignee[] = [];
       let stepCount = 0;
 
-      if (assignees !== undefined) {
-        reachedStep = await this.replaceSteps(manager, {
+      if (plan !== undefined) {
+        joined = await this.replaceSteps(manager, {
           task,
-          assignees,
+          plan,
           currentUser,
         });
       }
 
       if (stepped) {
-        const steps = await this.loadSteps(manager, task.id);
-        stepCount = steps.length;
+        const rows = await this.loadSteps(manager, task.id);
+        stepCount = this.groupSteps(rows).length;
 
         // "Omar is on holiday": a new approver goes on the live step.
         if (dto.approverId !== undefined) {
-          const live = this.currentStep(steps);
+          const live = this.liveStep(this.groupSteps(rows));
 
           if (live) {
-            live.approverId = dto.approverId || null;
-            await manager.getRepository(TaskAssignee).save(live);
+            for (const row of live.rows) {
+              row.approverId = dto.approverId || null;
+            }
+
+            await manager.getRepository(TaskAssignee).save(live.rows);
           }
         }
 
-        if (!task.isDraft) {
-          this.mirrorCurrentStep(task, steps);
+        if (this.flowIsOpen(task)) {
+          // Removing the last person still working on a step may be what
+          // completes it; adding a step after the last may reopen the task.
+          outcome = await this.advance(manager, rows, new Date());
+          this.mirrorCurrentStep(task, rows);
+
+          if (joined.length > 0 && !outcome.reachedStep) {
+            outcome.reached = joined;
+            outcome.reachedStep =
+              this.groupSteps(rows).find(
+                (step) => step.stepOrder === joined[0].stepOrder,
+              ) ?? null;
+          }
         }
       }
 
@@ -569,22 +633,20 @@ export class TasksService {
         savedTask,
         previousAssignedToId,
         stepped,
-        reachedStep,
+        outcome,
         stepCount,
       };
     });
 
     if (!result.savedTask.isDraft) {
-      if (result.reachedStep) {
-        await this.notifyStepReady(
+      if (result.stepped) {
+        await this.announce(
           result.savedTask,
-          result.reachedStep,
+          result.outcome,
           result.stepCount,
           currentUser,
         );
-      }
-
-      if (!result.stepped) {
+      } else {
         await this.notifyTaskAssigned({
           task: result.savedTask,
           currentUser,
@@ -696,9 +758,10 @@ export class TasksService {
     companyId: string,
     taskId: string,
     currentUser: RequestUser,
+    dto: SubmitTaskStepDto = {},
   ): Promise<Task> {
     if (await this.hasSteps(taskId)) {
-      return this.submitStep(companyId, taskId, currentUser);
+      return this.submitStep(companyId, taskId, dto, currentUser);
     }
 
     const task = await this.dataSource.transaction(async (manager) => {
@@ -917,7 +980,7 @@ export class TasksService {
     const [items, total] = await qb.getManyAndCount();
 
     return {
-      items: items.map((task) => this.sortSteps(task)),
+      items: items.map((task) => this.withSteps(task)),
       total,
       limit,
       offset,
@@ -972,7 +1035,7 @@ export class TasksService {
     const [items, total] = await qb.getManyAndCount();
 
     return {
-      items: items.map((task) => this.sortSteps(task)),
+      items: items.map((task) => this.withSteps(task)),
       total,
       limit,
       offset,
@@ -1025,13 +1088,15 @@ export class TasksService {
       task.isDraft = false;
       task.updatedById = currentUser.id;
 
-      // Publishing starts the flow: the first step becomes somebody's turn.
-      const steps = await this.loadSteps(manager, task.id);
-      const reached =
-        steps.length > 0 ? await this.reachNextStep(manager, steps) : null;
+      // Publishing starts the flow: the first step becomes its people's turn.
+      const rows = await this.loadSteps(manager, task.id);
+      const stepped = rows.length > 0;
+      const outcome = stepped
+        ? await this.advance(manager, rows, new Date())
+        : this.noOutcome();
 
-      if (steps.length > 0) {
-        this.mirrorCurrentStep(task, steps);
+      if (stepped) {
+        this.mirrorCurrentStep(task, rows);
       } else if (!task.approverId) {
         // The types may only have been filled in while it was a draft, so
         // the matrix gets a second chance to name an approver.
@@ -1054,17 +1119,22 @@ export class TasksService {
         },
       });
 
-      return { savedTask, reached, stepCount: steps.length };
+      return {
+        savedTask,
+        outcome,
+        stepped,
+        stepCount: this.groupSteps(rows).length,
+      };
     });
 
-    if (task.reached) {
-      await this.notifyStepReady(
+    if (task.stepped) {
+      await this.announce(
         task.savedTask,
-        task.reached,
+        task.outcome,
         task.stepCount,
         currentUser,
       );
-    } else if (task.stepCount === 0) {
+    } else {
       await this.notifyTaskAssigned({ task: task.savedTask, currentUser });
     }
 
@@ -1187,21 +1257,42 @@ export class TasksService {
   }
 
   /**
-   * Every person must be an active member of this client, and nobody may be
-   * on the list twice in the same role. Same person in two roles is fine —
-   * a small team's art director may also be the designer.
+   * Turns the list sent into the steps of a flow.
+   *
+   * Without `stepOrder`, every person is a step of their own, in the order
+   * sent — what every client sent before steps could be shared. With it, on
+   * everybody, people sharing a number work on that step side by side, and
+   * the numbers are closed up into 1, 2, 3…
+   *
+   * Everybody, and every step approver, must be an active member of this
+   * client. Nobody may be on the task twice in the same role, nor twice on
+   * the same step; the same person in two roles on two steps is fine — a
+   * small team's art director may also be the designer.
    */
   private async validateAssignees(
     companyId: string,
     assignees: TaskAssigneeInputDto[] | undefined,
-  ): Promise<TaskAssigneeInputDto[]> {
+  ): Promise<StepPlan[]> {
     if (!assignees || assignees.length === 0) {
       return [];
     }
 
-    const seen = new Set<string>();
+    const numbered = assignees.filter((a) => a.stepOrder !== undefined).length;
 
-    for (const assignee of assignees) {
+    if (numbered > 0 && numbered < assignees.length) {
+      throw new BadRequestException({
+        statusCode: 400,
+        error: 'Bad Request',
+        code: TaskApprovalErrorCode.STEP_ORDER_REQUIRED,
+        message:
+          'Give every person a stepOrder, or nobody: a flow cannot be half numbered',
+      });
+    }
+
+    const seen = new Set<string>();
+    const byStep = new Map<number, TaskAssigneeInputDto[]>();
+
+    assignees.forEach((assignee, index) => {
       const key = `${assignee.userId}:${assignee.role}`;
 
       if (seen.has(key)) {
@@ -1216,7 +1307,59 @@ export class TasksService {
       }
 
       seen.add(key);
-    }
+
+      const order = assignee.stepOrder ?? index + 1;
+      byStep.set(order, [...(byStep.get(order) ?? []), assignee]);
+    });
+
+    const plan = [...byStep.keys()]
+      .sort((a, b) => a - b)
+      .map((order, index): StepPlan => {
+        const people = byStep.get(order) ?? [];
+        const onStep = new Set<string>();
+
+        for (const person of people) {
+          if (onStep.has(person.userId)) {
+            throw new BadRequestException({
+              statusCode: 400,
+              error: 'Bad Request',
+              code: TaskApprovalErrorCode.DUPLICATE_ASSIGNEE,
+              message: 'The same person is listed twice on the same step',
+              userId: person.userId,
+              stepOrder: index + 1,
+            });
+          }
+
+          onStep.add(person.userId);
+        }
+
+        const approverIds = [
+          ...new Set(
+            people.flatMap((person) =>
+              person.approverId ? [person.approverId] : [],
+            ),
+          ),
+        ];
+
+        if (approverIds.length > 1) {
+          throw new BadRequestException({
+            statusCode: 400,
+            error: 'Bad Request',
+            code: TaskApprovalErrorCode.STEP_APPROVER_CONFLICT,
+            message: 'A step has one approver: its people name different ones',
+            stepOrder: index + 1,
+            approverIds,
+          });
+        }
+
+        return {
+          approverId: approverIds[0] ?? null,
+          people: people.map((person) => ({
+            userId: person.userId,
+            role: person.role,
+          })),
+        };
+      });
 
     const people = new Set([
       ...assignees.map((a) => a.userId),
@@ -1241,149 +1384,230 @@ export class TasksService {
       }
     }
 
-    return assignees;
+    return plan;
   }
 
   /**
-   * Writes steps in the order given, numbered from `firstStepNumber`. With
-   * `reachFirst`, the first of them becomes somebody's turn right away.
+   * Writes steps in the order given, numbered from `firstStepNumber`, all of
+   * them waiting. `advance` is what makes the first one somebody's turn.
    */
   private async saveAssignees(
     manager: EntityManager,
     input: {
       companyId: string;
       taskId: string;
-      assignees: TaskAssigneeInputDto[];
+      plan: StepPlan[];
       assignedById: string;
       firstStepNumber: number;
-      reachFirst: boolean;
     },
   ): Promise<TaskAssignee[]> {
-    if (input.assignees.length === 0) {
+    if (input.plan.length === 0) {
       return [];
     }
 
     const repository = manager.getRepository(TaskAssignee);
-    const now = new Date();
 
     return repository.save(
-      input.assignees.map((assignee, index) =>
-        repository.create({
-          companyId: input.companyId,
-          taskId: input.taskId,
-          userId: assignee.userId,
-          role: assignee.role,
-          approverId: assignee.approverId ?? null,
-          stepOrder: input.firstStepNumber + index,
-          status:
-            input.reachFirst && index === 0
-              ? TaskStepStatus.TODO
-              : TaskStepStatus.PENDING,
-          reachedAt: input.reachFirst && index === 0 ? now : null,
-          assignedById: input.assignedById,
-        }),
+      input.plan.flatMap((step, index) =>
+        step.people.map((person) =>
+          repository.create({
+            companyId: input.companyId,
+            taskId: input.taskId,
+            userId: person.userId,
+            role: person.role,
+            approverId: step.approverId,
+            stepOrder: input.firstStepNumber + index,
+            status: TaskStepStatus.PENDING,
+            reachedAt: null,
+            assignedById: input.assignedById,
+          }),
+        ),
       ),
     );
   }
 
   /**
-   * Brings the flow in line with the list sent. Steps somebody has already
-   * started or finished are history and cannot change; only the steps still
-   * ahead are replaced. Returns the step that became somebody's turn because
-   * of the edit, if any — that person is the one to tell.
+   * Brings the flow in line with the list sent.
+   *
+   * - Finished steps are history: same people, same approver, same place.
+   * - A step with its approver keeps its people; its approver may change.
+   * - The live step may gain people (it is their turn at once), lose people
+   *   who have not started, and change approver. Whoever has started or
+   *   handed in stays.
+   * - Steps still ahead are replaced freely.
+   *
+   * Returns the people who joined the live step — they are the ones to tell.
    */
   private async replaceSteps(
     manager: EntityManager,
     input: {
       task: Task;
-      assignees: TaskAssigneeInputDto[];
+      plan: StepPlan[];
       currentUser: RequestUser;
     },
-  ): Promise<TaskAssignee | null> {
+  ): Promise<TaskAssignee[]> {
     const repository = manager.getRepository(TaskAssignee);
-    const current = await this.loadSteps(manager, input.task.id);
-
-    const sameStep = (
-      step: TaskAssignee,
-      wanted: TaskAssigneeInputDto | undefined,
-    ) =>
-      Boolean(wanted) &&
-      step.userId === wanted?.userId &&
-      step.role === wanted?.role &&
-      step.approverId === (wanted?.approverId ?? null);
-
-    const locked = current.filter((step) =>
-      [
-        TaskStepStatus.IN_PROGRESS,
-        TaskStepStatus.IN_REVIEW,
-        TaskStepStatus.DONE,
-      ].includes(step.status),
+    const groups = this.groupSteps(
+      await this.loadSteps(manager, input.task.id),
     );
+    const { plan } = input;
 
-    locked.forEach((step, index) => {
-      if (!sameStep(step, input.assignees[index])) {
-        throw new ConflictException({
-          statusCode: 409,
-          error: 'Conflict',
-          code: TaskApprovalErrorCode.STEP_FLOW_STARTED,
-          message:
-            'Steps that have started cannot be changed or reordered. Keep them first, as they are, and change only the steps still ahead.',
-          lockedSteps: locked.map((lockedStep) => ({
-            stepOrder: lockedStep.stepOrder,
-            userId: lockedStep.userId,
-            role: lockedStep.role,
-            approverId: lockedStep.approverId,
-          })),
-        });
+    const keyOf = (person: { userId: string; role: TaskAssigneeRole }) =>
+      `${person.userId}:${person.role}`;
+    const peopleOf = (people: { userId: string; role: TaskAssigneeRole }[]) =>
+      people.map(keyOf).sort().join(',');
+
+    const unchanged =
+      groups.length === plan.length &&
+      groups.every(
+        (group, index) =>
+          peopleOf(group.rows) === peopleOf(plan[index].people) &&
+          this.stepApproverId(group) === plan[index].approverId,
+      );
+
+    if (unchanged) {
+      return [];
+    }
+
+    const firstOpen = groups.findIndex(
+      (group) =>
+        ![TaskStepStatus.DONE, TaskStepStatus.IN_REVIEW].includes(
+          this.stepStatus(group),
+        ),
+    );
+    const fixed = firstOpen === -1 ? groups : groups.slice(0, firstOpen);
+    const candidate = groups[fixed.length];
+    const active =
+      candidate &&
+      [TaskStepStatus.TODO, TaskStepStatus.IN_PROGRESS].includes(
+        this.stepStatus(candidate),
+      )
+        ? candidate
+        : null;
+
+    const refuse = (): never => {
+      throw new ConflictException({
+        statusCode: 409,
+        error: 'Conflict',
+        code: TaskApprovalErrorCode.STEP_FLOW_STARTED,
+        message:
+          'Steps that have started cannot be changed or reordered. Keep them first, as they are; on the live step, keep everybody who has started. Change only what is still ahead.',
+        lockedSteps: [...fixed, ...(active ? [active] : [])].flatMap((group) =>
+          group.rows
+            .filter((row) => row.status !== TaskStepStatus.TODO)
+            .map((row) => ({
+              stepOrder: row.stepOrder,
+              userId: row.userId,
+              role: row.role,
+              approverId: row.approverId,
+            })),
+        ),
+      });
+    };
+
+    const toSave: TaskAssignee[] = [];
+    const toRemove: TaskAssignee[] = [];
+    const joined: TaskAssignee[] = [];
+
+    fixed.forEach((group, index) => {
+      const wanted = plan[index] as StepPlan | undefined;
+
+      if (!wanted || peopleOf(group.rows) !== peopleOf(wanted.people)) {
+        refuse();
+      }
+
+      const approverId = wanted?.approverId ?? null;
+
+      if (approverId === this.stepApproverId(group)) {
+        return;
+      }
+
+      // "Omar is on holiday": a step with its approver may get another one,
+      // but not lose its approver altogether — nobody could ever finish it.
+      if (this.stepStatus(group) !== TaskStepStatus.IN_REVIEW || !approverId) {
+        refuse();
+      }
+
+      for (const row of group.rows) {
+        row.approverId = approverId;
+        toSave.push(row);
       }
     });
 
-    const oldTail = current.slice(locked.length);
-    const newTail = input.assignees.slice(locked.length);
+    if (active) {
+      const wanted = plan[fixed.length] as StepPlan | undefined;
+      const wantedKeys = new Set((wanted?.people ?? []).map(keyOf));
+      const started = active.rows.filter(
+        (row) => row.status !== TaskStepStatus.TODO,
+      );
 
-    if (
-      oldTail.length === newTail.length &&
-      oldTail.every((step, index) => sameStep(step, newTail[index]))
-    ) {
-      return null;
+      if (started.some((row) => !wantedKeys.has(keyOf(row)))) {
+        refuse();
+      }
+
+      const present = new Set(active.rows.map(keyOf));
+
+      for (const row of active.rows) {
+        if (wantedKeys.has(keyOf(row))) {
+          row.approverId = wanted?.approverId ?? null;
+          toSave.push(row);
+        } else {
+          toRemove.push(row);
+        }
+      }
+
+      const now = new Date();
+
+      for (const person of wanted?.people ?? []) {
+        if (present.has(keyOf(person))) {
+          continue;
+        }
+
+        const row = repository.create({
+          companyId: input.task.companyId,
+          taskId: input.task.id,
+          userId: person.userId,
+          role: person.role,
+          approverId: wanted?.approverId ?? null,
+          stepOrder: active.stepOrder,
+          status: TaskStepStatus.TODO,
+          reachedAt: now,
+          assignedById: input.currentUser.id,
+        });
+
+        toSave.push(row);
+        joined.push(row);
+      }
     }
 
-    // If the person whose turn it already was is still first in line, they
-    // keep their turn — and are not told about it a second time.
-    const wasWaiting = oldTail.find(
-      (step) => step.status === TaskStepStatus.TODO,
-    );
-    const keepsTurn = Boolean(
-      wasWaiting && newTail[0] && sameStep(wasWaiting, newTail[0]),
-    );
+    const consumed = fixed.length + (active ? 1 : 0);
+    const oldTail = groups.slice(consumed).flatMap((group) => group.rows);
+    const lastKept = groups[consumed - 1] as StepGroup | undefined;
 
-    if (oldTail.length > 0) {
-      await repository.remove(oldTail);
+    toRemove.push(...oldTail);
+
+    // Out first: a person moving from a later step to the live one, in the
+    // same role, must not meet their old row on the way in.
+    if (toRemove.length > 0) {
+      await repository.remove(toRemove);
     }
 
-    const flowIsOpen =
-      !input.task.isDraft &&
-      input.task.status !== TaskStatus.CANCELED &&
-      !locked.some((step) => step.status !== TaskStepStatus.DONE);
+    if (toSave.length > 0) {
+      await repository.save(toSave);
+    }
 
-    const saved = await this.saveAssignees(manager, {
+    await this.saveAssignees(manager, {
       companyId: input.task.companyId,
       taskId: input.task.id,
-      assignees: newTail,
+      plan: plan.slice(consumed),
       assignedById: input.currentUser.id,
-      firstStepNumber: locked.length + 1,
-      reachFirst: flowIsOpen,
+      firstStepNumber: (lastKept?.stepOrder ?? 0) + 1,
     });
 
-    if (keepsTurn && saved[0] && wasWaiting) {
-      saved[0].reachedAt = wasWaiting.reachedAt;
-      await repository.save(saved[0]);
-    }
-
-    const keyOf = (a: { userId: string; role: TaskAssigneeRole }) =>
-      `${a.userId}:${a.role}`;
-    const before = new Set(oldTail.map(keyOf));
-    const after = new Set(newTail.map(keyOf));
+    const beforeRows = groups.flatMap((group) => group.rows);
+    const afterPeople = plan.flatMap((step) => step.people);
+    const before = new Set(beforeRows.map(keyOf));
+    const after = new Set(afterPeople.map(keyOf));
 
     await this.writeActivity(manager, {
       companyId: input.task.companyId,
@@ -1391,22 +1615,24 @@ export class TasksService {
       userId: input.currentUser.id,
       action: TaskActivityAction.ASSIGNEES_CHANGED,
       metadata: {
-        added: newTail
-          .filter((a) => !before.has(keyOf(a)))
-          .map((a) => ({ userId: a.userId, role: a.role })),
-        removed: oldTail
-          .filter((a) => !after.has(keyOf(a)))
-          .map((a) => ({ userId: a.userId, role: a.role })),
-        steps: input.assignees.map((a, index) => ({
-          stepOrder: index + 1,
-          userId: a.userId,
-          role: a.role,
-          approverId: a.approverId ?? null,
-        })),
+        added: afterPeople
+          .filter((person) => !before.has(keyOf(person)))
+          .map((person) => ({ userId: person.userId, role: person.role })),
+        removed: beforeRows
+          .filter((row) => !after.has(keyOf(row)))
+          .map((row) => ({ userId: row.userId, role: row.role })),
+        steps: plan.flatMap((step, index) =>
+          step.people.map((person) => ({
+            stepOrder: index + 1,
+            userId: person.userId,
+            role: person.role,
+            approverId: step.approverId,
+          })),
+        ),
       },
     });
 
-    return flowIsOpen && !keepsTurn ? (saved[0] ?? null) : null;
+    return this.flowIsOpen(input.task) ? joined : [];
   }
 
   private async notifyTaskAssigned(input: {
@@ -1435,6 +1661,7 @@ export class TasksService {
       await this.notificationsService.create({
         companyId: task.companyId,
         recipientUserId: task.assignedToId,
+        actorUserId: currentUser.id,
         type: NotificationType.TASK_ASSIGNED,
         title: 'New task assigned',
         message: `You have been assigned a task: ${task.title}`,
@@ -1475,6 +1702,7 @@ export class TasksService {
       await this.notificationsService.create({
         companyId: task.companyId,
         recipientUserId: task.assignedToId,
+        actorUserId: currentUser.id,
         type: NotificationType.TASK_STATUS_CHANGED,
         title: 'Task status updated',
         message: `Task "${task.title}" changed to ${task.status}`,
@@ -1513,6 +1741,7 @@ export class TasksService {
       await this.notificationsService.create({
         companyId: task.companyId,
         recipientUserId: task.assignedToId,
+        actorUserId: currentUser.id,
         type: NotificationType.TASK_COMMENTED,
         title: 'New comment on task',
         message: `A new comment was added to task: ${task.title}`,
@@ -1544,6 +1773,7 @@ export class TasksService {
       await this.notificationsService.create({
         companyId: task.companyId,
         recipientUserId: task.approverId,
+        actorUserId: currentUser.id,
         type: NotificationType.TASK_SUBMITTED_FOR_REVIEW,
         title: 'Task waiting for your review',
         message: `${currentUser.fullName} submitted "${task.title}" for your review`,
@@ -1578,6 +1808,7 @@ export class TasksService {
       await this.notificationsService.create({
         companyId: task.companyId,
         recipientUserId: task.assignedToId,
+        actorUserId: currentUser.id,
         type: NotificationType.TASK_APPROVED,
         title: 'Task approved',
         message: `${currentUser.fullName} approved "${task.title}"`,
@@ -1611,6 +1842,7 @@ export class TasksService {
       await this.notificationsService.create({
         companyId: task.companyId,
         recipientUserId: task.assignedToId,
+        actorUserId: currentUser.id,
         type: NotificationType.TASK_CHANGES_REQUESTED,
         title: 'Changes requested on your task',
         message: `${currentUser.fullName} requested changes on "${task.title}": ${note}`,
@@ -1804,6 +2036,7 @@ export class TasksService {
         [...new Set(recipients)].map((recipientUserId) => ({
           companyId: task.companyId,
           recipientUserId,
+          actorUserId: currentUser.id,
           type: NotificationType.TASK_STARTED,
           title: 'Work has started',
           message: `${currentUser.fullName} started working on "${task.title}"`,
@@ -1911,6 +2144,12 @@ export class TasksService {
   }
 
   // ------------------------------------------------------------ step flow
+  //
+  // A flow is a list of steps run one after another. A step is one or more
+  // people working on it side by side — each in their own role, with their own
+  // status and their own clock — and at most one approver for the step as a
+  // whole. A step goes to its approver, or without one is finished, only once
+  // everybody on it has handed their part in.
 
   private async hasSteps(taskId: string): Promise<boolean> {
     return (
@@ -1926,48 +2165,117 @@ export class TasksService {
   ): Promise<TaskAssignee[]> {
     return manager.getRepository(TaskAssignee).find({
       where: { taskId },
-      order: { stepOrder: 'ASC' },
+      order: { stepOrder: 'ASC', createdAt: 'ASC', id: 'ASC' },
     });
   }
 
-  /** The one step that is somebody's turn right now, if any. */
-  private currentStep(steps: TaskAssignee[]): TaskAssignee | undefined {
-    return steps.find((step) =>
-      [
-        TaskStepStatus.TODO,
-        TaskStepStatus.IN_PROGRESS,
-        TaskStepStatus.IN_REVIEW,
-      ].includes(step.status),
-    );
+  /** The people of a flow gathered into its steps, in the order they run. */
+  private groupSteps(rows: TaskAssignee[]): StepGroup[] {
+    const byStep = new Map<number, TaskAssignee[]>();
+
+    for (const row of rows) {
+      byStep.set(row.stepOrder, [...(byStep.get(row.stepOrder) ?? []), row]);
+    }
+
+    return [...byStep.entries()]
+      .sort(([a], [b]) => a - b)
+      .map(([stepOrder, stepRows]) => ({ stepOrder, rows: stepRows }));
+  }
+
+  /**
+   * Where a step stands as a whole. Its people enter it together (TODO), go
+   * to its approver together (IN_REVIEW) and leave it together (DONE); in
+   * between each moves on their own, and the step is IN_PROGRESS as soon as
+   * anybody has started or handed in their part.
+   */
+  private stepStatus(step: StepGroup): TaskStepStatus {
+    const all = (status: TaskStepStatus) =>
+      step.rows.every((row) => row.status === status);
+
+    if (all(TaskStepStatus.PENDING)) {
+      return TaskStepStatus.PENDING;
+    }
+
+    if (all(TaskStepStatus.DONE)) {
+      return TaskStepStatus.DONE;
+    }
+
+    if (all(TaskStepStatus.IN_REVIEW)) {
+      return TaskStepStatus.IN_REVIEW;
+    }
+
+    if (all(TaskStepStatus.TODO)) {
+      return TaskStepStatus.TODO;
+    }
+
+    return TaskStepStatus.IN_PROGRESS;
+  }
+
+  private stepApproverId(step: StepGroup): string | null {
+    return step.rows.find((row) => row.approverId)?.approverId ?? null;
+  }
+
+  /** The one step that is open right now, if any. */
+  private liveStep(steps: StepGroup[]): StepGroup | undefined {
+    return steps.find((step) => {
+      const status = this.stepStatus(step);
+
+      return (
+        status !== TaskStepStatus.PENDING && status !== TaskStepStatus.DONE
+      );
+    });
+  }
+
+  /** A draft has not started its flow, and a cancelled task has left it. */
+  private flowIsOpen(task: Task): boolean {
+    return !task.isDraft && task.status !== TaskStatus.CANCELED;
+  }
+
+  private noOutcome(): FlowOutcome {
+    return {
+      reached: [],
+      reachedStep: null,
+      inReview: null,
+      completed: null,
+      finished: false,
+    };
   }
 
   /**
    * The task's own fields always describe the live step: who is working on
    * it, who must approve it, its status, and the review clock. That is what
    * keeps My tasks, the approval queues, the ageing reminders and the
-   * dashboards working on a flow without knowing about steps.
+   * dashboards working on a flow without knowing about steps. With several
+   * people on the step, `assignedToId` is the first of them still working.
    */
-  private mirrorCurrentStep(task: Task, steps: TaskAssignee[]): void {
-    const live = this.currentStep(steps);
+  private mirrorCurrentStep(task: Task, rows: TaskAssignee[]): void {
+    const live = this.liveStep(this.groupSteps(rows));
 
     if (live) {
-      task.assignedToId = live.userId;
-      task.approverId = live.approverId;
-      task.status = {
-        [TaskStepStatus.TODO]: TaskStatus.TODO,
-        [TaskStepStatus.IN_PROGRESS]: TaskStatus.IN_PROGRESS,
-        [TaskStepStatus.IN_REVIEW]: TaskStatus.IN_REVIEW,
-      }[live.status as TaskStepStatus.TODO];
+      const status = this.stepStatus(live);
+      const working =
+        live.rows.find((row) => WORKING.includes(row.status)) ?? live.rows[0];
+
+      task.assignedToId = working.userId;
+      task.approverId = this.stepApproverId(live);
+      task.status =
+        status === TaskStepStatus.IN_REVIEW
+          ? TaskStatus.IN_REVIEW
+          : status === TaskStepStatus.TODO
+            ? TaskStatus.TODO
+            : TaskStatus.IN_PROGRESS;
       task.submittedForReviewAt =
-        live.status === TaskStepStatus.IN_REVIEW ? live.submittedAt : null;
+        status === TaskStepStatus.IN_REVIEW
+          ? latestDate(live.rows.map((row) => row.submittedAt))
+          : null;
       task.completedAt = null;
 
       return;
     }
 
     if (
-      steps.length > 0 &&
-      steps.every((s) => s.status === TaskStepStatus.DONE)
+      rows.length > 0 &&
+      rows.every((row) => row.status === TaskStepStatus.DONE)
     ) {
       task.status = TaskStatus.DONE;
       task.submittedForReviewAt = null;
@@ -1975,39 +2283,90 @@ export class TasksService {
     }
   }
 
-  /** Makes the next waiting step somebody's turn. Null when none is left. */
-  private async reachNextStep(
+  /**
+   * Moves the flow on as far as it goes by itself: a live step whose people
+   * have all handed in goes to its approver, or — without one — is finished;
+   * and when no step is open, the next one becomes its people's turn.
+   *
+   * `closed` is a step the caller has just finished (an approval), so the
+   * outcome can say whether that finished the whole task.
+   */
+  private async advance(
     manager: EntityManager,
-    steps: TaskAssignee[],
-  ): Promise<TaskAssignee | null> {
-    if (this.currentStep(steps)) {
-      return null;
+    rows: TaskAssignee[],
+    now: Date,
+    closed: StepGroup | null = null,
+  ): Promise<FlowOutcome> {
+    const repository = manager.getRepository(TaskAssignee);
+    const outcome = this.noOutcome();
+    outcome.completed = closed;
+
+    const live = this.liveStep(this.groupSteps(rows));
+
+    if (
+      live &&
+      live.rows.every((row) => row.status === TaskStepStatus.SUBMITTED)
+    ) {
+      if (this.stepApproverId(live)) {
+        for (const row of live.rows) {
+          row.status = TaskStepStatus.IN_REVIEW;
+        }
+
+        outcome.inReview = live;
+      } else {
+        for (const row of live.rows) {
+          row.status = TaskStepStatus.DONE;
+          row.completedAt = now;
+        }
+
+        outcome.completed = live;
+      }
+
+      await repository.save(live.rows);
     }
 
-    const next = steps.find((step) => step.status === TaskStepStatus.PENDING);
+    const steps = this.groupSteps(rows);
 
-    if (!next) {
-      return null;
+    if (!this.liveStep(steps)) {
+      const next = steps.find(
+        (step) => this.stepStatus(step) === TaskStepStatus.PENDING,
+      );
+
+      if (next) {
+        for (const row of next.rows) {
+          row.status = TaskStepStatus.TODO;
+          row.reachedAt = now;
+        }
+
+        await repository.save(next.rows);
+
+        outcome.reached = next.rows;
+        outcome.reachedStep = next;
+      }
     }
 
-    next.status = TaskStepStatus.TODO;
-    next.reachedAt = new Date();
+    outcome.finished =
+      outcome.completed !== null &&
+      rows.length > 0 &&
+      rows.every((row) => row.status === TaskStepStatus.DONE);
 
-    return manager.getRepository(TaskAssignee).save(next);
+    return outcome;
   }
 
   private requireLiveStep(
     task: Task,
-    steps: TaskAssignee[],
+    rows: TaskAssignee[],
     action: string,
     allowed: TaskStepStatus[],
-  ): TaskAssignee {
-    const live = this.currentStep(steps);
+  ): StepGroup {
+    const live = this.liveStep(this.groupSteps(rows));
+    const status = live ? this.stepStatus(live) : null;
 
     if (
       task.status !== TaskStatus.CANCELED &&
       live &&
-      allowed.includes(live.status)
+      status &&
+      allowed.includes(status)
     ) {
       return live;
     }
@@ -2017,12 +2376,92 @@ export class TasksService {
       error: 'Conflict',
       code: TaskApprovalErrorCode.INVALID_TRANSITION,
       message: live
-        ? `Step ${live.stepOrder} is ${live.status} and cannot take the action ${action}`
+        ? `Step ${live.stepOrder} is ${status} and cannot take the action ${action}`
         : 'This task has no open step',
-      from: live?.status ?? task.status,
+      from: status ?? task.status,
       action,
       stepOrder: live?.stepOrder ?? null,
     });
+  }
+
+  /**
+   * The caller's own part of the live step. Nobody moves somebody else's
+   * part — except an admin, who acts for the only person it can be, or for
+   * the person they name with `onBehalfOfUserId`.
+   */
+  private myPart(
+    step: StepGroup,
+    currentUser: RequestUser,
+    onBehalfOfUserId: string | undefined,
+    action: string,
+    allowed: TaskStepStatus[],
+  ): TaskAssignee {
+    const admin = this.isAdmin(currentUser);
+
+    if (onBehalfOfUserId && onBehalfOfUserId !== currentUser.id && !admin) {
+      throw new ForbiddenException({
+        statusCode: 403,
+        error: 'Forbidden',
+        code: TaskApprovalErrorCode.NOT_YOUR_STEP,
+        message: "Only an admin can act on somebody else's part of a step",
+      });
+    }
+
+    let part = step.rows.find(
+      (row) => row.userId === (onBehalfOfUserId ?? currentUser.id),
+    );
+
+    if (!part && !onBehalfOfUserId && admin) {
+      const open = step.rows.filter((row) => allowed.includes(row.status));
+
+      if (open.length > 1) {
+        throw new ConflictException({
+          statusCode: 409,
+          error: 'Conflict',
+          code: TaskApprovalErrorCode.STEP_ASSIGNEE_REQUIRED,
+          message: `Several people are working on step ${step.stepOrder}: say whose part with onBehalfOfUserId`,
+          stepOrder: step.stepOrder,
+          userIds: open.map((row) => row.userId),
+        });
+      }
+
+      part = open[0] ?? step.rows[0];
+    }
+
+    if (!part) {
+      if (onBehalfOfUserId) {
+        throw new UnprocessableEntityException({
+          statusCode: 422,
+          error: 'Unprocessable Entity',
+          code: TaskApprovalErrorCode.NOT_IN_STEP,
+          message: `That person is not on step ${step.stepOrder}`,
+          stepOrder: step.stepOrder,
+          userIds: [onBehalfOfUserId],
+        });
+      }
+
+      throw new ForbiddenException({
+        statusCode: 403,
+        error: 'Forbidden',
+        code: TaskApprovalErrorCode.NOT_YOUR_STEP,
+        message: `It is not your turn: step ${step.stepOrder} belongs to somebody else`,
+      });
+    }
+
+    if (!allowed.includes(part.status)) {
+      throw new ConflictException({
+        statusCode: 409,
+        error: 'Conflict',
+        code: TaskApprovalErrorCode.INVALID_TRANSITION,
+        message: `This part of step ${step.stepOrder} is ${part.status} and cannot take the action ${action}`,
+        from: part.status,
+        action,
+        stepOrder: step.stepOrder,
+        userId: part.userId,
+      });
+    }
+
+    return part;
   }
 
   private assertStepOwner(
@@ -2042,20 +2481,32 @@ export class TasksService {
     });
   }
 
-  private stepMetadata(step: TaskAssignee): Record<string, unknown> {
+  /**
+   * What the history and the notifications say about a step. `stepId`,
+   * `stepUserId` and `role` name one person: the one acting, or the step's
+   * only person; on a step-wide event of a shared step they are null and
+   * `stepUserIds` lists everybody.
+   */
+  private stepMetadata(
+    step: StepGroup,
+    person?: TaskAssignee,
+  ): Record<string, unknown> {
+    const one = person ?? (step.rows.length === 1 ? step.rows[0] : null);
+
     return {
-      stepId: step.id,
+      stepId: one?.id ?? null,
       stepOrder: step.stepOrder,
-      stepUserId: step.userId,
-      role: step.role,
-      approverId: step.approverId,
+      stepUserId: one?.userId ?? null,
+      role: one?.role ?? null,
+      approverId: this.stepApproverId(step),
+      stepUserIds: step.rows.map((row) => row.userId),
     };
   }
 
   /**
-   * "Start" in a flow: the live step's person begins, and only their clock
-   * starts. Any status other than IN_PROGRESS (and CANCELED, handled before
-   * this) is refused — in a flow, status follows the steps.
+   * "Start" in a flow: the caller begins their part of the live step, and
+   * only their clock starts. Any status other than IN_PROGRESS (and CANCELED,
+   * handled before this) is refused — in a flow, status follows the steps.
    */
   private async startStep(
     companyId: string,
@@ -2079,27 +2530,29 @@ export class TasksService {
 
       this.assertNotDraft(task, currentUser);
 
-      const steps = await this.loadSteps(manager, taskId);
-      const step = this.requireLiveStep(task, steps, 'start', [
+      const rows = await this.loadSteps(manager, taskId);
+      const step = this.requireLiveStep(task, rows, 'start', [
         TaskStepStatus.TODO,
+        TaskStepStatus.IN_PROGRESS,
       ]);
-
-      this.assertStepOwner(
-        step.userId,
+      const part = this.myPart(
+        step,
         currentUser,
-        `It is not your turn: step ${step.stepOrder} belongs to somebody else`,
+        dto.onBehalfOfUserId,
+        'start',
+        [TaskStepStatus.TODO],
       );
 
       const now = new Date();
-      const firstStart = step.startedAt === null;
+      const firstStart = part.startedAt === null;
 
-      step.status = TaskStepStatus.IN_PROGRESS;
-      step.startedAt = step.startedAt ?? now;
-      await manager.getRepository(TaskAssignee).save(step);
+      part.status = TaskStepStatus.IN_PROGRESS;
+      part.startedAt = part.startedAt ?? now;
+      await manager.getRepository(TaskAssignee).save(part);
 
       const fromStatus = task.status;
 
-      this.mirrorCurrentStep(task, steps);
+      this.mirrorCurrentStep(task, rows);
       task.startedAt = task.startedAt ?? now;
       task.updatedById = currentUser.id;
 
@@ -2116,7 +2569,7 @@ export class TasksService {
             fromStatus,
             toStatus: savedTask.status,
             note: this.cleanOptionalString(dto.note),
-            ...this.stepMetadata(step),
+            ...this.stepMetadata(step, part),
           },
         }),
       );
@@ -2135,12 +2588,14 @@ export class TasksService {
   }
 
   /**
-   * The live step's person hands it over: to its approver if it has one,
-   * otherwise straight to the next step.
+   * The caller hands their part of the live step in. Once everybody on the
+   * step has, it goes to the step's approver — or, with none, it is finished
+   * and the next step becomes its people's turn.
    */
   private async submitStep(
     companyId: string,
     taskId: string,
+    dto: SubmitTaskStepDto,
     currentUser: RequestUser,
   ): Promise<Task> {
     const result = await this.dataSource.transaction(async (manager) => {
@@ -2148,86 +2603,91 @@ export class TasksService {
 
       this.assertNotDraft(task, currentUser);
 
-      const steps = await this.loadSteps(manager, taskId);
-      const step = this.requireLiveStep(task, steps, 'submit-for-review', [
+      const rows = await this.loadSteps(manager, taskId);
+      const step = this.requireLiveStep(task, rows, 'submit-for-review', [
         TaskStepStatus.TODO,
         TaskStepStatus.IN_PROGRESS,
       ]);
-
-      this.assertStepOwner(
-        step.userId,
+      const part = this.myPart(
+        step,
         currentUser,
-        `It is not your turn: step ${step.stepOrder} belongs to somebody else`,
+        dto.onBehalfOfUserId,
+        'submit-for-review',
+        WORKING,
       );
 
       const now = new Date();
-      const stepsRepository = manager.getRepository(TaskAssignee);
+      const startedAt = part.startedAt ?? now;
 
-      step.startedAt = step.startedAt ?? now;
-      step.submittedAt = now;
+      part.startedAt = startedAt;
+      part.submittedAt = now;
+      part.status = TaskStepStatus.SUBMITTED;
+      await manager.getRepository(TaskAssignee).save(part);
+
       task.startedAt = task.startedAt ?? now;
       task.updatedById = currentUser.id;
 
-      if (step.approverId) {
-        step.status = TaskStepStatus.IN_REVIEW;
-        await stepsRepository.save(step);
+      // On a shared step each hand-in is its own entry; on a step of one the
+      // step-wide entry below says it all, as it always did.
+      const shared = step.rows.length > 1;
 
-        this.mirrorCurrentStep(task, steps);
-        const savedTask = await manager.getRepository(Task).save(task);
+      if (shared) {
+        await this.writeActivity(manager, {
+          companyId,
+          taskId,
+          userId: currentUser.id,
+          action: TaskActivityAction.STEP_WORK_SUBMITTED,
+          metadata: {
+            ...this.stepMetadata(step, part),
+            submittedCount: step.rows.filter(
+              (row) => row.status === TaskStepStatus.SUBMITTED,
+            ).length,
+            assigneeCount: step.rows.length,
+            workSeconds: Math.round(
+              (now.getTime() - startedAt.getTime()) / 1000,
+            ),
+          },
+        });
+      }
 
+      const outcome = await this.advance(manager, rows, now);
+
+      this.mirrorCurrentStep(task, rows);
+      const savedTask = await manager.getRepository(Task).save(task);
+
+      const stepWide = this.stepMetadata(step, shared ? undefined : part);
+
+      if (outcome.inReview) {
         await this.writeActivity(manager, {
           companyId,
           taskId,
           userId: currentUser.id,
           action: TaskActivityAction.TASK_SUBMITTED_FOR_REVIEW,
-          metadata: this.stepMetadata(step),
+          metadata: stepWide,
         });
-
-        return {
-          savedTask,
-          step,
-          next: null,
-          finished: false,
-          inReview: true,
-          stepCount: steps.length,
-        };
+      } else if (outcome.completed) {
+        await this.writeActivity(manager, {
+          companyId,
+          taskId,
+          userId: currentUser.id,
+          action: TaskActivityAction.STEP_COMPLETED,
+          metadata: { ...stepWide, approved: false },
+        });
       }
-
-      step.status = TaskStepStatus.DONE;
-      step.completedAt = now;
-      await stepsRepository.save(step);
-
-      const next = await this.reachNextStep(manager, steps);
-
-      this.mirrorCurrentStep(task, steps);
-      const savedTask = await manager.getRepository(Task).save(task);
-
-      await this.writeActivity(manager, {
-        companyId,
-        taskId,
-        userId: currentUser.id,
-        action: TaskActivityAction.STEP_COMPLETED,
-        metadata: { ...this.stepMetadata(step), approved: false },
-      });
 
       return {
         savedTask,
-        step,
-        next,
-        finished: savedTask.status === TaskStatus.DONE,
-        inReview: false,
-        stepCount: steps.length,
+        outcome,
+        stepCount: this.groupSteps(rows).length,
       };
     });
 
-    if (result.inReview) {
-      await this.notifyTaskSubmittedForReview({
-        task: result.savedTask,
-        currentUser,
-      });
-    } else {
-      await this.afterStepFinished(result, currentUser);
-    }
+    await this.announce(
+      result.savedTask,
+      result.outcome,
+      result.stepCount,
+      currentUser,
+    );
 
     return this.findOne(companyId, taskId);
   }
@@ -2239,27 +2699,30 @@ export class TasksService {
   ): Promise<Task> {
     const result = await this.dataSource.transaction(async (manager) => {
       const task = await this.lockTask(manager, companyId, taskId);
-      const steps = await this.loadSteps(manager, taskId);
-      const step = this.requireLiveStep(task, steps, 'approve', [
+      const rows = await this.loadSteps(manager, taskId);
+      const step = this.requireLiveStep(task, rows, 'approve', [
         TaskStepStatus.IN_REVIEW,
       ]);
 
       this.assertStepOwner(
-        step.approverId,
+        this.stepApproverId(step),
         currentUser,
         `Only the approver of step ${step.stepOrder} can approve it`,
       );
 
       const now = new Date();
 
-      step.status = TaskStepStatus.DONE;
-      step.reviewedAt = now;
-      step.completedAt = now;
-      await manager.getRepository(TaskAssignee).save(step);
+      for (const row of step.rows) {
+        row.status = TaskStepStatus.DONE;
+        row.reviewedAt = now;
+        row.completedAt = now;
+      }
 
-      const next = await this.reachNextStep(manager, steps);
+      await manager.getRepository(TaskAssignee).save(step.rows);
 
-      this.mirrorCurrentStep(task, steps);
+      const outcome = await this.advance(manager, rows, now, step);
+
+      this.mirrorCurrentStep(task, rows);
       task.reviewedAt = now;
       task.updatedById = currentUser.id;
       const savedTask = await manager.getRepository(Task).save(task);
@@ -2275,30 +2738,41 @@ export class TasksService {
       return {
         savedTask,
         step,
-        next,
-        finished: savedTask.status === TaskStatus.DONE,
-        stepCount: steps.length,
+        outcome,
+        stepCount: this.groupSteps(rows).length,
       };
     });
 
-    if (result.step.userId !== currentUser.id) {
-      await this.notifyQuietly({
-        companyId: result.savedTask.companyId,
-        recipientUserId: result.step.userId,
-        type: NotificationType.TASK_APPROVED,
-        title: 'Your step was approved',
-        message: `${currentUser.fullName} approved your step on "${result.savedTask.title}"`,
-        entityId: result.savedTask.id,
-        metadata: this.stepMetadata(result.step),
-      });
-    }
+    await this.notifyManyQuietly(
+      result.step.rows
+        .filter((row) => row.userId !== currentUser.id)
+        .map((row) => ({
+          companyId: result.savedTask.companyId,
+          recipientUserId: row.userId,
+          actorUserId: currentUser.id,
+          type: NotificationType.TASK_APPROVED,
+          title: 'Your step was approved',
+          message: `${currentUser.fullName} approved your step on "${result.savedTask.title}"`,
+          entityId: result.savedTask.id,
+          metadata: this.stepMetadata(result.step, row),
+        })),
+    );
 
-    await this.afterStepFinished(result, currentUser);
+    await this.announce(
+      result.savedTask,
+      result.outcome,
+      result.stepCount,
+      currentUser,
+    );
 
     return this.findOne(companyId, taskId);
   }
 
-  /** Back to the same person, on the same step — never back to step one. */
+  /**
+   * Back to the same people, on the same step — never back to step one. On a
+   * shared step the approver may send back only some of them (`userIds`);
+   * the others keep their submission and wait for them.
+   */
   private async requestStepChanges(
     companyId: string,
     taskId: string,
@@ -2307,13 +2781,13 @@ export class TasksService {
   ): Promise<Task> {
     const result = await this.dataSource.transaction(async (manager) => {
       const task = await this.lockTask(manager, companyId, taskId);
-      const steps = await this.loadSteps(manager, taskId);
-      const step = this.requireLiveStep(task, steps, 'request-changes', [
+      const rows = await this.loadSteps(manager, taskId);
+      const step = this.requireLiveStep(task, rows, 'request-changes', [
         TaskStepStatus.IN_REVIEW,
       ]);
 
       this.assertStepOwner(
-        step.approverId,
+        this.stepApproverId(step),
         currentUser,
         `Only the approver of step ${step.stepOrder} can send it back`,
       );
@@ -2329,15 +2803,42 @@ export class TasksService {
         });
       }
 
+      const onStep = new Set(step.rows.map((row) => row.userId));
+      const chosen = new Set(
+        dto.userIds && dto.userIds.length > 0 ? dto.userIds : [...onStep],
+      );
+      const strangers = [...chosen].filter((userId) => !onStep.has(userId));
+
+      if (strangers.length > 0) {
+        throw new UnprocessableEntityException({
+          statusCode: 422,
+          error: 'Unprocessable Entity',
+          code: TaskApprovalErrorCode.NOT_IN_STEP,
+          message: `Only people on step ${step.stepOrder} can be asked to redo their part`,
+          stepOrder: step.stepOrder,
+          userIds: strangers,
+        });
+      }
+
       const now = new Date();
+      const reopened: TaskAssignee[] = [];
 
-      step.status = TaskStepStatus.IN_PROGRESS;
-      step.reviewNote = note;
-      step.reviewedAt = now;
-      step.submittedAt = null;
-      await manager.getRepository(TaskAssignee).save(step);
+      for (const row of step.rows) {
+        row.reviewedAt = now;
 
-      this.mirrorCurrentStep(task, steps);
+        if (chosen.has(row.userId)) {
+          row.status = TaskStepStatus.IN_PROGRESS;
+          row.reviewNote = note;
+          row.submittedAt = null;
+          reopened.push(row);
+        } else {
+          row.status = TaskStepStatus.SUBMITTED;
+        }
+      }
+
+      await manager.getRepository(TaskAssignee).save(step.rows);
+
+      this.mirrorCurrentStep(task, rows);
       task.reviewNote = note;
       task.reviewedAt = now;
       task.updatedById = currentUser.id;
@@ -2348,45 +2849,58 @@ export class TasksService {
         taskId,
         userId: currentUser.id,
         action: TaskActivityAction.TASK_CHANGES_REQUESTED,
-        metadata: { ...this.stepMetadata(step), note },
+        metadata: {
+          ...this.stepMetadata(step),
+          note,
+          reopenedUserIds: reopened.map((row) => row.userId),
+        },
       });
 
-      return { savedTask, step, note };
+      return { savedTask, step, note, reopened };
     });
 
-    if (result.step.userId !== currentUser.id) {
-      await this.notifyQuietly({
-        companyId: result.savedTask.companyId,
-        recipientUserId: result.step.userId,
-        type: NotificationType.TASK_CHANGES_REQUESTED,
-        title: 'Changes requested on your step',
-        message: `${currentUser.fullName} requested changes on your step of "${result.savedTask.title}": ${result.note}`,
-        entityId: result.savedTask.id,
-        metadata: { ...this.stepMetadata(result.step), note: result.note },
-      });
-    }
+    await this.notifyManyQuietly(
+      result.reopened
+        .filter((row) => row.userId !== currentUser.id)
+        .map((row) => ({
+          companyId: result.savedTask.companyId,
+          recipientUserId: row.userId,
+          actorUserId: currentUser.id,
+          type: NotificationType.TASK_CHANGES_REQUESTED,
+          title: 'Changes requested on your step',
+          message: `${currentUser.fullName} requested changes on your step of "${result.savedTask.title}": ${result.note}`,
+          entityId: result.savedTask.id,
+          metadata: {
+            ...this.stepMetadata(result.step, row),
+            note: result.note,
+          },
+        })),
+    );
 
     return this.findOne(companyId, taskId);
   }
 
   /**
-   * A step is done: tell the next person it is their turn, or — if that was
-   * the last step — tell whoever created the task that the flow is finished.
+   * Tells whoever the flow just moved on to: the approver when a step goes
+   * to review; everybody on a step that just became their turn; or — when
+   * the last step closed — whoever created the task.
    */
-  private async afterStepFinished(
-    result: {
-      savedTask: Task;
-      next: TaskAssignee | null;
-      finished: boolean;
-      stepCount: number;
-    },
+  private async announce(
+    task: Task,
+    outcome: FlowOutcome,
+    stepCount: number,
     currentUser: RequestUser,
   ): Promise<void> {
-    if (result.next) {
+    if (outcome.inReview) {
+      await this.notifyStepInReview(task, outcome.inReview, currentUser);
+    }
+
+    if (outcome.reachedStep && outcome.reached.length > 0) {
       await this.notifyStepReady(
-        result.savedTask,
-        result.next,
-        result.stepCount,
+        task,
+        outcome.reached,
+        outcome.reachedStep,
+        stepCount,
         currentUser,
       );
 
@@ -2394,80 +2908,165 @@ export class TasksService {
     }
 
     if (
-      result.finished &&
-      result.savedTask.createdById &&
-      result.savedTask.createdById !== currentUser.id
+      outcome.finished &&
+      task.createdById &&
+      task.createdById !== currentUser.id
     ) {
-      await this.notifyQuietly({
-        companyId: result.savedTask.companyId,
-        recipientUserId: result.savedTask.createdById,
-        type: NotificationType.TASK_STATUS_CHANGED,
-        title: 'Task finished',
-        message: `Every step of "${result.savedTask.title}" is done`,
-        entityId: result.savedTask.id,
-        metadata: { status: result.savedTask.status },
-      });
+      await this.notifyManyQuietly([
+        {
+          companyId: task.companyId,
+          recipientUserId: task.createdById,
+          actorUserId: currentUser.id,
+          type: NotificationType.TASK_STATUS_CHANGED,
+          title: 'Task finished',
+          message: `Every step of "${task.title}" is done`,
+          entityId: task.id,
+          metadata: { status: task.status },
+        },
+      ]);
     }
   }
 
-  /**
-   * "It's your turn". Only ever sent to the person whose step was just
-   * reached — nobody further down the line hears about the task yet.
-   */
-  private async notifyStepReady(
+  private async notifyStepInReview(
     task: Task,
-    step: TaskAssignee,
-    stepCount: number,
+    step: StepGroup,
     currentUser: RequestUser,
   ): Promise<void> {
-    if (step.userId === currentUser.id) {
+    const approverId = this.stepApproverId(step);
+
+    if (!approverId || approverId === currentUser.id) {
       return;
     }
 
-    await this.notifyQuietly({
-      companyId: task.companyId,
-      recipientUserId: step.userId,
-      type: NotificationType.TASK_ASSIGNED,
-      title: 'Your turn on a task',
-      message: `"${task.title}" is ready for you — step ${step.stepOrder} of ${stepCount}, as ${ASSIGNEE_ROLE_LABEL[step.role]}`,
-      entityId: task.id,
-      metadata: {
-        ...this.stepMetadata(step),
-        stepCount,
-        taskTypes: task.taskTypes,
-        priority: task.priority,
-        dueDate: task.dueDate,
+    await this.notifyManyQuietly([
+      {
+        companyId: task.companyId,
+        recipientUserId: approverId,
+        actorUserId: currentUser.id,
+        type: NotificationType.TASK_SUBMITTED_FOR_REVIEW,
+        title: 'Task waiting for your review',
+        message:
+          step.rows.length > 1
+            ? `Everybody on step ${step.stepOrder} of "${task.title}" has submitted — it is waiting for your review`
+            : `${currentUser.fullName} submitted "${task.title}" for your review`,
+        entityId: task.id,
+        metadata: {
+          ...this.stepMetadata(step),
+          submittedForReviewAt: task.submittedForReviewAt,
+          assignedToId: task.assignedToId,
+          priority: task.priority,
+          dueDate: task.dueDate,
+        },
       },
-    });
+    ]);
   }
 
-  private async notifyQuietly(input: {
-    companyId: string;
-    recipientUserId: string;
-    type: NotificationType;
-    title: string;
-    message: string;
-    entityId: string;
-    metadata: Record<string, unknown>;
-  }): Promise<void> {
+  /**
+   * "It's your turn". Sent to the people whose step was just reached (or who
+   * just joined a live step) — nobody further down the line hears about the
+   * task yet.
+   */
+  private async notifyStepReady(
+    task: Task,
+    people: TaskAssignee[],
+    step: StepGroup,
+    stepCount: number,
+    currentUser: RequestUser,
+  ): Promise<void> {
+    const others = step.rows.length - 1;
+    const alongside =
+      others > 0 ? `, alongside ${others} other${others === 1 ? '' : 's'}` : '';
+
+    await this.notifyManyQuietly(
+      people
+        .filter((person) => person.userId !== currentUser.id)
+        .map((person) => ({
+          companyId: task.companyId,
+          recipientUserId: person.userId,
+          actorUserId: currentUser.id,
+          type: NotificationType.TASK_ASSIGNED,
+          title: 'Your turn on a task',
+          message: `"${task.title}" is ready for you — step ${step.stepOrder} of ${stepCount}, as ${ASSIGNEE_ROLE_LABEL[person.role]}${alongside}`,
+          entityId: task.id,
+          metadata: {
+            ...this.stepMetadata(step, person),
+            stepCount,
+            taskTypes: task.taskTypes,
+            priority: task.priority,
+            dueDate: task.dueDate,
+          },
+        })),
+    );
+  }
+
+  private async notifyManyQuietly(
+    inputs: {
+      companyId: string;
+      recipientUserId: string;
+      actorUserId: string | null;
+      type: NotificationType;
+      title: string;
+      message: string;
+      entityId: string;
+      metadata: Record<string, unknown>;
+    }[],
+  ): Promise<void> {
+    if (inputs.length === 0) {
+      return;
+    }
+
     try {
-      await this.notificationsService.create({
-        ...input,
-        entityType: NotificationEntityType.TASK,
-      });
+      await this.notificationsService.createMany(
+        inputs.map((input) => ({
+          ...input,
+          entityType: NotificationEntityType.TASK,
+        })),
+      );
     } catch (error) {
       this.logger.error(
-        `Failed to create ${input.type} notification`,
+        `Failed to create ${inputs[0].type} notification`,
         error instanceof Error ? error.stack : String(error),
       );
     }
   }
 
-  /** Steps come back in the order they run. */
-  private sortSteps<T extends Task>(task: T): T {
-    task.assignees?.sort((a, b) => a.stepOrder - b.stepOrder);
+  /**
+   * People come back in the order the flow runs, and grouped as `steps`:
+   * one entry per step with its status, approver and everybody on it.
+   */
+  private withSteps<T extends Task>(task: T): T {
+    if (!task.assignees) {
+      return task;
+    }
 
-    return task;
+    task.assignees.sort(
+      (a, b) =>
+        a.stepOrder - b.stepOrder ||
+        new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
+    );
+
+    const steps = this.groupSteps(task.assignees).map((step) => {
+      const status = this.stepStatus(step);
+
+      return {
+        stepOrder: step.stepOrder,
+        status,
+        approverId: this.stepApproverId(step),
+        approver: step.rows.find((row) => row.approver)?.approver ?? null,
+        reachedAt: earliestDate(step.rows.map((row) => row.reachedAt)),
+        completedAt:
+          status === TaskStepStatus.DONE
+            ? latestDate(step.rows.map((row) => row.completedAt))
+            : null,
+        assigneeCount: step.rows.length,
+        submittedCount: step.rows.filter((row) =>
+          HANDED_IN.includes(row.status),
+        ).length,
+        assignees: step.rows,
+      };
+    });
+
+    return Object.assign(task, { steps });
   }
 
   /** The two people on a task, on every response that carries a task. */

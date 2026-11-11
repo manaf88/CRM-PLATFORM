@@ -15,16 +15,16 @@ import { TaskStepStatus } from '../enums/task-step-status.enum';
 import { Task } from './task.entity';
 
 /**
- * One step in a task's flow: one person, in one role, in a fixed place in the
- * order — with their own status, their own clock, and optionally their own
- * approver. Step 2 is not even announced until step 1 is done.
+ * One person's part in a task's flow: one person, in one role, on one step —
+ * with their own status and their own clock. Several people may share a step
+ * and work on it side by side; the step's approver is the same on all of
+ * them. Step 2 is not even announced until step 1 is done.
  *
- * The same person may hold two steps in two roles; the same person in the
- * same role only once.
+ * The same person may be on two steps in two roles; the same person in the
+ * same role only once, and never twice on the same step.
  */
 @Entity('task_assignees')
 @Index(['taskId'])
-@Index(['taskId', 'stepOrder'], { unique: true })
 @Index(['companyId', 'userId'])
 @Index(['taskId', 'userId', 'role'], { unique: true })
 export class TaskAssignee {
@@ -58,7 +58,7 @@ export class TaskAssignee {
   })
   role!: TaskAssigneeRole;
 
-  /** 1-based position in the flow. */
+  /** 1-based position in the flow. Shared by everybody on the same step. */
   @Column({ name: 'step_order', type: 'int' })
   stepOrder!: number;
 
@@ -69,7 +69,10 @@ export class TaskAssignee {
   })
   status!: TaskStepStatus;
 
-  /** Who signs this step off before the next one starts. Null: nobody. */
+  /**
+   * Who signs this step off before the next one starts. The same on every
+   * person of the step. Null: nobody.
+   */
   @Column({ name: 'approver_id', type: 'uuid', nullable: true })
   approverId!: string | null;
 
@@ -77,7 +80,7 @@ export class TaskAssignee {
   @JoinColumn({ name: 'approver_id' })
   approver!: User | null;
 
-  /** When it became this person's turn. */
+  /** When it became this person's turn — or when they joined a live step. */
   @Column({ name: 'reached_at', type: 'timestamptz', nullable: true })
   reachedAt!: Date | null;
 
@@ -85,6 +88,7 @@ export class TaskAssignee {
   @Column({ name: 'started_at', type: 'timestamptz', nullable: true })
   startedAt!: Date | null;
 
+  /** When this person handed their part in. */
   @Column({ name: 'submitted_at', type: 'timestamptz', nullable: true })
   submittedAt!: Date | null;
 

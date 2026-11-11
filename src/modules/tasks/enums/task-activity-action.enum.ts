@@ -12,4 +12,6 @@ export enum TaskActivityAction {
   DRAFT_PUBLISHED = 'DRAFT_PUBLISHED',
   ASSIGNEES_CHANGED = 'ASSIGNEES_CHANGED',
   STEP_COMPLETED = 'STEP_COMPLETED',
+  /** One person on a step with several handed their part in. */
+  STEP_WORK_SUBMITTED = 'STEP_WORK_SUBMITTED',
 }

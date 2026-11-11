@@ -33,6 +33,15 @@ import { AttachmentEntityType } from './enums/attachment-entity-type.enum';
 import { AttachmentErrorCode } from './enums/attachment-error-code.enum';
 import { AttachmentKind } from './enums/attachment-kind.enum';
 
+/** What attaching one item produced. */
+type AttachOutcome = {
+  attachment: EntityAttachment;
+  /** False when the same file or link was already there — nothing new. */
+  created: boolean;
+  /** The file's name, for files; read once here so the log can keep it. */
+  originalName: string | null;
+};
+
 /** What one attachment slot holds, before it is written. */
 type AttachmentPayload =
   | { kind: AttachmentKind.FILE; fileId: string }
@@ -123,7 +132,7 @@ export class AttachmentsService {
       entityId,
     );
 
-    const attachment = await this.attach(this.attachmentsRepository.manager, {
+    const outcome = await this.attach(this.attachmentsRepository.manager, {
       companyId,
       entityType,
       entityId: resolvedId,
@@ -131,20 +140,21 @@ export class AttachmentsService {
       label: dto.label ?? null,
       uploadedById: currentUser.id,
     });
+    const { attachment } = outcome;
 
-    await this.logTaskActivity(
-      entityType,
-      resolvedId,
-      companyId,
-      currentUser.id,
-      TaskActivityAction.ATTACHMENT_ADDED,
-      {
-        attachmentId: attachment.id,
-        kind: attachment.kind,
-        fileId: attachment.fileId,
-        url: attachment.url,
-      },
-    );
+    // A double click returns the attachment that is already there; it is not
+    // a second "added" in the history.
+    if (outcome.created) {
+      await this.logTaskActivity(
+        this.taskActivityLogsRepository.manager,
+        entityType,
+        resolvedId,
+        companyId,
+        currentUser.id,
+        TaskActivityAction.ATTACHMENT_ADDED,
+        this.activityMetadata(attachment, outcome.originalName),
+      );
+    }
 
     const saved = await this.attachmentsRepository.findOne({
       where: { id: attachment.id },
@@ -195,7 +205,7 @@ export class AttachmentsService {
     }
 
     for (const item of items) {
-      await this.attach(manager, {
+      const outcome = await this.attach(manager, {
         companyId: input.companyId,
         entityType: input.entityType,
         entityId: input.entityId,
@@ -203,6 +213,21 @@ export class AttachmentsService {
         label: item.label,
         uploadedById: input.uploadedById,
       });
+
+      // One history entry per item actually attached, written in the same
+      // transaction as the record and the attachment — a create that fails
+      // leaves neither behind.
+      if (outcome.created) {
+        await this.logTaskActivity(
+          manager,
+          input.entityType,
+          input.entityId,
+          input.companyId,
+          input.uploadedById,
+          TaskActivityAction.ATTACHMENT_ADDED,
+          this.activityMetadata(outcome.attachment, outcome.originalName),
+        );
+      }
     }
   }
 
@@ -241,6 +266,9 @@ export class AttachmentsService {
         entityType,
         entityId: resolvedId,
       },
+      // The file's name has to be read before the row goes, or the history
+      // can only say "an attachment was removed".
+      relations: { file: true },
     });
 
     if (!attachment) {
@@ -249,20 +277,22 @@ export class AttachmentsService {
 
     await this.assertMayDelete(companyId, attachment, currentUser);
 
+    const metadata = this.activityMetadata(
+      attachment,
+      attachment.file?.originalName ?? null,
+      attachmentId,
+    );
+
     await this.attachmentsRepository.remove(attachment);
 
     await this.logTaskActivity(
+      this.taskActivityLogsRepository.manager,
       entityType,
       resolvedId,
       companyId,
       currentUser.id,
       TaskActivityAction.ATTACHMENT_REMOVED,
-      {
-        attachmentId,
-        kind: attachment.kind,
-        fileId: attachment.fileId,
-        url: attachment.url,
-      },
+      metadata,
     );
 
     // The same file can hang off a task and its post. It only leaves storage
@@ -310,9 +340,10 @@ export class AttachmentsService {
       label: string | null;
       uploadedById: string;
     },
-  ): Promise<EntityAttachment> {
+  ): Promise<AttachOutcome> {
     const repository = manager.getRepository(EntityAttachment);
     const { payload } = input;
+    let originalName: string | null = null;
 
     if (payload.kind === AttachmentKind.FILE) {
       const file = await manager.getRepository(FileEntity).findOne({
@@ -333,6 +364,8 @@ export class AttachmentsService {
           maxBytes: MAX_ATTACHMENT_BYTES,
         });
       }
+
+      originalName = file.originalName;
     }
 
     // The same file, or the same link, twice on one record is a double click,
@@ -349,7 +382,7 @@ export class AttachmentsService {
       });
 
       if (existing) {
-        return existing;
+        return { attachment: existing, created: false, originalName };
       }
     }
 
@@ -364,7 +397,7 @@ export class AttachmentsService {
       throw this.limitError(count + 1);
     }
 
-    return repository.save(
+    const attachment = await repository.save(
       repository.create({
         companyId: input.companyId,
         entityType: input.entityType,
@@ -377,6 +410,29 @@ export class AttachmentsService {
         uploadedById: input.uploadedById,
       }),
     );
+
+    return { attachment, created: true, originalName };
+  }
+
+  /**
+   * What the history keeps about an attachment: enough to name it after it is
+   * gone — the file's name, the label — and nothing of its content. A link's
+   * address and a note's text are deliberately left out.
+   */
+  private activityMetadata(
+    attachment: EntityAttachment,
+    originalName: string | null,
+    attachmentId: string = attachment.id,
+  ): Record<string, unknown> {
+    return {
+      attachmentId,
+      kind: attachment.kind,
+      ...(attachment.fileId ? { fileId: attachment.fileId } : {}),
+      ...(attachment.kind === AttachmentKind.FILE && originalName
+        ? { originalName }
+        : {}),
+      ...(attachment.label ? { label: attachment.label } : {}),
+    };
   }
 
   /** Exactly one of file, link or text — anything else is a malformed request. */
@@ -525,6 +581,7 @@ export class AttachmentsService {
   }
 
   private async logTaskActivity(
+    manager: EntityManager,
     entityType: AttachmentEntityType,
     entityId: string,
     companyId: string,
@@ -536,8 +593,10 @@ export class AttachmentsService {
       return;
     }
 
-    await this.taskActivityLogsRepository.save(
-      this.taskActivityLogsRepository.create({
+    const repository = manager.getRepository(TaskActivityLog);
+
+    await repository.save(
+      repository.create({
         companyId,
         taskId: entityId,
         userId,

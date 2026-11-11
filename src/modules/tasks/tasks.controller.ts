@@ -26,6 +26,7 @@ import { CreateTaskDto } from './dto/create-task.dto';
 import { FindTasksQueryDto } from './dto/find-tasks-query.dto';
 import { RequestTaskChangesDto } from './dto/request-task-changes.dto';
 import { ResolveApproverQueryDto } from './dto/resolve-approver-query.dto';
+import { SubmitTaskStepDto } from './dto/submit-task-step.dto';
 import { UpdateTaskStatusDto } from './dto/update-task-status.dto';
 import { UpdateTaskDto } from './dto/update-task.dto';
 import { TasksService } from './tasks.service';
@@ -183,9 +184,15 @@ export class TasksController {
   submitForReview(
     @Param('companyId', ParseUUIDPipe) companyId: string,
     @Param('taskId', ParseUUIDPipe) taskId: string,
+    @Body() dto: SubmitTaskStepDto,
     @CurrentUser() currentUser: RequestUser,
   ) {
-    return this.tasksService.submitForReview(companyId, taskId, currentUser);
+    return this.tasksService.submitForReview(
+      companyId,
+      taskId,
+      currentUser,
+      dto,
+    );
   }
 
   @CompanyRoles(...TASK_WORK_ROLES)

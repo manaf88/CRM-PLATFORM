@@ -61,6 +61,17 @@ export class Notification {
   @Column({ name: 'entity_id', type: 'uuid', nullable: true })
   entityId!: string | null;
 
+  /**
+   * Who did the thing this notification is about. Null for the platform's own
+   * reminders, and on notifications written before it was recorded.
+   */
+  @Column({ name: 'actor_user_id', type: 'uuid', nullable: true })
+  actorUserId!: string | null;
+
+  @ManyToOne(() => User, { nullable: true, onDelete: 'SET NULL' })
+  @JoinColumn({ name: 'actor_user_id' })
+  actorUser!: User | null;
+
   @Column({ type: 'jsonb', default: () => "'{}'" })
   metadata!: Record<string, unknown>;
 

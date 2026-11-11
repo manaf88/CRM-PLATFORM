@@ -12,6 +12,7 @@ import {
   AttachmentsService,
   MAX_ATTACHMENTS_PER_ENTITY,
 } from './attachments.service';
+import { TaskActivityLog } from '../tasks/entities/task-activity-log.entity';
 import { EntityAttachment } from './entities/entity-attachment.entity';
 import { AttachmentEntityType } from './enums/attachment-entity-type.enum';
 
@@ -36,8 +37,10 @@ describe('AttachmentsService', () => {
     existingAttachment?: Partial<EntityAttachment> | null;
     roles?: CompanyMembershipRole[];
     otherReferences?: number;
+    alreadyAttached?: Partial<EntityAttachment>;
   }) => {
     const saved: Partial<EntityAttachment>[] = [];
+    const logged: { action: string; metadata: Record<string, unknown> }[] = [];
     const removed: Partial<EntityAttachment>[] = [];
     const deletedKeys: string[] = [];
 
@@ -53,7 +56,7 @@ describe('AttachmentsService', () => {
     };
 
     const transactionRepository = {
-      findOne: () => Promise.resolve(null),
+      findOne: () => Promise.resolve(options.alreadyAttached ?? null),
       count: () => Promise.resolve(options.existingCount ?? 0),
       create: (row: Partial<EntityAttachment>) => row,
       save: (row: Partial<EntityAttachment>) => {
@@ -70,6 +73,7 @@ describe('AttachmentsService', () => {
           companyId: COMPANY,
           sizeBytes: options.fileSizeBytes ?? 1024,
           storageKey: 'companies/x/file.png',
+          originalName: 'logo.png',
         }),
       count: () => Promise.resolve(0),
       remove: () => Promise.resolve({}),
@@ -80,9 +84,23 @@ describe('AttachmentsService', () => {
       }),
     };
 
+    const activityRepository = {
+      create: (row: { action: string; metadata: Record<string, unknown> }) =>
+        row,
+      save: (row: { action: string; metadata: Record<string, unknown> }) => {
+        logged.push(row);
+
+        return Promise.resolve(row);
+      },
+    };
+
     const manager = {
       getRepository: (entity: unknown) =>
-        entity === EntityAttachment ? transactionRepository : filesRepository,
+        entity === EntityAttachment
+          ? transactionRepository
+          : entity === TaskActivityLog
+            ? activityRepository
+            : filesRepository,
     };
 
     const zero = { count: () => Promise.resolve(0) };
@@ -109,15 +127,12 @@ describe('AttachmentsService', () => {
       zero as never, // brand profiles
       zero as never, // legacy task attachments
       zero as never, // post assets
-      {
-        create: (row: unknown) => row,
-        save: () => Promise.resolve({}),
-      } as never,
+      { ...activityRepository, manager } as never,
       membershipsService as unknown as MembershipsService,
       storageService as unknown as StorageService,
     );
 
-    return { service, manager, saved, removed, deletedKeys };
+    return { service, manager, saved, removed, deletedKeys, logged };
   };
 
   describe('limits', () => {
@@ -384,6 +399,116 @@ describe('AttachmentsService', () => {
       );
 
       expect(deletedKeys).toEqual(['companies/x/file.png']);
+    });
+  });
+  describe('the task history', () => {
+    it('logs every item attached while creating a task, by name', async () => {
+      const { service, manager, logged } = build({});
+
+      await service.attachMany(manager as never, {
+        companyId: COMPANY,
+        entityType: AttachmentEntityType.TASK,
+        entityId: TASK,
+        fileIds: ['file-1'],
+        links: [
+          { url: 'https://drive.example.com/secret-folder', label: 'Brief' },
+        ],
+        texts: [{ text: 'Confidential pricing note', label: 'Note' }],
+        uploadedById: 'jessika',
+      });
+
+      expect(logged.map((entry) => entry.action)).toEqual([
+        'ATTACHMENT_ADDED',
+        'ATTACHMENT_ADDED',
+        'ATTACHMENT_ADDED',
+      ]);
+      expect(logged[0].metadata).toMatchObject({
+        kind: 'FILE',
+        originalName: 'logo.png',
+      });
+      expect(logged[1].metadata).toMatchObject({
+        kind: 'LINK',
+        label: 'Brief',
+      });
+      expect(logged[2].metadata).toMatchObject({ kind: 'TEXT', label: 'Note' });
+
+      // Never the address of a link or the words of a note.
+      const everything = JSON.stringify(logged);
+
+      expect(everything).not.toContain('secret-folder');
+      expect(everything).not.toContain('Confidential pricing note');
+    });
+
+    it('does not log a second "added" for something already attached', async () => {
+      const { service, manager, logged } = build({
+        alreadyAttached: {
+          id: 'existing',
+          kind: 'FILE' as never,
+          fileId: 'file-1',
+        },
+      });
+
+      await service.attachMany(manager as never, {
+        companyId: COMPANY,
+        entityType: AttachmentEntityType.TASK,
+        entityId: TASK,
+        fileIds: ['file-1'],
+        uploadedById: 'jessika',
+      });
+
+      expect(logged).toEqual([]);
+    });
+
+    it('keeps the file name when the attachment is removed', async () => {
+      const { service, logged } = build({
+        existingAttachment: {
+          id: 'attachment-1',
+          companyId: COMPANY,
+          entityType: AttachmentEntityType.TASK,
+          entityId: TASK,
+          kind: 'FILE' as never,
+          fileId: 'file-1',
+          label: 'Logo pack',
+          uploadedById: 'jessika',
+          file: { originalName: 'logo.png' } as never,
+        },
+        otherReferences: 1,
+      });
+
+      await service.remove(
+        COMPANY,
+        AttachmentEntityType.TASK,
+        TASK,
+        'attachment-1',
+        user('jessika'),
+      );
+
+      expect(logged).toEqual([
+        expect.objectContaining({
+          action: 'ATTACHMENT_REMOVED',
+          metadata: {
+            attachmentId: 'attachment-1',
+            kind: 'FILE',
+            fileId: 'file-1',
+            originalName: 'logo.png',
+            label: 'Logo pack',
+          },
+        }),
+      ]);
+    });
+
+    it('writes no task history for other records', async () => {
+      const { service, manager, logged } = build({});
+
+      await service.attachMany(manager as never, {
+        companyId: COMPANY,
+        entityType: AttachmentEntityType.LEAD,
+        entityId: 'lead-1',
+        fileIds: ['file-1'],
+        uploadedById: 'jessika',
+      });
+
+      expect(logged).toEqual([]);
     });
   });
 });

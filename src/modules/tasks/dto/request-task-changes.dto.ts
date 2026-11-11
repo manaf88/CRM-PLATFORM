@@ -1,4 +1,11 @@
-import { IsOptional, IsString, MaxLength } from 'class-validator';
+import {
+  ArrayMaxSize,
+  IsArray,
+  IsOptional,
+  IsString,
+  IsUUID,
+  MaxLength,
+} from 'class-validator';
 
 /**
  * The note is required, but it is validated in the service rather than here:
@@ -10,4 +17,14 @@ export class RequestTaskChangesDto {
   @IsString()
   @MaxLength(3000)
   note?: string;
+
+  /**
+   * On a step with several people: who has to redo their part. Left out,
+   * everybody on the step does. The others keep their submission and wait.
+   */
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(20)
+  @IsUUID('all', { each: true })
+  userIds?: string[];
 }

@@ -749,4 +749,451 @@ describe('TasksService adjustments', () => {
       ]);
     });
   });
+
+  describe('several people on one step', () => {
+    const AMR = user('amr'); // art director, creates the task
+    const JESSIKA = user('jessika');
+    const SARA = user('sara');
+    const ALICE = user('alice');
+    const ADMIN = user('admin', PlatformRole.AGENCY_ADMIN);
+
+    /** Jessika writes and Sara films, side by side, Alice approves both; then Yasin designs. */
+    const PARALLEL = [
+      {
+        userId: 'jessika',
+        role: TaskAssigneeRole.COPYWRITER,
+        stepOrder: 1,
+        approverId: 'alice',
+      },
+      {
+        userId: 'sara',
+        role: TaskAssigneeRole.CONTENT_CREATOR,
+        stepOrder: 1,
+      },
+      { userId: 'yasin', role: TaskAssigneeRole.DESIGNER, stepOrder: 2 },
+    ];
+
+    const created = async (assignees = PARALLEL) => {
+      const harness = build({ createdById: AMR.id });
+
+      await harness.service.create(
+        COMPANY,
+        { title: 'Launch reel', assignees },
+        AMR,
+      );
+
+      harness.notified.length = 0;
+      harness.activities.length = 0;
+
+      return harness;
+    };
+
+    const statusOf = (rows: Partial<TaskAssignee>[], userId: string) =>
+      rows.find((row) => row.userId === userId)?.status;
+
+    it('tells everybody on the first step at once, and nobody after', async () => {
+      const { service, assigneeRows, stored, notified } = build({
+        createdById: AMR.id,
+      });
+
+      await service.create(
+        COMPANY,
+        { title: 'Launch reel', assignees: PARALLEL },
+        AMR,
+      );
+
+      expect(
+        assigneeRows.map((row) => [row.stepOrder, row.userId, row.status]),
+      ).toEqual([
+        [1, 'jessika', 'TODO'],
+        [1, 'sara', 'TODO'],
+        [2, 'yasin', 'PENDING'],
+      ]);
+      // The approver named on one of them is the step's, so on both.
+      expect(assigneeRows.slice(0, 2).map((row) => row.approverId)).toEqual([
+        'alice',
+        'alice',
+      ]);
+      expect(stored().approverId).toBe('alice');
+
+      expect(notified.map((n) => n.recipientUserId)).toEqual([
+        'jessika',
+        'sara',
+      ]);
+      expect(notified[0]).toMatchObject({
+        type: 'TASK_ASSIGNED',
+        actorUserId: AMR.id,
+        message:
+          '"Launch reel" is ready for you — step 1 of 2, as Copywriter, alongside 1 other',
+      });
+    });
+
+    it('keeps each clock to its own person', async () => {
+      const { service, assigneeRows, stored } = await created();
+
+      await service.updateStatus(
+        COMPANY,
+        'task-1',
+        { status: TaskStatus.IN_PROGRESS },
+        SARA,
+      );
+
+      const sara = assigneeRows.find((row) => row.userId === 'sara');
+      const jessika = assigneeRows.find((row) => row.userId === 'jessika');
+
+      expect(sara?.startedAt).toBeInstanceOf(Date);
+      expect(jessika?.startedAt).toBeNull();
+      expect(jessika?.status).toBe('TODO');
+      expect(stored().status).toBe(TaskStatus.IN_PROGRESS);
+    });
+
+    it('waits for everybody before the approver hears about it', async () => {
+      const { service, assigneeRows, stored, notified, activities } =
+        await created();
+
+      await service.submitForReview(COMPANY, 'task-1', JESSIKA);
+
+      expect(statusOf(assigneeRows, 'jessika')).toBe('SUBMITTED');
+      expect(statusOf(assigneeRows, 'sara')).toBe('TODO');
+      expect(stored().status).toBe(TaskStatus.IN_PROGRESS);
+      // The task is now with whoever is still working on the step.
+      expect(stored().assignedToId).toBe('sara');
+      expect(notified).toEqual([]);
+      expect(activities.map((a) => a.action)).toEqual(['STEP_WORK_SUBMITTED']);
+
+      await service.submitForReview(COMPANY, 'task-1', SARA);
+
+      expect(statusOf(assigneeRows, 'jessika')).toBe('IN_REVIEW');
+      expect(statusOf(assigneeRows, 'sara')).toBe('IN_REVIEW');
+      expect(stored().status).toBe(TaskStatus.IN_REVIEW);
+      expect(notified).toEqual([
+        expect.objectContaining({
+          recipientUserId: 'alice',
+          type: 'TASK_SUBMITTED_FOR_REVIEW',
+          actorUserId: SARA.id,
+          message:
+            'Everybody on step 1 of "Launch reel" has submitted — it is waiting for your review',
+        }),
+      ]);
+    });
+
+    it('refuses a second hand-in from the same person', async () => {
+      const { service } = await created();
+
+      await service.submitForReview(COMPANY, 'task-1', JESSIKA);
+
+      await expect(
+        service.submitForReview(COMPANY, 'task-1', JESSIKA),
+      ).rejects.toMatchObject({ response: { code: 'INVALID_TRANSITION' } });
+    });
+
+    it('approves the step for all of them and moves on', async () => {
+      const { service, assigneeRows, stored, notified } = await created();
+
+      await service.submitForReview(COMPANY, 'task-1', JESSIKA);
+      await service.submitForReview(COMPANY, 'task-1', SARA);
+      notified.length = 0;
+
+      await service.approve(COMPANY, 'task-1', ALICE);
+
+      expect(statusOf(assigneeRows, 'jessika')).toBe('DONE');
+      expect(statusOf(assigneeRows, 'sara')).toBe('DONE');
+      expect(statusOf(assigneeRows, 'yasin')).toBe('TODO');
+      expect(stored().assignedToId).toBe('yasin');
+      expect(notified.map((n) => [n.recipientUserId, n.type])).toEqual([
+        ['jessika', 'TASK_APPROVED'],
+        ['sara', 'TASK_APPROVED'],
+        ['yasin', 'TASK_ASSIGNED'],
+      ]);
+    });
+
+    it('can send back only the person whose part needs work', async () => {
+      const { service, assigneeRows, stored, notified } = await created();
+
+      await service.submitForReview(COMPANY, 'task-1', JESSIKA);
+      await service.submitForReview(COMPANY, 'task-1', SARA);
+      notified.length = 0;
+
+      await service.requestChanges(
+        COMPANY,
+        'task-1',
+        { note: 'Reshoot the opening', userIds: ['sara'] },
+        ALICE,
+      );
+
+      expect(statusOf(assigneeRows, 'sara')).toBe('IN_PROGRESS');
+      expect(statusOf(assigneeRows, 'jessika')).toBe('SUBMITTED');
+      expect(stored().status).toBe(TaskStatus.IN_PROGRESS);
+      expect(stored().assignedToId).toBe('sara');
+      expect(notified.map((n) => n.recipientUserId)).toEqual(['sara']);
+
+      // Sara alone hands in again, and the step is back with Alice.
+      await service.submitForReview(COMPANY, 'task-1', SARA);
+
+      expect(stored().status).toBe(TaskStatus.IN_REVIEW);
+    });
+
+    it('sends everybody back when nobody is named', async () => {
+      const { service, assigneeRows } = await created();
+
+      await service.submitForReview(COMPANY, 'task-1', JESSIKA);
+      await service.submitForReview(COMPANY, 'task-1', SARA);
+
+      await service.requestChanges(
+        COMPANY,
+        'task-1',
+        { note: 'Both need another pass' },
+        ALICE,
+      );
+
+      expect(statusOf(assigneeRows, 'sara')).toBe('IN_PROGRESS');
+      expect(statusOf(assigneeRows, 'jessika')).toBe('IN_PROGRESS');
+    });
+
+    it('will not send back somebody who is not on the step', async () => {
+      const { service } = await created();
+
+      await service.submitForReview(COMPANY, 'task-1', JESSIKA);
+      await service.submitForReview(COMPANY, 'task-1', SARA);
+
+      await expect(
+        service.requestChanges(
+          COMPANY,
+          'task-1',
+          { note: 'Fix it', userIds: ['yasin'] },
+          ALICE,
+        ),
+      ).rejects.toMatchObject({ response: { code: 'NOT_IN_STEP' } });
+    });
+
+    it('without an approver, finishes the step only once everybody is in', async () => {
+      const { service, assigneeRows, notified } = await created([
+        { userId: 'jessika', role: TaskAssigneeRole.COPYWRITER, stepOrder: 1 },
+        {
+          userId: 'sara',
+          role: TaskAssigneeRole.CONTENT_CREATOR,
+          stepOrder: 1,
+        },
+        { userId: 'yasin', role: TaskAssigneeRole.DESIGNER, stepOrder: 2 },
+      ]);
+
+      await service.submitForReview(COMPANY, 'task-1', SARA);
+      expect(statusOf(assigneeRows, 'yasin')).toBe('PENDING');
+
+      await service.submitForReview(COMPANY, 'task-1', JESSIKA);
+
+      expect(statusOf(assigneeRows, 'jessika')).toBe('DONE');
+      expect(statusOf(assigneeRows, 'sara')).toBe('DONE');
+      expect(statusOf(assigneeRows, 'yasin')).toBe('TODO');
+      expect(notified.map((n) => n.recipientUserId)).toEqual(['yasin']);
+    });
+
+    it("lets nobody move somebody else's part", async () => {
+      const { service } = await created();
+
+      await expect(
+        service.submitForReview(COMPANY, 'task-1', SARA, {
+          onBehalfOfUserId: 'jessika',
+        }),
+      ).rejects.toMatchObject({ response: { code: 'NOT_YOUR_STEP' } });
+    });
+
+    it('makes an admin say whose part, when it could be several', async () => {
+      const { service, assigneeRows } = await created();
+
+      await expect(
+        service.submitForReview(COMPANY, 'task-1', ADMIN),
+      ).rejects.toMatchObject({
+        response: {
+          code: 'STEP_ASSIGNEE_REQUIRED',
+          userIds: ['jessika', 'sara'],
+        },
+      });
+
+      await service.submitForReview(COMPANY, 'task-1', ADMIN, {
+        onBehalfOfUserId: 'sara',
+      });
+
+      expect(statusOf(assigneeRows, 'sara')).toBe('SUBMITTED');
+    });
+
+    it('refuses a flow numbered only in places', async () => {
+      const { service } = build();
+
+      await expect(
+        service.create(
+          COMPANY,
+          {
+            title: 'Half numbered',
+            assignees: [
+              {
+                userId: 'jessika',
+                role: TaskAssigneeRole.COPYWRITER,
+                stepOrder: 1,
+              },
+              { userId: 'sara', role: TaskAssigneeRole.CONTENT_CREATOR },
+            ],
+          },
+          AMR,
+        ),
+      ).rejects.toMatchObject({ response: { code: 'STEP_ORDER_REQUIRED' } });
+    });
+
+    it('refuses two approvers on one step', async () => {
+      const { service } = build();
+
+      await expect(
+        service.create(
+          COMPANY,
+          {
+            title: 'Two approvers',
+            assignees: [
+              {
+                userId: 'jessika',
+                role: TaskAssigneeRole.COPYWRITER,
+                stepOrder: 1,
+                approverId: 'alice',
+              },
+              {
+                userId: 'sara',
+                role: TaskAssigneeRole.CONTENT_CREATOR,
+                stepOrder: 1,
+                approverId: 'omar',
+              },
+            ],
+          },
+          AMR,
+        ),
+      ).rejects.toMatchObject({ response: { code: 'STEP_APPROVER_CONFLICT' } });
+    });
+
+    it('refuses the same person twice on one step', async () => {
+      const { service } = build();
+
+      await expect(
+        service.create(
+          COMPANY,
+          {
+            title: 'Twice on a step',
+            assignees: [
+              {
+                userId: 'sara',
+                role: TaskAssigneeRole.COPYWRITER,
+                stepOrder: 1,
+              },
+              {
+                userId: 'sara',
+                role: TaskAssigneeRole.CONTENT_CREATOR,
+                stepOrder: 1,
+              },
+            ],
+          },
+          AMR,
+        ),
+      ).rejects.toMatchObject({ response: { code: 'DUPLICATE_ASSIGNEE' } });
+    });
+
+    it('closes up the numbers it is sent', async () => {
+      const { service, assigneeRows } = build();
+
+      await service.create(
+        COMPANY,
+        {
+          title: 'Gaps',
+          assignees: [
+            { userId: 'yasin', role: TaskAssigneeRole.DESIGNER, stepOrder: 7 },
+            {
+              userId: 'jessika',
+              role: TaskAssigneeRole.COPYWRITER,
+              stepOrder: 3,
+            },
+          ],
+        },
+        AMR,
+      );
+
+      expect(assigneeRows.map((row) => [row.userId, row.stepOrder])).toEqual([
+        ['jessika', 1],
+        ['yasin', 2],
+      ]);
+    });
+
+    it('adds somebody to the live step and tells only them', async () => {
+      const { service, assigneeRows, notified } = await created();
+
+      await service.updateStatus(
+        COMPANY,
+        'task-1',
+        { status: TaskStatus.IN_PROGRESS },
+        JESSIKA,
+      );
+      notified.length = 0;
+
+      await service.update(
+        COMPANY,
+        'task-1',
+        {
+          assignees: [
+            ...PARALLEL.slice(0, 2),
+            {
+              userId: 'omar',
+              role: TaskAssigneeRole.SOCIAL_MEDIA_MANAGER,
+              stepOrder: 1,
+            },
+            PARALLEL[2],
+          ],
+        },
+        AMR,
+      );
+
+      expect(statusOf(assigneeRows, 'omar')).toBe('TODO');
+      expect(statusOf(assigneeRows, 'jessika')).toBe('IN_PROGRESS');
+      expect(notified.map((n) => n.recipientUserId)).toEqual(['omar']);
+      expect(notified[0]).toMatchObject({
+        message:
+          '"Launch reel" is ready for you — step 1 of 2, as Social Media Manager, alongside 2 others',
+      });
+    });
+
+    it('will not take somebody off the live step once they started', async () => {
+      const { service } = await created();
+
+      await service.updateStatus(
+        COMPANY,
+        'task-1',
+        { status: TaskStatus.IN_PROGRESS },
+        JESSIKA,
+      );
+
+      await expect(
+        service.update(
+          COMPANY,
+          'task-1',
+          { assignees: [PARALLEL[1], PARALLEL[2]] },
+          AMR,
+        ),
+      ).rejects.toMatchObject({ response: { code: 'STEP_FLOW_STARTED' } });
+    });
+
+    it('moves the step on when the only person left working is taken off', async () => {
+      const { service, assigneeRows, stored, notified } = await created();
+
+      await service.submitForReview(COMPANY, 'task-1', JESSIKA);
+      notified.length = 0;
+
+      await service.update(
+        COMPANY,
+        'task-1',
+        {
+          assignees: [{ ...PARALLEL[0] }, PARALLEL[2]],
+        },
+        AMR,
+      );
+
+      expect(assigneeRows.some((row) => row.userId === 'sara')).toBe(false);
+      expect(statusOf(assigneeRows, 'jessika')).toBe('IN_REVIEW');
+      expect(stored().status).toBe(TaskStatus.IN_REVIEW);
+      expect(notified.map((n) => n.recipientUserId)).toEqual(['alice']);
+    });
+  });
 });
