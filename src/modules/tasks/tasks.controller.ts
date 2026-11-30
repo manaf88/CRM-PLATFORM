@@ -33,9 +33,12 @@ import { TasksService } from './tasks.service';
 
 const TASK_VIEW_ROLES = [
   CompanyMembershipRole.ACCOUNT_MANAGER,
+  CompanyMembershipRole.SUPPORTER,
   CompanyMembershipRole.COPYWRITER,
+  CompanyMembershipRole.SOFTWARE_DEVELOPER,
   CompanyMembershipRole.DESIGNER,
   CompanyMembershipRole.ART_DIRECTOR,
+  CompanyMembershipRole.MARKETING_MANAGER,
   CompanyMembershipRole.VIDEO_EDITOR,
   CompanyMembershipRole.VIDEOGRAPHER,
   CompanyMembershipRole.SOCIAL_MEDIA_MANAGER,
@@ -46,16 +49,21 @@ const TASK_VIEW_ROLES = [
 
 const TASK_ASSIGN_ROLES = [
   CompanyMembershipRole.ACCOUNT_MANAGER,
+  CompanyMembershipRole.SUPPORTER,
   CompanyMembershipRole.SOCIAL_MEDIA_MANAGER,
   // The design lead passes design work to the designers.
   CompanyMembershipRole.ART_DIRECTOR,
+  CompanyMembershipRole.MARKETING_MANAGER,
 ];
 
 const TASK_WORK_ROLES = [
   CompanyMembershipRole.ACCOUNT_MANAGER,
+  CompanyMembershipRole.SUPPORTER,
   CompanyMembershipRole.COPYWRITER,
+  CompanyMembershipRole.SOFTWARE_DEVELOPER,
   CompanyMembershipRole.DESIGNER,
   CompanyMembershipRole.ART_DIRECTOR,
+  CompanyMembershipRole.MARKETING_MANAGER,
   CompanyMembershipRole.VIDEO_EDITOR,
   CompanyMembershipRole.VIDEOGRAPHER,
   CompanyMembershipRole.SOCIAL_MEDIA_MANAGER,

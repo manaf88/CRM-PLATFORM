@@ -422,6 +422,7 @@ export class PostApprovalsService {
       companyId: post.companyId,
       roles: [
         CompanyMembershipRole.ACCOUNT_MANAGER,
+        CompanyMembershipRole.SUPPORTER,
         CompanyMembershipRole.SOCIAL_MEDIA_MANAGER,
       ],
       currentUser,
@@ -447,10 +448,12 @@ export class PostApprovalsService {
       companyId: post.companyId,
       roles: [
         CompanyMembershipRole.ACCOUNT_MANAGER,
+        CompanyMembershipRole.SUPPORTER,
         CompanyMembershipRole.SOCIAL_MEDIA_MANAGER,
         CompanyMembershipRole.COPYWRITER,
         CompanyMembershipRole.DESIGNER,
         CompanyMembershipRole.ART_DIRECTOR,
+        CompanyMembershipRole.MARKETING_MANAGER,
         CompanyMembershipRole.VIDEO_EDITOR,
         CompanyMembershipRole.VIDEOGRAPHER,
       ],
@@ -477,6 +480,7 @@ export class PostApprovalsService {
       companyId: post.companyId,
       roles: [
         CompanyMembershipRole.ACCOUNT_MANAGER,
+        CompanyMembershipRole.SUPPORTER,
         CompanyMembershipRole.SOCIAL_MEDIA_MANAGER,
       ],
       currentUser,
@@ -504,6 +508,7 @@ export class PostApprovalsService {
         CompanyMembershipRole.CLIENT_OWNER,
         CompanyMembershipRole.CLIENT_REVIEWER,
         CompanyMembershipRole.ACCOUNT_MANAGER,
+        CompanyMembershipRole.SUPPORTER,
         CompanyMembershipRole.SOCIAL_MEDIA_MANAGER,
       ],
       currentUser,
@@ -532,10 +537,12 @@ export class PostApprovalsService {
         companyId: post.companyId,
         roles: [
           CompanyMembershipRole.ACCOUNT_MANAGER,
+          CompanyMembershipRole.SUPPORTER,
           CompanyMembershipRole.SOCIAL_MEDIA_MANAGER,
           CompanyMembershipRole.COPYWRITER,
           CompanyMembershipRole.DESIGNER,
           CompanyMembershipRole.ART_DIRECTOR,
+          CompanyMembershipRole.MARKETING_MANAGER,
           CompanyMembershipRole.VIDEO_EDITOR,
           CompanyMembershipRole.VIDEOGRAPHER,
         ],
@@ -559,6 +566,7 @@ export class PostApprovalsService {
       companyId: post.companyId,
       roles: [
         CompanyMembershipRole.ACCOUNT_MANAGER,
+        CompanyMembershipRole.SUPPORTER,
         CompanyMembershipRole.SOCIAL_MEDIA_MANAGER,
         CompanyMembershipRole.CLIENT_OWNER,
         CompanyMembershipRole.CLIENT_REVIEWER,

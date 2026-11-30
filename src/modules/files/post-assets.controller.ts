@@ -24,8 +24,10 @@ export class PostAssetsController {
   @UseGuards(CompanyRolesGuard)
   @CompanyRoles(
     CompanyMembershipRole.ACCOUNT_MANAGER,
+    CompanyMembershipRole.SUPPORTER,
     CompanyMembershipRole.DESIGNER,
     CompanyMembershipRole.ART_DIRECTOR,
+    CompanyMembershipRole.MARKETING_MANAGER,
     CompanyMembershipRole.VIDEO_EDITOR,
     CompanyMembershipRole.VIDEOGRAPHER,
     CompanyMembershipRole.SOCIAL_MEDIA_MANAGER,

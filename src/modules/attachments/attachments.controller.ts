@@ -24,9 +24,12 @@ import { AttachmentEntityType } from './enums/attachment-entity-type.enum';
 
 const INTERNAL_ROLES = [
   CompanyMembershipRole.ACCOUNT_MANAGER,
+  CompanyMembershipRole.SUPPORTER,
   CompanyMembershipRole.COPYWRITER,
+  CompanyMembershipRole.SOFTWARE_DEVELOPER,
   CompanyMembershipRole.DESIGNER,
   CompanyMembershipRole.ART_DIRECTOR,
+  CompanyMembershipRole.MARKETING_MANAGER,
   CompanyMembershipRole.VIDEO_EDITOR,
   CompanyMembershipRole.VIDEOGRAPHER,
   CompanyMembershipRole.SOCIAL_MEDIA_MANAGER,
@@ -147,9 +150,11 @@ export class PostAttachmentsController extends BaseAttachmentsController {
 
   @CompanyRoles(
     CompanyMembershipRole.ACCOUNT_MANAGER,
+    CompanyMembershipRole.SUPPORTER,
     CompanyMembershipRole.SOCIAL_MEDIA_MANAGER,
     CompanyMembershipRole.DESIGNER,
     CompanyMembershipRole.ART_DIRECTOR,
+    CompanyMembershipRole.MARKETING_MANAGER,
     CompanyMembershipRole.VIDEO_EDITOR,
     CompanyMembershipRole.VIDEOGRAPHER,
     CompanyMembershipRole.COPYWRITER,
@@ -195,6 +200,7 @@ export class CampaignAttachmentsController extends BaseAttachmentsController {
 
   @CompanyRoles(
     CompanyMembershipRole.ACCOUNT_MANAGER,
+    CompanyMembershipRole.SUPPORTER,
     CompanyMembershipRole.SOCIAL_MEDIA_MANAGER,
   )
   @Post()
@@ -238,6 +244,7 @@ export class LeadAttachmentsController extends BaseAttachmentsController {
 
   @CompanyRoles(
     CompanyMembershipRole.ACCOUNT_MANAGER,
+    CompanyMembershipRole.SUPPORTER,
     CompanyMembershipRole.SALES_AGENT,
   )
   @Post()
@@ -282,8 +289,10 @@ export class BrandProfileAttachmentsController extends BaseAttachmentsController
 
   @CompanyRoles(
     CompanyMembershipRole.ACCOUNT_MANAGER,
+    CompanyMembershipRole.SUPPORTER,
     CompanyMembershipRole.DESIGNER,
     CompanyMembershipRole.ART_DIRECTOR,
+    CompanyMembershipRole.MARKETING_MANAGER,
     CompanyMembershipRole.VIDEO_EDITOR,
     CompanyMembershipRole.VIDEOGRAPHER,
   )

@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Finance Backend Audit</title>
+<style>
+  :root {
+    --ink:      #191C21;
+    --muted:    #5E6672;
+    --faint:    #8A9199;
+    --line:     #DCE0E3;
+    --hairline: #EDF0F1;
+    --surface:  #F4F7F7;
+    --accent:   #0F5D62;
+    --accent-d: #0A4347;
+    --good:     #2C6A4E;
+    --partial:  #8A6212;
+    --gap:      #9C382A;
+    --get:      #1F5C8B;
+    --post:     #2C6A4E;
+    --patch:    #8A6212;
+    --del:      #9C382A;
+
+    --serif: Georgia, "Iowan Old Style", "Palatino Linotype", Palatino, serif;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: "Cascadia Mono", Consolas, "SF Mono", Menlo, "DejaVu Sans Mono", monospace;
+    --ar: "Segoe UI", Tahoma, "Noto Naskh Arabic", "Traditional Arabic", Arial, sans-serif;
+  }
+
+  @page { size: A4; margin: 16mm 14mm 14mm; }
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0; background: #FFF; color: var(--ink);
+    font-family: var(--sans); font-size: 9.5pt; line-height: 1.55;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+
+  .cover { page-break-after: always; padding-top: 3mm; }
+  .cover__block { background: var(--accent); color: #FFF; padding: 15mm 12mm 13mm; }
+  .cover__eyebrow {
+    font-family: var(--mono); font-size: 8pt; letter-spacing: .18em;
+    text-transform: uppercase; color: #A7CFD1; margin: 0 0 7mm;
+  }
+  .cover__title { font-family: var(--serif); font-size: 27pt; line-height: 1.1; font-weight: 400; margin: 0 0 3mm; }
+  .cover__title-ar { font-family: var(--ar); font-size: 18pt; margin: 0 0 5mm; direction: rtl; color: #DCEDEE; }
+  .cover__sub { font-size: 10.8pt; line-height: 1.5; color: #CFE3E4; margin: 0; max-width: 118mm; }
+  .cover__meta {
+    margin-top: 11mm; display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 6mm; border-top: 1px solid var(--line); padding-top: 5mm;
+  }
+  .cover__meta dt {
+    font-family: var(--mono); font-size: 7.4pt; letter-spacing: .13em;
+    text-transform: uppercase; color: var(--faint); margin: 0 0 1.5mm;
+  }
+  .cover__meta dd { margin: 0; font-size: 9.5pt; }
+
+  h2 {
+    font-family: var(--serif); font-size: 14pt; font-weight: 400;
+    margin: 9mm 0 3mm; padding-bottom: 1.5mm; border-bottom: 1px solid var(--line);
+    page-break-after: avoid;
+  }
+  h2:first-of-type { margin-top: 0; }
+  h2 .sec { font-family: var(--mono); font-size: 9pt; color: var(--accent); margin-right: 2.5mm; }
+  h3 { font-size: 10.3pt; font-weight: 650; margin: 6mm 0 2mm; page-break-after: avoid; }
+  h4 {
+    font-family: var(--mono); font-size: 8pt; letter-spacing: .1em; text-transform: uppercase;
+    color: var(--muted); font-weight: 600; margin: 4mm 0 1.8mm; page-break-after: avoid;
+  }
+  p { margin: 0 0 2.5mm; max-width: 168mm; }
+  ul, ol { margin: 0 0 3mm; padding-left: 5.5mm; max-width: 168mm; }
+  li { margin-bottom: 1.1mm; }
+  strong { font-weight: 650; }
+  em { color: var(--muted); }
+
+  code {
+    font-family: var(--mono); font-size: .89em; background: var(--surface);
+    padding: .5pt 2pt; border-radius: 2px; word-break: break-word;
+  }
+  pre {
+    font-family: var(--mono); font-size: 7.9pt; line-height: 1.45;
+    background: var(--surface); border-left: 2pt solid var(--accent);
+    padding: 3mm 4mm; margin: 0 0 3mm; white-space: pre-wrap;
+    word-break: break-word; break-inside: avoid;
+  }
+  pre code { background: none; padding: 0; font-size: inherit; }
+  pre .cm { color: var(--faint); }
+  pre .bad { color: var(--gap); }
+  pre .ok { color: var(--good); }
+
+  /* arabic */
+  .ar {
+    direction: rtl; text-align: right; font-family: var(--ar);
+    font-size: 10.2pt; line-height: 1.85; background: var(--surface);
+    border-right: 2.5pt solid var(--accent); padding: 3.5mm 4.5mm;
+    margin: 0 0 4mm; break-inside: avoid;
+  }
+  .ar p { margin: 0 0 2mm; max-width: none; }
+  .ar p:last-child { margin-bottom: 0; }
+  .ar__label {
+    font-family: var(--mono); direction: ltr; text-align: right;
+    font-size: 7.2pt; letter-spacing: .12em; text-transform: uppercase;
+    color: var(--accent); margin: 0 0 2mm; font-weight: 600;
+  }
+  .ar code { direction: ltr; display: inline-block; }
+
+  /* tables */
+  table {
+    width: 100%; border-collapse: collapse; margin: 0 0 3.5mm;
+    font-size: 8.5pt; font-variant-numeric: tabular-nums;
+  }
+  caption {
+    caption-side: top; text-align: left; font-family: var(--mono);
+    font-size: 7.5pt; letter-spacing: .1em; text-transform: uppercase;
+    color: var(--muted); padding-bottom: 1.5mm;
+  }
+  th {
+    text-align: left; font-weight: 650; font-size: 8pt;
+    border-bottom: 1.2pt solid var(--ink); padding: 1.7mm 2mm; vertical-align: bottom;
+  }
+  td { border-bottom: 1px solid var(--hairline); padding: 1.6mm 2mm; vertical-align: top; }
+  tbody tr:nth-child(even) { background: #FAFCFC; }
+  tr { break-inside: avoid; }
+  th.c, td.c { text-align: center; }
+  td.mono, th.mono { font-family: var(--mono); font-size: 7.9pt; }
+  .yes { color: var(--good); font-weight: 650; }
+  .no { color: var(--gap); font-weight: 650; }
+
+  /* endpoint cards */
+  .ep {
+    border: 1px solid var(--line); border-left: 2.5pt solid var(--accent);
+    padding: 3.5mm 4mm 3mm; margin: 0 0 4mm; break-inside: avoid;
+  }
+  .ep--wide { break-inside: auto; }
+  .ep__head { display: flex; align-items: baseline; gap: 2.5mm; margin: 0 0 1.5mm; flex-wrap: wrap; }
+  .ep__url { font-family: var(--mono); font-size: 8.8pt; font-weight: 650; word-break: break-all; }
+  .verb {
+    font-family: var(--mono); font-size: 7.4pt; font-weight: 700; letter-spacing: .08em;
+    color: #FFF; padding: .8mm 2mm; border-radius: 2px;
+  }
+  .verb--get { background: var(--get); }
+  .verb--post { background: var(--post); }
+  .verb--patch { background: var(--patch); }
+  .verb--delete { background: var(--del); }
+  .ep__who {
+    font-family: var(--mono); font-size: 7.6pt; color: var(--muted);
+    margin: 0 0 2.5mm; padding-bottom: 1.5mm; border-bottom: 1px solid var(--hairline);
+  }
+  .ep p:last-child, .ep pre:last-child, .ep ul:last-child { margin-bottom: 0; }
+
+  .chip {
+    display: inline-block; font-family: var(--mono); font-size: 7pt;
+    letter-spacing: .07em; text-transform: uppercase; padding: .7mm 1.7mm;
+    border-radius: 2px; font-weight: 600; white-space: nowrap;
+  }
+  .chip--live { background: #E4EFE9; color: var(--good); }
+  .chip--dep { background: #F6EEDC; color: var(--partial); }
+
+  /* role pills, as the UI should render them */
+  .pill {
+    display: inline-block; font-size: 7.6pt; font-weight: 600;
+    background: #E7EFEF; color: var(--accent-d); border-radius: 9px;
+    padding: .6mm 2.2mm; margin-right: 1.2mm;
+  }
+  .pill--muted { background: var(--hairline); color: var(--muted); }
+
+  .callout {
+    border-left: 2.5pt solid var(--accent); background: var(--surface);
+    padding: 3.5mm 4.5mm; margin: 0 0 4mm; break-inside: avoid;
+  }
+  .callout--warn { border-left-color: var(--partial); background: #FCF8EF; }
+  .callout--good { border-left-color: var(--good); background: #F3F8F5; }
+  .callout--gap { border-left-color: var(--gap); background: #FBF3F1; }
+  .callout p:last-child { margin-bottom: 0; }
+  .callout__label {
+    font-family: var(--mono); font-size: 7.3pt; letter-spacing: .12em;
+    text-transform: uppercase; color: var(--accent); margin: 0 0 1.5mm; font-weight: 600;
+  }
+  .callout--warn .callout__label { color: var(--partial); }
+  .callout--good .callout__label { color: var(--good); }
+  .callout--gap .callout__label { color: var(--gap); }
+
+  .ba { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; margin: 0 0 4mm; break-inside: avoid; }
+  .ba__col { border: 1px solid var(--line); padding: 3mm 3.5mm; }
+  .ba__col h4 { margin-top: 0; }
+  .ba__col--before { border-top: 2.5pt solid var(--faint); }
+  .ba__col--after { border-top: 2.5pt solid var(--good); }
+  .ba__col pre { margin-bottom: 0; border-left-width: 1.5pt; }
+
+  .footer-note {
+    margin-top: 8mm; padding-top: 3mm; border-top: 1px solid var(--line);
+    font-size: 8.3pt; color: var(--faint);
+  }
+
+  /* On a screen this is read in a browser, not printed, so it needs the
+     margins @page only gives to paper. Print output is untouched. */
+  @media screen {
+    body { max-width: 980px; margin: 0 auto; padding: 28px 20px 40px; font-size: 11pt; }
+    pre { font-size: 9.5pt; }
+    table { font-size: 10pt; }
+    .table-wrap { overflow-x: auto; }
+  }
+
+  @media screen and (max-width: 640px) {
+    body { padding: 20px 16px 32px; }
+    .ba, .cover__meta { grid-template-columns: 1fr; }
+    .cover__block { padding: 22px 18px; }
+    .cover__title { font-size: 22pt; }
+    table { display: block; overflow-x: auto; white-space: normal; }
+  }
+</style>
+</head><body>
+
+<!-- ================= COVER ================= -->
+<section class="cover">
+  <div class="cover__block">
+    <p class="cover__eyebrow">Finance Module · FIN-BE-001</p>
+    <h1 class="cover__title">Existing Backend Audit</h1>
+    <p class="cover__sub">What the current Solu1ions backend already provides for the Finance module, what it does not,
+      and what has to be decided before the finance schema and API are designed. Every finding points at the file it
+      comes from.</p>
+  </div>
+
+  <dl class="cover__meta">
+    <div><dt>For</dt><dd>Backend lead · Frontend lead · Product Owner</dd></div>
+    <div><dt>Source audited</dt><dd>Branch <code>task-draft</code>, commit <code>5b962b8</code></dd></div>
+    <div><dt>Date</dt><dd>30 November 2026</dd></div>
+  </dl>
+
+  <div class="callout callout--good" style="margin-top:7mm">
+    <p class="callout__label">Verdict</p>
+    <p>The <b>Sprint 01 foundation can be built on this codebase</b>. Authentication, file storage, notifications, the
+      scheduler, migrations and locking patterns are reusable. Four things the brief assumes are <b>not</b> there:
+      an <b>HR / employee module</b>, <b>Projects</b>, a <b>finance role model</b> and an <b>audit log</b>. Two existing
+      behaviours conflict with finance controls and must not be reused as they are: <b>admins bypass every role
+      check</b>, and <b>any member of a client can download any file of that client</b>.</p>
+  </div>
+
+  <div class="callout" style="margin-top:4mm">
+    <p class="callout__label">Scope</p>
+    <p>Read-only audit: no code, schema or data was changed. Proposals in sections 7–8 are recommendations for
+      FIN-BE-002 / 003, to be agreed with the frontend and the Product Owner before implementation.</p>
+  </div>
+</section>
+
+<!-- ================= 1 ================= -->
+<h2><span class="sec">1</span>Findings at a glance</h2>
+<table>
+  <thead><tr><th style="width:30%">Brief assumes…</th><th style="width:16%">Reality</th><th>Evidence · consequence</th></tr></thead>
+  <tbody>
+    <tr><td>Reuse Users</td><td class="yes">Exists</td><td><code>src/modules/users/entities/user.entity.ts</code> — id, email, fullName, platformRole, status. No employee profile fields (job, unit, country, hire date).</td></tr>
+    <tr><td>Reuse Roles / Permissions</td><td class="partial" style="color:var(--partial);font-weight:650">Partial</td><td>Two layers only: platform role and per-client role. Nothing fits EMP / CSH / ACC / FM / GM (section 4).</td></tr>
+    <tr><td>Reuse Employees / HR</td><td class="no">Missing</td><td>No HR, salary or payroll entity anywhere in <code>src/</code>. Payroll (FIN-BE-038–045) has no source to integrate with.</td></tr>
+    <tr><td>Reuse Clients</td><td class="yes">Exists</td><td>Clients are <b>companies</b>: <code>src/modules/companies/entities/company.entity.ts</code>. Use <code>companies.id</code> as <code>clientId</code>.</td></tr>
+    <tr><td>Reuse Projects</td><td class="no">Missing</td><td>No project entity. Closest are campaigns (<code>src/modules/campaigns</code>) and tasks.</td></tr>
+    <tr><td>Reuse Attachments</td><td style="color:var(--partial);font-weight:650">With changes</td><td>Storage is reusable; scoping is not safe for finance evidence (section 5.1).</td></tr>
+    <tr><td>Reuse Notifications</td><td class="yes">Exists</td><td><code>src/modules/notifications</code> — company optional, actor recorded, preferences. Needs finance types.</td></tr>
+    <tr><td>Audit log</td><td class="no">Missing</td><td><code>src/modules/audit/</code> is an <b>empty folder</b>. Only per-feature histories exist (task activity, lead status, post approvals).</td></tr>
+    <tr><td>OpenAPI / Swagger</td><td class="no">Missing</td><td><code>@nestjs/swagger</code> not installed; contracts are delivered as PDF guides today.</td></tr>
+    <tr><td>Idempotency, versioning</td><td class="no">Missing</td><td>No idempotency keys, no <code>@VersionColumn</code>. Row locking exists in one place (tasks).</td></tr>
+  </tbody>
+</table>
+
+<!-- ================= 2 ================= -->
+<h2><span class="sec">2</span>Confirmed stack</h2>
+<table>
+  <tbody>
+    <tr><td style="width:28%">Runtime / framework</td><td>Node 24 · NestJS <b>11.1</b> (Express) · TypeScript</td></tr>
+    <tr><td>Database</td><td>PostgreSQL · TypeORM <b>1.0.0</b> (installed) · <code>src/database/database.module.ts</code></td></tr>
+    <tr><td>Schema changes</td><td>Hand-written, idempotent migrations listed explicitly in <code>database.module.ts</code>; <code>migrationsRun: true</code> applies them at boot (no deploy step); <code>synchronize</code> only when <code>NODE_ENV=development</code>. 9 migrations to date.</td></tr>
+    <tr><td>Validation</td><td>class-validator 0.15 · global <code>ValidationPipe({ whitelist, forbidNonWhitelisted, transform })</code> in <code>src/main.ts</code></td></tr>
+    <tr><td>Auth</td><td>JWT bearer (<code>passport-jwt</code>), argon2 passwords, refresh token, password reset · <code>src/modules/auth</code></td></tr>
+    <tr><td>Files</td><td>S3-compatible storage (<code>@aws-sdk/client-s3</code>), presigned download URLs (15 min) · <code>src/modules/files/storage.service.ts</code></td></tr>
+    <tr><td>Scheduling</td><td><code>@nestjs/schedule</code> cron inside the API process (no separate worker)</td></tr>
+    <tr><td>Other</td><td>Helmet, compression, global throttler 100 req/min (login 5/min), Joi env validation, nodemailer, OpenAI</td></tr>
+    <tr><td>Tests</td><td>Jest unit tests (14 suites, 191 tests). <code>test/</code> holds only the default e2e stub.</td></tr>
+    <tr><td>Not present</td><td>Swagger, Excel/PDF generation libraries, decimal arithmetic library, queue/worker</td></tr>
+  </tbody>
+</table>
+
+<!-- ================= 3 ================= -->
+<h2><span class="sec">3</span>API conventions to follow</h2>
+<table>
+  <tbody>
+    <tr><td style="width:28%">Prefix and shape</td><td>Global prefix <code>/api</code>. Resources are plural kebab-case. Client-scoped routes are <code>/api/companies/:companyId/…</code>; user-scoped under <code>/api/me/…</code>; platform under <code>/api/users</code>, <code>/api/admin/…</code>.</td></tr>
+    <tr><td>Identifiers</td><td>UUID v4 everywhere, validated with <code>ParseUUIDPipe</code>.</td></tr>
+    <tr><td>Dates</td><td><code>timestamptz</code> columns, ISO strings in JSON. Agency timezone <code>Asia/Amman</code> (<code>DASHBOARD_TIMEZONE</code>, <code>src/common/utils/dashboard-time.util.ts</code>).</td></tr>
+    <tr><td>Enums</td><td>Upper-snake string enums, stored as Postgres enum types.</td></tr>
+    <tr><td>Paging</td><td><code>?limit=&amp;offset=</code> → <code>{ items, total, limit, offset }</code> (default 25).</td></tr>
+    <tr><td>Errors</td><td>Nest default <code>{ statusCode, error, message }</code>; newer endpoints add a stable <code>code</code> (e.g. <code>src/modules/tasks/enums/task-approval-error-code.enum.ts</code>). No global exception filter, no correlation id.</td></tr>
+    <tr><td>Actor</td><td>Always from the token (<code>@CurrentUser()</code>), never from the payload — matches the brief.</td></tr>
+    <tr><td>Money today</td><td><code>numeric(12,2)</code> in campaigns (returned as string) and leads (<b>converted to JS number</b> — <code>src/modules/leads/entities/lead.entity.ts</code>). Neither pattern is safe enough for finance as is.</td></tr>
+  </tbody>
+</table>
+<div class="callout">
+  <p class="callout__label">Naming recommendation</p>
+  <p>Finance belongs to the agency, not to a client, so it should live at <b><code>/api/finance/…</code></b> — not under
+    <code>/api/companies/:companyId</code>. This matches the brief's proposed prefix and keeps the existing client guards out of it.</p>
+</div>
+
+<!-- ================= 4 ================= -->
+<h2><span class="sec">4</span>Access control today, and why finance needs its own layer</h2>
+<table>
+  <thead><tr><th style="width:22%">Layer</th><th>How it works · evidence</th></tr></thead>
+  <tbody>
+    <tr><td><b>Platform role</b></td><td><code>USER</code>, <code>AGENCY_ADMIN</code>, <code>SUPER_ADMIN</code> on the user (<code>src/modules/users/enums/platform-role.enum.ts</code>), checked by <code>PlatformRolesGuard</code> (<code>src/common/guards/platform-roles.guard.ts</code>).</td></tr>
+    <tr><td><b>Client role</b></td><td><code>company_memberships.roles[]</code> per client (Account Manager, Designer, Video Editor, Client Owner…), checked by <code>CompanyAccessGuard</code> and <code>CompanyRolesGuard</code> (<code>src/common/guards/</code>) using <code>:companyId</code> from the route.</td></tr>
+  </tbody>
+</table>
+<p><b>Neither layer can express finance roles.</b> EMP / CSH / ACC / FM / GM are agency-wide jobs with a <b>unit / cashbox
+  scope</b> (e.g. "Cashier for the UAE cashboxes"), not client roles, and they are not platform-wide admin powers.</p>
+
+<div class="callout callout--gap">
+  <p class="callout__label">Conflict 1 — admins pass every check</p>
+  <p><code>CompanyAccessGuard</code> and <code>CompanyRolesGuard</code> let <code>SUPER_ADMIN</code> and <code>AGENCY_ADMIN</code>
+    through without any role (<code>company-roles.guard.ts</code>, lines with <code>PlatformRole.SUPER_ADMIN</code> /
+    <code>AGENCY_ADMIN</code>). Reusing that for finance would give every admin approval, payment, payroll and closing
+    rights — breaking default-deny, separation of duties and payroll confidentiality (FIN-BE-003, 043). Finance guards
+    must <b>not</b> grant anything for a platform role alone.</p>
+</div>
+
+<!-- ================= 5 ================= -->
+<h2><span class="sec">5</span>Reusable capabilities</h2>
+
+<h3>5.1 Files and attachments</h3>
+<table>
+  <tbody>
+    <tr><td style="width:28%">Reusable as is</td><td>S3 upload, presigned downloads (15 min), 25 MB limit, MIME allowlist incl. PDF, images, Office, Excel (<code>src/modules/files/files.service.ts</code>, <code>storage.service.ts</code>); orphan-file clean-up job (<code>src/modules/attachments/orphan-files.service.ts</code>).</td></tr>
+    <tr><td>Constraint</td><td><code>files.company_id</code> is <b>NOT NULL</b> (<code>src/modules/files/entities/file.entity.ts</code>): every file belongs to a client. Finance evidence (receipts, payroll slips) belongs to no client.</td></tr>
+  </tbody>
+</table>
+<div class="callout callout--gap">
+  <p class="callout__label">Conflict 2 — any client member can download any client file</p>
+  <p><code>GET /api/companies/:companyId/files/:fileId/download-url</code> is guarded only by <code>CompanyAccessGuard</code>
+    (<code>src/modules/files/files.controller.ts</code>): <b>any active member of that client, including Client Owner and
+    Client Reviewer, can get a download link for any file id of that client</b>. Finance evidence must never be stored
+    as a client file. It needs its own ownership and a finance-guarded download endpoint (FIN-BE-013, 037, 043).</p>
+</div>
+
+<h3>5.2 Notifications</h3>
+<p><code>src/modules/notifications</code>: <code>company_id</code> is nullable (agency-wide notifications are possible), the
+  actor is recorded (<code>actor_user_id</code>), users can mute types, and creation is non-blocking. Needs new
+  <code>NotificationType</code> values (21 today) and a <code>FINANCE</code> value in <code>NotificationEntityType</code>
+  (today: TASK, POST, LEAD, INVITATION, REPORT, COMPANY). Message text must not carry amounts to people outside scope (FIN-BE-019).</p>
+
+<h3>5.3 Patterns to copy</h3>
+<table>
+  <tbody>
+    <tr><td style="width:28%">Row locking</td><td><code>lockTask()</code> with <code>pessimistic_write</code> inside a transaction (<code>src/modules/tasks/tasks.service.ts</code>) — the model for locking a cashbox / obligation before a debit.</td></tr>
+    <tr><td>Approval workflow</td><td>Ordered steps, per-step approver, request-changes, no step skipping, stable error codes (<code>tasks.service.ts</code> step flow). Concepts reusable; finance needs rule-based routing and versioning on top.</td></tr>
+    <tr><td>Activity history</td><td><code>task_activity_logs</code> and the admin activity feed (<code>src/modules/admin/admin-activity.service.ts</code>) show the history pattern; they are not append-only and not finance-grade.</td></tr>
+    <tr><td>Migrations</td><td>Idempotent, hand-written, registered explicitly; enum values via plain <code>ALTER TYPE … ADD VALUE</code>.</td></tr>
+    <tr><td>Scheduler</td><td>Cron jobs in <code>src/modules/reminders</code> — usable for period reminders and digests.</td></tr>
+    <tr><td>Reports</td><td><code>src/modules/reports</code> builds <b>client</b> marketing reports with share links — unrelated to financial reporting; nothing to reuse but the share-token idea.</td></tr>
+  </tbody>
+</table>
+
+<!-- ================= 6 ================= -->
+<h2><span class="sec">6</span>Gaps and migration risks</h2>
+<table>
+  <thead><tr><th style="width:5%">#</th><th style="width:33%">Gap / risk</th><th>Impact · affected tasks</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td><b>No HR / payroll source</b></td><td>FIN-BE-038–045 cannot "integrate with HR". Either HR is an external system (contract needed) or a minimal employee/salary reference must be built — the brief forbids duplicating HR, so this is a Product Owner decision.</td></tr>
+    <tr><td>2</td><td><b>No Projects</b></td><td><code>projectId</code> on expenses/income and FIN-BE-062 have nothing to point at. Decide: drop for now, or use campaigns.</td></tr>
+    <tr><td>3</td><td><b>No finance roles or unit scope</b></td><td>New permission layer required (FIN-BE-003, 037) — see section 7.</td></tr>
+    <tr><td>4</td><td><b>Admin bypass</b></td><td>Conflict 1. Finance guards must be independent of the existing guards.</td></tr>
+    <tr><td>5</td><td><b>Client-scoped files</b></td><td>Conflict 2. Finance evidence needs non-client ownership and its own download check.</td></tr>
+    <tr><td>6</td><td><b>No audit log</b></td><td>FIN-BE-009 is a new build: append-only table, update/delete blocked at database level, restricted payroll entries.</td></tr>
+    <tr><td>7</td><td><b>Money as JS number</b></td><td>Leads convert <code>numeric</code> to <code>Number</code>. Finance must keep amounts as strings end to end and calculate in SQL or with a decimal library.</td></tr>
+    <tr><td>8</td><td><b>Migrations run at boot, all in one transaction</b></td><td>A failing finance migration blocks the whole API start. Seeds (currencies, units, categories) must be idempotent; enum values added in one migration cannot be used in the same run.</td></tr>
+    <tr><td>9</td><td><b>Development uses synchronize</b></td><td>Entity definitions and migrations must match exactly, or development and production schemas drift (seen before with enum names).</td></tr>
+    <tr><td>10</td><td><b>No idempotency, no optimistic versioning</b></td><td>FIN-BE-014, 022 need an idempotency-key table and a <code>version</code> column; neither exists to reuse.</td></tr>
+    <tr><td>11</td><td><b>No OpenAPI, no global error filter</b></td><td>FIN-BE-069 requires Swagger; correlation ids and safe error bodies (no salary/PII) need a filter. Adding them is additive.</td></tr>
+    <tr><td>12</td><td><b>Single process, in-process cron</b></td><td>Exports (FIN-BE-060) and heavy reports run in the API process; acceptable at current scale, worth knowing.</td></tr>
+    <tr><td>13</td><td><b>Log hygiene</b></td><td><code>src/main.ts</code> still prints CORS debug lines on every request. Harmless today; finance requires that no amounts or salaries reach logs.</td></tr>
+  </tbody>
+</table>
+
+<!-- ================= 7 ================= -->
+<h2><span class="sec">7</span>Recommendations for FIN-BE-002 / 003</h2>
+<p><i>Proposals, not decisions — to be agreed before implementation.</i></p>
+<ol>
+  <li><b>Separate module and prefix:</b> <code>src/modules/finance</code>, routes under <code>/api/finance</code>, not client-scoped.</li>
+  <li><b>Finance role assignments:</b> a new table, e.g. <code>finance_role_assignments (user_id, role, financial_unit_id | null, granted_by, active)</code>,
+    with roles <code>EMP, CSH, ACC, FM, GM</code>. A <code>FinanceGuard</code> + <code>@FinanceAction(...)</code> decorator checks
+    action and unit scope; <b>default deny, no admin bypass</b>. Every staff user is EMP by default for their own requests.</li>
+  <li><b>People:</b> <code>employeeId</code> = <code>users.id</code> until an HR source exists. <code>clientId</code> = <code>companies.id</code>.</li>
+  <li><b>Evidence files:</b> make <code>files.company_id</code> nullable and add an owner scope (e.g. <code>scope = FINANCE</code>), or a
+    separate <code>finance_files</code> link table; downloads only through a finance endpoint that re-checks object scope. Never through
+    <code>/companies/:companyId/files</code>.</li>
+  <li><b>Money:</b> <code>numeric(20,6)</code> amounts with per-currency <code>decimal_scale</code> in a <code>currencies</code> table; strings in the API;
+    arithmetic in SQL or a decimal library; FX rates <code>numeric(24,10)</code>.</li>
+  <li><b>Audit:</b> <code>finance_audit_logs</code> append-only (trigger rejects UPDATE/DELETE), with actor, action, entity, correlation id,
+    reason and redacted before/after.</li>
+  <li><b>Concurrency:</b> <code>version</code> column on mutable finance records; <code>pessimistic_write</code> on cashbox and obligation rows
+    during money movement; <code>finance_idempotency_keys (user_id, key, request_hash, response)</code> for every money action.</li>
+  <li><b>Periods:</b> monthly periods in <code>Asia/Amman</code> unless the business picks another timezone; one shared
+    <code>assertPeriodOpen()</code> used inside every write transaction.</li>
+  <li><b>Contract:</b> add <code>@nestjs/swagger</code> for the finance module first, so FIN-BE-069 grows with the code.</li>
+</ol>
+
+<!-- ================= 8 ================= -->
+<h2><span class="sec">8</span>Decisions needed before FIN-BE-002</h2>
+<table>
+  <thead><tr><th style="width:5%">#</th><th>Question</th><th style="width:26%">Owner</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td>Where does HR / salary data live today? External system (which, and is there an API or export?) or nowhere?</td><td>Product Owner · HR</td></tr>
+    <tr><td>2</td><td>Projects: drop <code>projectId</code> for launch, or map it to campaigns?</td><td>Product Owner</td></tr>
+    <tr><td>3</td><td>Should a platform admin (Super Admin / Agency Admin) get any finance right automatically? Recommendation: no — grant GM / FM explicitly.</td><td>Product Owner · GM</td></tr>
+    <tr><td>4</td><td>Business timezone for financial periods (one for all units, or per unit: Damascus / New York / Dubai)?</td><td>Finance management</td></tr>
+    <tr><td>5</td><td>Who assigns finance roles (GM only, or Super Admin)? Can one person hold CSH and ACC?</td><td>Finance management</td></tr>
+    <tr><td>6</td><td>Initial currencies (SYP, USD, AED?) and their decimal scales.</td><td>Accountant</td></tr>
+    <tr><td>7</td><td>Is payroll required at launch (P0) or after (P1)?</td><td>Product Owner</td></tr>
+  </tbody>
+</table>
+
+<!-- ================= 9 ================= -->
+<h2><span class="sec">9</span>Next steps</h2>
+<ol>
+  <li>Answer section 8, at least questions 1–5.</li>
+  <li><b>FIN-BE-002:</b> finance schema design document — entities, constraints, indexes, migration and rollback plan — for review.</li>
+  <li>Agree the Sprint 01 API contract (read endpoints, permissions, <code>GET /api/finance/permissions/me</code>) with the frontend.</li>
+  <li>Then implement FIN-BE-003–010 and 037 behind the finance guard, with migration and authorization tests.</li>
+</ol>
+
+<p class="footer-note">Solu1ions Growth Platform · Finance Module · FIN-BE-001 Existing Backend Audit · 30 November 2026</p>
+
+</body></html>

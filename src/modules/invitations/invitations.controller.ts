@@ -21,17 +21,18 @@ import { InvitationsService } from './invitations.service';
 
 @Controller()
 export class InvitationsController {
-  constructor(
-    private readonly invitationsService: InvitationsService,
-  ) {}
+  constructor(private readonly invitationsService: InvitationsService) {}
 
   @UseGuards(JwtAuthGuard, CompanyAccessGuard, CompanyRolesGuard)
-  @CompanyRoles(CompanyMembershipRole.ACCOUNT_MANAGER)
+  @CompanyRoles(
+    CompanyMembershipRole.ACCOUNT_MANAGER,
+    CompanyMembershipRole.SUPPORTER,
+  )
   @Post('companies/:companyId/invitations')
   createInvitation(
     @Param('companyId', ParseUUIDPipe) companyId: string,
     // @Body() dto: CreateCompanyInvitationDto,
-    @Body() dto : any ,
+    @Body() dto: any,
     @CurrentUser() currentUser: RequestUser,
   ) {
     return this.invitationsService.createInvitation(
@@ -42,11 +43,12 @@ export class InvitationsController {
   }
 
   @UseGuards(JwtAuthGuard, CompanyAccessGuard, CompanyRolesGuard)
-  @CompanyRoles(CompanyMembershipRole.ACCOUNT_MANAGER)
+  @CompanyRoles(
+    CompanyMembershipRole.ACCOUNT_MANAGER,
+    CompanyMembershipRole.SUPPORTER,
+  )
   @Get('companies/:companyId/invitations')
-  findInvitations(
-    @Param('companyId', ParseUUIDPipe) companyId: string,
-  ) {
+  findInvitations(@Param('companyId', ParseUUIDPipe) companyId: string) {
     return this.invitationsService.findInvitations(companyId);
   }
 

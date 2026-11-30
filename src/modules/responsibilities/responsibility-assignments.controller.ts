@@ -26,10 +26,13 @@ import { ResponsibilityAssignmentsService } from './responsibility-assignments.s
 
 const RESPONSIBILITY_VIEW_ROLES = [
   CompanyMembershipRole.ACCOUNT_MANAGER,
+  CompanyMembershipRole.SUPPORTER,
   CompanyMembershipRole.SOCIAL_MEDIA_MANAGER,
   CompanyMembershipRole.COPYWRITER,
+  CompanyMembershipRole.SOFTWARE_DEVELOPER,
   CompanyMembershipRole.DESIGNER,
   CompanyMembershipRole.ART_DIRECTOR,
+  CompanyMembershipRole.MARKETING_MANAGER,
   CompanyMembershipRole.VIDEO_EDITOR,
   CompanyMembershipRole.VIDEOGRAPHER,
   CompanyMembershipRole.CLIENT_OWNER,
@@ -37,7 +40,10 @@ const RESPONSIBILITY_VIEW_ROLES = [
   CompanyMembershipRole.SALES_AGENT,
 ];
 
-const RESPONSIBILITY_MANAGE_ROLES = [CompanyMembershipRole.ACCOUNT_MANAGER];
+const RESPONSIBILITY_MANAGE_ROLES = [
+  CompanyMembershipRole.ACCOUNT_MANAGER,
+  CompanyMembershipRole.SUPPORTER,
+];
 
 @UseGuards(JwtAuthGuard, CompanyAccessGuard, CompanyRolesGuard)
 @Controller('companies/:companyId/responsibility-assignments')

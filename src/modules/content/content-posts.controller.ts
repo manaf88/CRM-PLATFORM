@@ -29,6 +29,7 @@ export class ContentPostsController {
   @UseGuards(CompanyRolesGuard)
   @CompanyRoles(
     CompanyMembershipRole.ACCOUNT_MANAGER,
+    CompanyMembershipRole.SUPPORTER,
     CompanyMembershipRole.SOCIAL_MEDIA_MANAGER,
   )
   @Post()
@@ -60,6 +61,7 @@ export class ContentPostsController {
   @UseGuards(CompanyRolesGuard)
   @CompanyRoles(
     CompanyMembershipRole.ACCOUNT_MANAGER,
+    CompanyMembershipRole.SUPPORTER,
     CompanyMembershipRole.SOCIAL_MEDIA_MANAGER,
   )
   @Patch(':postId')

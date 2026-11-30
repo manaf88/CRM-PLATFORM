@@ -22,25 +22,20 @@ import { CompanyMembershipRole } from '../memberships/enums/company-membership-r
 @UseGuards(JwtAuthGuard, CompanyAccessGuard)
 @Controller('companies/:companyId/content-plans')
 export class ContentPlansController {
-  constructor(
-    private readonly contentPlansService: ContentPlansService,
-  ) {}
-@UseGuards(CompanyRolesGuard)
-@CompanyRoles(
-  CompanyMembershipRole.ACCOUNT_MANAGER,
-  CompanyMembershipRole.SOCIAL_MEDIA_MANAGER,
-)
+  constructor(private readonly contentPlansService: ContentPlansService) {}
+  @UseGuards(CompanyRolesGuard)
+  @CompanyRoles(
+    CompanyMembershipRole.ACCOUNT_MANAGER,
+    CompanyMembershipRole.SUPPORTER,
+    CompanyMembershipRole.SOCIAL_MEDIA_MANAGER,
+  )
   @Post()
   create(
     @Param('companyId', ParseUUIDPipe) companyId: string,
     @Body() dto: CreateContentPlanDto,
     @CurrentUser() currentUser: RequestUser,
   ) {
-    return this.contentPlansService.create(
-      companyId,
-      dto,
-      currentUser,
-    );
+    return this.contentPlansService.create(companyId, dto, currentUser);
   }
 
   @Get()
@@ -55,11 +50,12 @@ export class ContentPlansController {
   ) {
     return this.contentPlansService.findOne(companyId, contentPlanId);
   }
-@UseGuards(CompanyRolesGuard)
-@CompanyRoles(
-  CompanyMembershipRole.ACCOUNT_MANAGER,
-  CompanyMembershipRole.SOCIAL_MEDIA_MANAGER,
-)
+  @UseGuards(CompanyRolesGuard)
+  @CompanyRoles(
+    CompanyMembershipRole.ACCOUNT_MANAGER,
+    CompanyMembershipRole.SUPPORTER,
+    CompanyMembershipRole.SOCIAL_MEDIA_MANAGER,
+  )
   @Patch(':contentPlanId')
   update(
     @Param('companyId', ParseUUIDPipe) companyId: string,

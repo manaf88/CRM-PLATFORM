@@ -26,10 +26,13 @@ import { UpdateCampaignDto } from './dto/update-campaign.dto';
 
 const CAMPAIGN_VIEW_ROLES = [
   CompanyMembershipRole.ACCOUNT_MANAGER,
+  CompanyMembershipRole.SUPPORTER,
   CompanyMembershipRole.SOCIAL_MEDIA_MANAGER,
   CompanyMembershipRole.COPYWRITER,
+  CompanyMembershipRole.SOFTWARE_DEVELOPER,
   CompanyMembershipRole.DESIGNER,
   CompanyMembershipRole.ART_DIRECTOR,
+  CompanyMembershipRole.MARKETING_MANAGER,
   CompanyMembershipRole.VIDEO_EDITOR,
   CompanyMembershipRole.VIDEOGRAPHER,
   CompanyMembershipRole.CLIENT_OWNER,
@@ -39,6 +42,7 @@ const CAMPAIGN_VIEW_ROLES = [
 
 const CAMPAIGN_MANAGE_ROLES = [
   CompanyMembershipRole.ACCOUNT_MANAGER,
+  CompanyMembershipRole.SUPPORTER,
   CompanyMembershipRole.SOCIAL_MEDIA_MANAGER,
 ];
 

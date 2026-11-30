@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Link Paths and Video Roles</title>
+<style>
+  :root {
+    --ink:      #191C21;
+    --muted:    #5E6672;
+    --faint:    #8A9199;
+    --line:     #DCE0E3;
+    --hairline: #EDF0F1;
+    --surface:  #F4F7F7;
+    --accent:   #0F5D62;
+    --accent-d: #0A4347;
+    --good:     #2C6A4E;
+    --partial:  #8A6212;
+    --gap:      #9C382A;
+    --get:      #1F5C8B;
+    --post:     #2C6A4E;
+    --patch:    #8A6212;
+    --del:      #9C382A;
+
+    --serif: Georgia, "Iowan Old Style", "Palatino Linotype", Palatino, serif;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: "Cascadia Mono", Consolas, "SF Mono", Menlo, "DejaVu Sans Mono", monospace;
+    --ar: "Segoe UI", Tahoma, "Noto Naskh Arabic", "Traditional Arabic", Arial, sans-serif;
+  }
+
+  @page { size: A4; margin: 16mm 14mm 14mm; }
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0; background: #FFF; color: var(--ink);
+    font-family: var(--sans); font-size: 9.5pt; line-height: 1.55;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+
+  .cover { page-break-after: always; padding-top: 3mm; }
+  .cover__block { background: var(--accent); color: #FFF; padding: 15mm 12mm 13mm; }
+  .cover__eyebrow {
+    font-family: var(--mono); font-size: 8pt; letter-spacing: .18em;
+    text-transform: uppercase; color: #A7CFD1; margin: 0 0 7mm;
+  }
+  .cover__title { font-family: var(--serif); font-size: 27pt; line-height: 1.1; font-weight: 400; margin: 0 0 3mm; }
+  .cover__title-ar { font-family: var(--ar); font-size: 18pt; margin: 0 0 5mm; direction: rtl; color: #DCEDEE; }
+  .cover__sub { font-size: 10.8pt; line-height: 1.5; color: #CFE3E4; margin: 0; max-width: 118mm; }
+  .cover__meta {
+    margin-top: 11mm; display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 6mm; border-top: 1px solid var(--line); padding-top: 5mm;
+  }
+  .cover__meta dt {
+    font-family: var(--mono); font-size: 7.4pt; letter-spacing: .13em;
+    text-transform: uppercase; color: var(--faint); margin: 0 0 1.5mm;
+  }
+  .cover__meta dd { margin: 0; font-size: 9.5pt; }
+
+  h2 {
+    font-family: var(--serif); font-size: 14pt; font-weight: 400;
+    margin: 9mm 0 3mm; padding-bottom: 1.5mm; border-bottom: 1px solid var(--line);
+    page-break-after: avoid;
+  }
+  h2:first-of-type { margin-top: 0; }
+  h2 .sec { font-family: var(--mono); font-size: 9pt; color: var(--accent); margin-right: 2.5mm; }
+  h3 { font-size: 10.3pt; font-weight: 650; margin: 6mm 0 2mm; page-break-after: avoid; }
+  h4 {
+    font-family: var(--mono); font-size: 8pt; letter-spacing: .1em; text-transform: uppercase;
+    color: var(--muted); font-weight: 600; margin: 4mm 0 1.8mm; page-break-after: avoid;
+  }
+  p { margin: 0 0 2.5mm; max-width: 168mm; }
+  ul, ol { margin: 0 0 3mm; padding-left: 5.5mm; max-width: 168mm; }
+  li { margin-bottom: 1.1mm; }
+  strong { font-weight: 650; }
+  em { color: var(--muted); }
+
+  code {
+    font-family: var(--mono); font-size: .89em; background: var(--surface);
+    padding: .5pt 2pt; border-radius: 2px; word-break: break-word;
+  }
+  pre {
+    font-family: var(--mono); font-size: 7.9pt; line-height: 1.45;
+    background: var(--surface); border-left: 2pt solid var(--accent);
+    padding: 3mm 4mm; margin: 0 0 3mm; white-space: pre-wrap;
+    word-break: break-word; break-inside: avoid;
+  }
+  pre code { background: none; padding: 0; font-size: inherit; }
+  pre .cm { color: var(--faint); }
+  pre .bad { color: var(--gap); }
+  pre .ok { color: var(--good); }
+
+  /* arabic */
+  .ar {
+    direction: rtl; text-align: right; font-family: var(--ar);
+    font-size: 10.2pt; line-height: 1.85; background: var(--surface);
+    border-right: 2.5pt solid var(--accent); padding: 3.5mm 4.5mm;
+    margin: 0 0 4mm; break-inside: avoid;
+  }
+  .ar p { margin: 0 0 2mm; max-width: none; }
+  .ar p:last-child { margin-bottom: 0; }
+  .ar__label {
+    font-family: var(--mono); direction: ltr; text-align: right;
+    font-size: 7.2pt; letter-spacing: .12em; text-transform: uppercase;
+    color: var(--accent); margin: 0 0 2mm; font-weight: 600;
+  }
+  .ar code { direction: ltr; display: inline-block; }
+
+  /* tables */
+  table {
+    width: 100%; border-collapse: collapse; margin: 0 0 3.5mm;
+    font-size: 8.5pt; font-variant-numeric: tabular-nums;
+  }
+  caption {
+    caption-side: top; text-align: left; font-family: var(--mono);
+    font-size: 7.5pt; letter-spacing: .1em; text-transform: uppercase;
+    color: var(--muted); padding-bottom: 1.5mm;
+  }
+  th {
+    text-align: left; font-weight: 650; font-size: 8pt;
+    border-bottom: 1.2pt solid var(--ink); padding: 1.7mm 2mm; vertical-align: bottom;
+  }
+  td { border-bottom: 1px solid var(--hairline); padding: 1.6mm 2mm; vertical-align: top; }
+  tbody tr:nth-child(even) { background: #FAFCFC; }
+  tr { break-inside: avoid; }
+  th.c, td.c { text-align: center; }
+  td.mono, th.mono { font-family: var(--mono); font-size: 7.9pt; }
+  .yes { color: var(--good); font-weight: 650; }
+  .no { color: var(--gap); font-weight: 650; }
+
+  /* endpoint cards */
+  .ep {
+    border: 1px solid var(--line); border-left: 2.5pt solid var(--accent);
+    padding: 3.5mm 4mm 3mm; margin: 0 0 4mm; break-inside: avoid;
+  }
+  .ep--wide { break-inside: auto; }
+  .ep__head { display: flex; align-items: baseline; gap: 2.5mm; margin: 0 0 1.5mm; flex-wrap: wrap; }
+  .ep__url { font-family: var(--mono); font-size: 8.8pt; font-weight: 650; word-break: break-all; }
+  .verb {
+    font-family: var(--mono); font-size: 7.4pt; font-weight: 700; letter-spacing: .08em;
+    color: #FFF; padding: .8mm 2mm; border-radius: 2px;
+  }
+  .verb--get { background: var(--get); }
+  .verb--post { background: var(--post); }
+  .verb--patch { background: var(--patch); }
+  .verb--delete { background: var(--del); }
+  .ep__who {
+    font-family: var(--mono); font-size: 7.6pt; color: var(--muted);
+    margin: 0 0 2.5mm; padding-bottom: 1.5mm; border-bottom: 1px solid var(--hairline);
+  }
+  .ep p:last-child, .ep pre:last-child, .ep ul:last-child { margin-bottom: 0; }
+
+  .chip {
+    display: inline-block; font-family: var(--mono); font-size: 7pt;
+    letter-spacing: .07em; text-transform: uppercase; padding: .7mm 1.7mm;
+    border-radius: 2px; font-weight: 600; white-space: nowrap;
+  }
+  .chip--live { background: #E4EFE9; color: var(--good); }
+  .chip--dep { background: #F6EEDC; color: var(--partial); }
+
+  /* role pills, as the UI should render them */
+  .pill {
+    display: inline-block; font-size: 7.6pt; font-weight: 600;
+    background: #E7EFEF; color: var(--accent-d); border-radius: 9px;
+    padding: .6mm 2.2mm; margin-right: 1.2mm;
+  }
+  .pill--muted { background: var(--hairline); color: var(--muted); }
+
+  .callout {
+    border-left: 2.5pt solid var(--accent); background: var(--surface);
+    padding: 3.5mm 4.5mm; margin: 0 0 4mm; break-inside: avoid;
+  }
+  .callout--warn { border-left-color: var(--partial); background: #FCF8EF; }
+  .callout--good { border-left-color: var(--good); background: #F3F8F5; }
+  .callout--gap { border-left-color: var(--gap); background: #FBF3F1; }
+  .callout p:last-child { margin-bottom: 0; }
+  .callout__label {
+    font-family: var(--mono); font-size: 7.3pt; letter-spacing: .12em;
+    text-transform: uppercase; color: var(--accent); margin: 0 0 1.5mm; font-weight: 600;
+  }
+  .callout--warn .callout__label { color: var(--partial); }
+  .callout--good .callout__label { color: var(--good); }
+  .callout--gap .callout__label { color: var(--gap); }
+
+  .ba { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; margin: 0 0 4mm; break-inside: avoid; }
+  .ba__col { border: 1px solid var(--line); padding: 3mm 3.5mm; }
+  .ba__col h4 { margin-top: 0; }
+  .ba__col--before { border-top: 2.5pt solid var(--faint); }
+  .ba__col--after { border-top: 2.5pt solid var(--good); }
+  .ba__col pre { margin-bottom: 0; border-left-width: 1.5pt; }
+
+  .footer-note {
+    margin-top: 8mm; padding-top: 3mm; border-top: 1px solid var(--line);
+    font-size: 8.3pt; color: var(--faint);
+  }
+
+  /* On a screen this is read in a browser, not printed, so it needs the
+     margins @page only gives to paper. Print output is untouched. */
+  @media screen {
+    body { max-width: 980px; margin: 0 auto; padding: 28px 20px 40px; font-size: 11pt; }
+    pre { font-size: 9.5pt; }
+    table { font-size: 10pt; }
+    .table-wrap { overflow-x: auto; }
+  }
+
+  @media screen and (max-width: 640px) {
+    body { padding: 20px 16px 32px; }
+    .ba, .cover__meta { grid-template-columns: 1fr; }
+    .cover__block { padding: 22px 18px; }
+    .cover__title { font-size: 22pt; }
+    table { display: block; overflow-x: auto; white-space: normal; }
+  }
+</style>
+</head><body>
+
+<!-- ================= COVER ================= -->
+<section class="cover">
+  <div class="cover__block">
+    <p class="cover__eyebrow">Frontend Integration Guide · Update</p>
+    <h1 class="cover__title">Attachment Link Paths &amp; Video Roles</h1>
+    <p class="cover__sub">Two backend changes that came after the Parallel Steps guide: attachment links now accept
+      Windows drive paths and network (UNC) paths, and two new roles — Video Editor and Videographer — can be given
+      to people on a client and on a task.</p>
+  </div>
+
+  <dl class="cover__meta">
+    <div><dt>For</dt><dd>Frontend team</dd></div>
+    <div><dt>Backend</dt><dd>Branch <code>task-draft</code>, commit <code>5b962b8</code></dd></div>
+    <div><dt>Date</dt><dd>30 November 2026</dd></div>
+  </dl>
+
+  <div class="callout callout--good" style="margin-top:7mm">
+    <p class="callout__label">Confirmed: implemented and tested</p>
+    <p>Windows drive paths and UNC network paths are accepted in <b>both</b> <code>CreateAttachmentDto.url</code> and
+      <code>AttachmentLinkInputDto.url</code>, exactly as requested in the handoff of 29 November. Tested end to end on a
+      production-shaped database. Once <code>5b962b8</code> is deployed you can set
+      <code>ATTACHMENT_LINK_PATHS_ACCEPTED = true</code>.</p>
+  </div>
+
+  <div class="callout" style="margin-top:4mm">
+    <p class="callout__label">How this fits with the other guides</p>
+    <p>This guide adds to the <b>Parallel Steps &amp; Notifications</b> guide and the <b>Release Integration Guide</b>; it
+      replaces nothing in them. Everything here is additive — no existing request or response changes shape.</p>
+  </div>
+</section>
+
+<!-- ================= 1 ================= -->
+<h2><span class="sec">1</span>Attachment links: Windows and network paths</h2>
+
+<h3>1.1 Where it applies</h3>
+<table>
+  <thead><tr><th style="width:42%">DTO · field</th><th>Endpoints</th></tr></thead>
+  <tbody>
+    <tr><td><code>CreateAttachmentDto.url</code></td><td><code>POST /api/companies/:cid/{tasks|posts|campaigns|leads}/:id/attachments</code><br>
+      <code>POST /api/companies/:cid/brand-profile/attachments</code></td></tr>
+    <tr><td><code>AttachmentLinkInputDto.url</code></td><td><code>attachmentLinks[]</code> on create:
+      <code>POST …/tasks</code>, <code>POST …/posts</code>, <code>POST …/campaigns</code>, <code>POST …/leads</code></td></tr>
+  </tbody>
+</table>
+<p>No new endpoint, field or migration. <code>kind</code> stays <code>LINK</code>.</p>
+
+<h3>1.2 What <code>url</code> accepts</h3>
+<table>
+  <thead><tr><th style="width:22%">Form</th><th style="width:43%">Rule</th><th>Example</th></tr></thead>
+  <tbody>
+    <tr><td><b>Web address</b></td><td>Unchanged: <code>http://</code> or <code>https://</code> with the scheme</td><td class="mono">https://drive.google.com/…</td></tr>
+    <tr><td><b>Windows drive path</b></td><td>Starts with a letter, <code>:</code>, then <code>\</code> or <code>/</code></td><td class="mono">Z:\01 - New Server\Kirby\Moe\Dec R</td></tr>
+    <tr><td><b>Network (UNC) path</b></td><td>Starts with <code>\\server\share</code>; the server cannot be <code>.</code> or <code>?</code></td><td class="mono">\\server\shared\folder\file.pdf</td></tr>
+  </tbody>
+</table>
+<p>For both path forms, the rest of the path may not contain <code>&lt; &gt; " | ? *</code>, a second <code>:</code>, or
+  control characters. Spaces, Unicode (Arabic, accents) and mixed case are all fine.</p>
+
+<h3>1.3 Storage</h3>
+<ul>
+  <li>The value is stored and returned <b>exactly as sent</b>, with only leading and trailing whitespace trimmed.</li>
+  <li>Backslashes are not converted, no scheme is added, case is kept.</li>
+  <li>The 2,048-character limit applies to all three forms.</li>
+  <li>A path, like a web address, is <b>never</b> written to the task history — <code>ATTACHMENT_ADDED</code> carries only
+    <code>attachmentId</code>, <code>kind</code> and <code>label</code>.</li>
+  <li>Duplicate detection stays an <b>exact</b> match: <code>Z:\Brief</code> and <code>z:\brief</code> are two attachments,
+    the same as two web addresses that differ in case.</li>
+</ul>
+
+<pre><code><span class="cm">// POST /api/companies/:cid/tasks/:taskId/attachments</span>
+{ "url": "Z:\\01 - New Server\\Kirby\\Moe\\Dec R", "label": "Raw footage" }
+
+<span class="cm">// 201</span>
+{ "id": "…", "kind": "LINK", "url": "Z:\\01 - New Server\\Kirby\\Moe\\Dec R",
+  "label": "Raw footage", "fileId": null, "file": null, "text": null, … }</code></pre>
+<p><i>Backslashes are doubled above only because this is JSON; the value itself has single backslashes.</i></p>
+
+<h3>1.4 Accepted and refused — as tested</h3>
+<div class="ba">
+  <div class="ba__col ba__col--after">
+    <h4>201 — accepted</h4>
+    <pre><code>https://example.com/file
+http://example.com/file
+Z:\01 - New Server\Kirby\Moe\Dec R
+z:/projects/brief.pdf
+\\server\shared\folder\file.pdf
+Z:\عملاء\تصميم\شعار.png
+\\serveur\partagé\été 2026\café.pdf</code></pre>
+  </div>
+  <div class="ba__col ba__col--before">
+    <h4>400 — refused</h4>
+    <pre><code>javascript:alert(1)     data:text/html,x
+vbscript:…              file:///C:/x
+ftp://x.com             mailto:a@b.com
+example.com/x           just words
+Z:\bad|name             Z:\what?
+Z:relative              \\server
+\\.\pipe\x              \\?\C:\x
+//server/share          a 2,049-char path</code></pre>
+  </div>
+</div>
+
+<h3>1.5 Error</h3>
+<pre><code>{ "statusCode": 400, "error": "Bad Request",
+  "message": ["url must be a full http(s) address or a Windows file path"] }
+
+<span class="cm">// over 2,048 characters</span>
+{ "statusCode": 400, "error": "Bad Request",
+  "message": ["url must be shorter than or equal to 2048 characters"] }</code></pre>
+<p>On create with <code>attachmentLinks</code>, a refused link fails the whole request and nothing is created.
+  <code>ATTACHMENT_PAYLOAD_INVALID</code> (send exactly one of <code>fileId</code> / <code>url</code> / <code>text</code>) is unchanged.</p>
+
+<h3>1.6 Frontend steps</h3>
+<ol>
+  <li>After <code>5b962b8</code> is deployed, set <code>ATTACHMENT_LINK_PATHS_ACCEPTED = true</code>.</li>
+  <li>Update the tests that expect paths to be refused.</li>
+  <li>Keep showing paths as plain text with <b>Copy path</b> — never as a clickable link.</li>
+  <li>Run the live E2E: create → list → copy, for drive, UNC and Unicode paths.</li>
+</ol>
+
+<!-- ================= 2 ================= -->
+<h2><span class="sec">2</span>New roles: Video Editor and Videographer</h2>
+
+<table>
+  <thead><tr><th style="width:24%">Value</th><th style="width:24%">Label</th><th style="width:20%">Arabic</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td class="mono">VIDEO_EDITOR</td><td>Video Editor</td><td dir="rtl">محرر فيديو</td><td>Cuts and finishes the videos: reels, ads, stories</td></tr>
+    <tr><td class="mono">VIDEOGRAPHER</td><td>Videographer</td><td dir="rtl">مصوّر فيديو</td><td>Shoots the footage — on location, at the client, in the studio</td></tr>
+  </tbody>
+</table>
+
+<h3>2.1 Where they appear</h3>
+<table>
+  <thead><tr><th style="width:38%">Place</th><th>Change</th></tr></thead>
+  <tbody>
+    <tr><td><b>Company role</b> (member on a client)</td><td>New values in <code>roles[]</code> on
+      <code>POST/PATCH /api/companies/:cid/members</code>, invitations, <code>GET /api/me/memberships</code>. Add both to the role picker and the invitation form.</td></tr>
+    <tr><td><b>Task role</b> (<code>assignees[].role</code>)</td><td>New values on task create / edit, in <code>assignees</code> and <code>steps[].assignees</code>. Add both to the task-role dropdown.</td></tr>
+    <tr><td><b>Notifications</b></td><td>"Your turn" messages read <i>… as Video Editor</i> / <i>… as Videographer</i>.</td></tr>
+  </tbody>
+</table>
+
+<h3>2.2 What they can do</h3>
+<p>The same as a <b>Designer</b>:</p>
+<table>
+  <thead><tr><th style="width:62%">Action</th><th class="c">Video Editor · Videographer</th></tr></thead>
+  <tbody>
+    <tr><td>See tasks; start, submit, approve / request changes when they are the step approver</td><td class="c yes">Yes</td></tr>
+    <tr><td>Upload files; add attachments to tasks, leads, campaigns, posts and the brand profile</td><td class="c yes">Yes</td></tr>
+    <tr><td>Attach assets to posts; comment on posts</td><td class="c yes">Yes</td></tr>
+    <tr><td>Notified when a client requests changes on a post, and on internal post comments</td><td class="c yes">Yes</td></tr>
+    <tr><td>See campaigns and the responsibility matrix; be named in the matrix</td><td class="c yes">Yes</td></tr>
+    <tr><td>Create or assign tasks</td><td class="c no">No</td></tr>
+    <tr><td>Read the members list (task people picker)</td><td class="c no">No</td></tr>
+    <tr><td>Manage campaigns, members, responsibility areas</td><td class="c no">No</td></tr>
+  </tbody>
+</table>
+<p>Example flow that was tested: <b>step 1</b> Videographer shoots → <b>step 2</b> Video Editor edits, with an Account
+  Manager approving. Both roles work with parallel steps too.</p>
+
+<!-- ================= 3 ================= -->
+<h2><span class="sec">3</span>Deployment</h2>
+<ul>
+  <li>Branch <code>task-draft</code>, commit <code>5b962b8</code> (pushed). It sits on top of <code>2aad258</code> (parallel steps and notifications).</li>
+  <li>One new migration, <code>1790600000000-AddVideoRoles</code>, runs automatically when the API starts. No manual step, no new environment variables.</li>
+  <li>Tested from the older production version with all nine migrations in one start: 35/35 end-to-end checks and 191 unit tests pass.</li>
+  <li>The frontend can ship after the backend: until the flag is flipped and the roles are added to the dropdowns, nothing changes for users.</li>
+</ul>
+
+<p class="footer-note">Solutions Platform API · Attachment link paths and video roles · 30 November 2026</p>
+
+</body></html>

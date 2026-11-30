@@ -31,9 +31,12 @@ export class FilesController {
   // read attachments on posts, they do not add them.
   @CompanyRoles(
     CompanyMembershipRole.ACCOUNT_MANAGER,
+    CompanyMembershipRole.SUPPORTER,
     CompanyMembershipRole.COPYWRITER,
+    CompanyMembershipRole.SOFTWARE_DEVELOPER,
     CompanyMembershipRole.DESIGNER,
     CompanyMembershipRole.ART_DIRECTOR,
+    CompanyMembershipRole.MARKETING_MANAGER,
     CompanyMembershipRole.VIDEO_EDITOR,
     CompanyMembershipRole.VIDEOGRAPHER,
     CompanyMembershipRole.SOCIAL_MEDIA_MANAGER,
@@ -60,20 +63,23 @@ export class FilesController {
   findOne(
     @Param('companyId', ParseUUIDPipe) companyId: string,
     @Param('fileId', ParseUUIDPipe) fileId: string,
+    @CurrentUser() currentUser: RequestUser,
   ) {
-    return this.filesService.findOne(companyId, fileId);
+    return this.filesService.findOne(companyId, fileId, currentUser);
   }
 
   @Get(':fileId/download-url')
   getDownloadUrl(
     @Param('companyId', ParseUUIDPipe) companyId: string,
     @Param('fileId', ParseUUIDPipe) fileId: string,
+    @CurrentUser() currentUser: RequestUser,
     @Query('disposition') disposition?: string,
   ) {
     return this.filesService.getDownloadUrl(
       companyId,
       fileId,
       disposition === 'inline' ? 'inline' : 'attachment',
+      currentUser,
     );
   }
 }

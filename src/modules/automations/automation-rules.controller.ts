@@ -21,7 +21,10 @@ import { CreateAutomationRuleDto } from './dto/create-automation-rule.dto';
 import { UpdateAutomationRuleDto } from './dto/update-automation-rule.dto';
 
 @UseGuards(JwtAuthGuard, CompanyAccessGuard, CompanyRolesGuard)
-@CompanyRoles(CompanyMembershipRole.ACCOUNT_MANAGER)
+@CompanyRoles(
+  CompanyMembershipRole.ACCOUNT_MANAGER,
+  CompanyMembershipRole.SUPPORTER,
+)
 @Controller('companies/:companyId/automation-rules')
 export class AutomationRulesController {
   constructor(
@@ -34,11 +37,7 @@ export class AutomationRulesController {
     @Body() dto: CreateAutomationRuleDto,
     @CurrentUser() currentUser: RequestUser,
   ) {
-    return this.automationRulesService.create(
-      companyId,
-      dto,
-      currentUser,
-    );
+    return this.automationRulesService.create(companyId, dto, currentUser);
   }
 
   @Get()
@@ -51,10 +50,7 @@ export class AutomationRulesController {
     @Param('companyId', ParseUUIDPipe) companyId: string,
     @Param('automationRuleId', ParseUUIDPipe) automationRuleId: string,
   ) {
-    return this.automationRulesService.findOne(
-      companyId,
-      automationRuleId,
-    );
+    return this.automationRulesService.findOne(companyId, automationRuleId);
   }
 
   @Patch(':automationRuleId')
@@ -63,10 +59,6 @@ export class AutomationRulesController {
     @Param('automationRuleId', ParseUUIDPipe) automationRuleId: string,
     @Body() dto: UpdateAutomationRuleDto,
   ) {
-    return this.automationRulesService.update(
-      companyId,
-      automationRuleId,
-      dto,
-    );
+    return this.automationRulesService.update(companyId, automationRuleId, dto);
   }
 }

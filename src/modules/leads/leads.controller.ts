@@ -28,12 +28,13 @@ import { CompanyMembershipRole } from '../memberships/enums/company-membership-r
 @Controller('companies/:companyId/leads')
 export class LeadsController {
   constructor(private readonly leadsService: LeadsService) {}
-@UseGuards(CompanyRolesGuard)
-@CompanyRoles(
-  CompanyMembershipRole.ACCOUNT_MANAGER,
-  CompanyMembershipRole.SALES_AGENT,
-  CompanyMembershipRole.CLIENT_OWNER,
-)
+  @UseGuards(CompanyRolesGuard)
+  @CompanyRoles(
+    CompanyMembershipRole.ACCOUNT_MANAGER,
+    CompanyMembershipRole.SUPPORTER,
+    CompanyMembershipRole.SALES_AGENT,
+    CompanyMembershipRole.CLIENT_OWNER,
+  )
   @Post()
   create(
     @Param('companyId', ParseUUIDPipe) companyId: string,
@@ -58,12 +59,13 @@ export class LeadsController {
   ) {
     return this.leadsService.findOne(companyId, leadId);
   }
-@UseGuards(CompanyRolesGuard)
-@CompanyRoles(
-  CompanyMembershipRole.ACCOUNT_MANAGER,
-  CompanyMembershipRole.SALES_AGENT,
-  CompanyMembershipRole.CLIENT_OWNER,
-)
+  @UseGuards(CompanyRolesGuard)
+  @CompanyRoles(
+    CompanyMembershipRole.ACCOUNT_MANAGER,
+    CompanyMembershipRole.SUPPORTER,
+    CompanyMembershipRole.SALES_AGENT,
+    CompanyMembershipRole.CLIENT_OWNER,
+  )
   @Patch(':leadId')
   update(
     @Param('companyId', ParseUUIDPipe) companyId: string,
@@ -71,19 +73,15 @@ export class LeadsController {
     @Body() dto: UpdateLeadDto,
     @CurrentUser() currentUser: RequestUser,
   ) {
-    return this.leadsService.update(
-      companyId,
-      leadId,
-      dto,
-      currentUser,
-    );
+    return this.leadsService.update(companyId, leadId, dto, currentUser);
   }
-@UseGuards(CompanyRolesGuard)
-@CompanyRoles(
-  CompanyMembershipRole.ACCOUNT_MANAGER,
-  CompanyMembershipRole.SALES_AGENT,
-  CompanyMembershipRole.CLIENT_OWNER,
-)
+  @UseGuards(CompanyRolesGuard)
+  @CompanyRoles(
+    CompanyMembershipRole.ACCOUNT_MANAGER,
+    CompanyMembershipRole.SUPPORTER,
+    CompanyMembershipRole.SALES_AGENT,
+    CompanyMembershipRole.CLIENT_OWNER,
+  )
   @Patch(':leadId/status')
   updateStatus(
     @Param('companyId', ParseUUIDPipe) companyId: string,
@@ -91,19 +89,15 @@ export class LeadsController {
     @Body() dto: UpdateLeadStatusDto,
     @CurrentUser() currentUser: RequestUser,
   ) {
-    return this.leadsService.updateStatus(
-      companyId,
-      leadId,
-      dto,
-      currentUser,
-    );
+    return this.leadsService.updateStatus(companyId, leadId, dto, currentUser);
   }
-@UseGuards(CompanyRolesGuard)
-@CompanyRoles(
-  CompanyMembershipRole.ACCOUNT_MANAGER,
-  CompanyMembershipRole.SALES_AGENT,
-  CompanyMembershipRole.CLIENT_OWNER,
-)
+  @UseGuards(CompanyRolesGuard)
+  @CompanyRoles(
+    CompanyMembershipRole.ACCOUNT_MANAGER,
+    CompanyMembershipRole.SUPPORTER,
+    CompanyMembershipRole.SALES_AGENT,
+    CompanyMembershipRole.CLIENT_OWNER,
+  )
   @Post(':leadId/notes')
   addNote(
     @Param('companyId', ParseUUIDPipe) companyId: string,
@@ -111,12 +105,7 @@ export class LeadsController {
     @Body() dto: CreateLeadNoteDto,
     @CurrentUser() currentUser: RequestUser,
   ) {
-    return this.leadsService.addNote(
-      companyId,
-      leadId,
-      dto,
-      currentUser,
-    );
+    return this.leadsService.addNote(companyId, leadId, dto, currentUser);
   }
 
   @Get(':leadId/notes')

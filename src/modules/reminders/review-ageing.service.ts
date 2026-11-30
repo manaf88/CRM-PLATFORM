@@ -79,7 +79,10 @@ export class ReviewAgeingService {
           notified24h += 1;
         }
 
-        if (waitingHours >= 48 && (await this.notifyAccountManagers(task, waitingHours))) {
+        if (
+          waitingHours >= 48 &&
+          (await this.notifyAccountManagers(task, waitingHours))
+        ) {
           notified48h += 1;
         }
       } catch (error) {
@@ -144,7 +147,7 @@ export class ReviewAgeingService {
   ): Promise<boolean> {
     const managers = await this.membershipsService.findActiveMembersByRoles(
       task.companyId,
-      [CompanyMembershipRole.ACCOUNT_MANAGER],
+      [CompanyMembershipRole.ACCOUNT_MANAGER, CompanyMembershipRole.SUPPORTER],
     );
 
     if (managers.length === 0) {

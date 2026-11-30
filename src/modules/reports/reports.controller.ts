@@ -34,6 +34,7 @@ export class ReportsController {
   @UseGuards(CompanyRolesGuard)
   @CompanyRoles(
     CompanyMembershipRole.ACCOUNT_MANAGER,
+    CompanyMembershipRole.SUPPORTER,
     CompanyMembershipRole.CLIENT_OWNER,
   )
   @Get('overview')
@@ -44,7 +45,10 @@ export class ReportsController {
     return this.reportsService.getOverview(companyId, query);
   }
   @UseGuards(CompanyRolesGuard)
-  @CompanyRoles(CompanyMembershipRole.ACCOUNT_MANAGER)
+  @CompanyRoles(
+    CompanyMembershipRole.ACCOUNT_MANAGER,
+    CompanyMembershipRole.SUPPORTER,
+  )
   @Post('monthly')
   createMonthlyReport(
     @Param('companyId', ParseUUIDPipe) companyId: string,
@@ -55,7 +59,10 @@ export class ReportsController {
   }
 
   @UseGuards(CompanyRolesGuard)
-  @CompanyRoles(CompanyMembershipRole.ACCOUNT_MANAGER)
+  @CompanyRoles(
+    CompanyMembershipRole.ACCOUNT_MANAGER,
+    CompanyMembershipRole.SUPPORTER,
+  )
   @Post(':reportId/share')
   share(
     @Param('companyId', ParseUUIDPipe) companyId: string,
@@ -71,7 +78,10 @@ export class ReportsController {
     );
   }
   @UseGuards(CompanyRolesGuard)
-  @CompanyRoles(CompanyMembershipRole.ACCOUNT_MANAGER)
+  @CompanyRoles(
+    CompanyMembershipRole.ACCOUNT_MANAGER,
+    CompanyMembershipRole.SUPPORTER,
+  )
   @Get(':reportId/share')
   findShare(
     @Param('companyId', ParseUUIDPipe) companyId: string,
@@ -80,7 +90,10 @@ export class ReportsController {
     return this.sharesService.findShare(companyId, reportId);
   }
   @UseGuards(CompanyRolesGuard)
-  @CompanyRoles(CompanyMembershipRole.ACCOUNT_MANAGER)
+  @CompanyRoles(
+    CompanyMembershipRole.ACCOUNT_MANAGER,
+    CompanyMembershipRole.SUPPORTER,
+  )
   @HttpCode(HttpStatus.NO_CONTENT)
   @Delete(':reportId/share')
   revoke(

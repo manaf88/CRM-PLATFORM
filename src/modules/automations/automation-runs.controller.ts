@@ -16,12 +16,13 @@ import { AutomationRunsService } from './automation-runs.service';
 import { FindAutomationRunsQueryDto } from './dto/find-automation-runs-query.dto';
 
 @UseGuards(JwtAuthGuard, CompanyAccessGuard, CompanyRolesGuard)
-@CompanyRoles(CompanyMembershipRole.ACCOUNT_MANAGER)
+@CompanyRoles(
+  CompanyMembershipRole.ACCOUNT_MANAGER,
+  CompanyMembershipRole.SUPPORTER,
+)
 @Controller('companies/:companyId/automation-runs')
 export class AutomationRunsController {
-  constructor(
-    private readonly automationRunsService: AutomationRunsService,
-  ) {}
+  constructor(private readonly automationRunsService: AutomationRunsService) {}
 
   @Get()
   findAll(
@@ -36,9 +37,6 @@ export class AutomationRunsController {
     @Param('companyId', ParseUUIDPipe) companyId: string,
     @Param('automationRunId', ParseUUIDPipe) automationRunId: string,
   ) {
-    return this.automationRunsService.findOne(
-      companyId,
-      automationRunId,
-    );
+    return this.automationRunsService.findOne(companyId, automationRunId);
   }
 }

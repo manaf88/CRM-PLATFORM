@@ -8,6 +8,9 @@ import { randomUUID } from 'crypto';
 import { Repository } from 'typeorm';
 
 import { RequestUser } from '../auth/types/request-user.type';
+import { CompanyMembershipRole } from '../memberships/enums/company-membership-role.enum';
+import { MembershipsService } from '../memberships/memberships.service';
+import { PlatformRole } from '../users/enums/platform-role.enum';
 import { FileEntity } from './entities/file.entity';
 import { StorageService } from './storage.service';
 
@@ -41,12 +44,19 @@ const ALLOWED_MIME_TYPES = new Set([
   'application/x-zip-compressed',
 ]);
 
+/** Roles held by the client's own people, not the agency's. */
+const CLIENT_ROLES: CompanyMembershipRole[] = [
+  CompanyMembershipRole.CLIENT_OWNER,
+  CompanyMembershipRole.CLIENT_REVIEWER,
+];
+
 @Injectable()
 export class FilesService {
   constructor(
     @InjectRepository(FileEntity)
     private readonly filesRepository: Repository<FileEntity>,
     private readonly storageService: StorageService,
+    private readonly membershipsService: MembershipsService,
   ) {}
 
   async uploadCompanyFile(
@@ -81,7 +91,17 @@ export class FilesService {
     return this.filesRepository.save(fileEntity);
   }
 
-  async findOne(companyId: string, fileId: string): Promise<FileEntity> {
+  /**
+   * One file of this client. With `currentUser`, a person who works for the
+   * client rather than the agency only gets files they can already see: the
+   * ones on a post that has been shown to them. Anything else answers 404, the
+   * same as a file that does not exist — so a file id cannot be probed.
+   */
+  async findOne(
+    companyId: string,
+    fileId: string,
+    currentUser?: RequestUser,
+  ): Promise<FileEntity> {
     const file = await this.filesRepository.findOne({
       where: {
         id: fileId,
@@ -89,7 +109,12 @@ export class FilesService {
       },
     });
 
-    if (!file) {
+    if (
+      !file ||
+      (currentUser &&
+        (await this.isClientOnlyMember(companyId, currentUser)) &&
+        !(await this.isOnVisiblePost(companyId, fileId)))
+    ) {
       throw new NotFoundException('File not found');
     }
 
@@ -105,8 +130,9 @@ export class FilesService {
     companyId: string,
     fileId: string,
     disposition: 'attachment' | 'inline' = 'attachment',
+    currentUser?: RequestUser,
   ) {
-    const file = await this.findOne(companyId, fileId);
+    const file = await this.findOne(companyId, fileId, currentUser);
 
     const expiresInSeconds = 15 * 60;
 
@@ -125,6 +151,65 @@ export class FilesService {
       expiresInSeconds,
       disposition,
     };
+  }
+
+  /**
+   * True when the caller works for the client rather than the agency —
+   * the same test the post list uses. Platform admins and anybody holding a
+   * single agency role on this client are not.
+   */
+  private async isClientOnlyMember(
+    companyId: string,
+    currentUser: RequestUser,
+  ): Promise<boolean> {
+    if (currentUser.platformRole !== PlatformRole.USER) {
+      return false;
+    }
+
+    const roles = await this.membershipsService.findActiveMembershipRoles(
+      currentUser.id,
+      companyId,
+    );
+
+    return roles.every((role) => CLIENT_ROLES.includes(role));
+  }
+
+  /**
+   * Whether the file is on a post the client may see — as a post attachment
+   * or a post asset — and the post is past the agency's own drafting and
+   * internal review.
+   */
+  private async isOnVisiblePost(
+    companyId: string,
+    fileId: string,
+  ): Promise<boolean> {
+    const rows: unknown[] = await this.filesRepository.query(
+      `
+      SELECT 1
+      FROM posts p
+      WHERE p.company_id = $1
+        AND p.status NOT IN ('DRAFT', 'IN_INTERNAL_REVIEW')
+        AND (
+          EXISTS (
+            SELECT 1 FROM entity_attachments ea
+            WHERE ea.company_id = $1
+              AND ea.entity_type = 'POST'
+              AND ea.entity_id = p.id
+              AND ea.file_id = $2
+          )
+          OR EXISTS (
+            SELECT 1 FROM post_assets pa
+            WHERE pa.company_id = $1
+              AND pa.post_id = p.id
+              AND pa.file_id = $2
+          )
+        )
+      LIMIT 1
+      `,
+      [companyId, fileId],
+    );
+
+    return rows.length > 0;
   }
 
   private validateFile(file: Express.Multer.File): void {

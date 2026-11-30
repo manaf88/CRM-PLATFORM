@@ -24,9 +24,12 @@ import { ResponsibilityAreasService } from './responsibility-areas.service';
  */
 const ASSIGNABLE_MEMBER_ROLES: CompanyMembershipRole[] = [
   CompanyMembershipRole.ACCOUNT_MANAGER,
+  CompanyMembershipRole.SUPPORTER,
   CompanyMembershipRole.COPYWRITER,
+  CompanyMembershipRole.SOFTWARE_DEVELOPER,
   CompanyMembershipRole.DESIGNER,
   CompanyMembershipRole.ART_DIRECTOR,
+  CompanyMembershipRole.MARKETING_MANAGER,
   CompanyMembershipRole.VIDEO_EDITOR,
   CompanyMembershipRole.VIDEOGRAPHER,
   CompanyMembershipRole.SOCIAL_MEDIA_MANAGER,

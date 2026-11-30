@@ -27,9 +27,11 @@ export class PostApprovalsController {
   @UseGuards(CompanyRolesGuard)
   @CompanyRoles(
     CompanyMembershipRole.ACCOUNT_MANAGER,
+    CompanyMembershipRole.SUPPORTER,
     CompanyMembershipRole.COPYWRITER,
     CompanyMembershipRole.DESIGNER,
     CompanyMembershipRole.ART_DIRECTOR,
+    CompanyMembershipRole.MARKETING_MANAGER,
     CompanyMembershipRole.VIDEO_EDITOR,
     CompanyMembershipRole.VIDEOGRAPHER,
     CompanyMembershipRole.SOCIAL_MEDIA_MANAGER,
@@ -61,6 +63,7 @@ export class PostApprovalsController {
   @UseGuards(CompanyRolesGuard)
   @CompanyRoles(
     CompanyMembershipRole.ACCOUNT_MANAGER,
+    CompanyMembershipRole.SUPPORTER,
     CompanyMembershipRole.SOCIAL_MEDIA_MANAGER,
   )
   @Post('submit-review')
@@ -82,6 +85,7 @@ export class PostApprovalsController {
     CompanyMembershipRole.CLIENT_OWNER,
     CompanyMembershipRole.CLIENT_REVIEWER,
     CompanyMembershipRole.ACCOUNT_MANAGER,
+    CompanyMembershipRole.SUPPORTER,
   )
   @Post('approve')
   approve(
@@ -102,6 +106,7 @@ export class PostApprovalsController {
     CompanyMembershipRole.CLIENT_OWNER,
     CompanyMembershipRole.CLIENT_REVIEWER,
     CompanyMembershipRole.ACCOUNT_MANAGER,
+    CompanyMembershipRole.SUPPORTER,
   )
   @Post('request-changes')
   requestChanges(
@@ -135,6 +140,7 @@ export class PostApprovalsController {
   @UseGuards(CompanyRolesGuard)
   @CompanyRoles(
     CompanyMembershipRole.ACCOUNT_MANAGER,
+    CompanyMembershipRole.SUPPORTER,
     CompanyMembershipRole.SOCIAL_MEDIA_MANAGER,
   )
   @Post('publish')

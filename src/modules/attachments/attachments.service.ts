@@ -537,7 +537,10 @@ export class AttachmentsService {
       companyId,
     );
 
-    if (roles.includes(CompanyMembershipRole.ACCOUNT_MANAGER)) {
+    if (
+      roles.includes(CompanyMembershipRole.ACCOUNT_MANAGER) ||
+      roles.includes(CompanyMembershipRole.SUPPORTER)
+    ) {
       return;
     }
 

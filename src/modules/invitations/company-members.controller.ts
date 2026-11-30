@@ -45,7 +45,10 @@ function rolesFrom(dto: {
 }
 
 @UseGuards(JwtAuthGuard, CompanyAccessGuard, CompanyRolesGuard)
-@CompanyRoles(CompanyMembershipRole.ACCOUNT_MANAGER)
+@CompanyRoles(
+  CompanyMembershipRole.ACCOUNT_MANAGER,
+  CompanyMembershipRole.SUPPORTER,
+)
 @Controller('companies/:companyId/members')
 export class CompanyMembersController {
   constructor(private readonly membershipsService: MembershipsService) {}
@@ -82,8 +85,10 @@ export class CompanyMembersController {
    */
   @CompanyRoles(
     CompanyMembershipRole.ACCOUNT_MANAGER,
+    CompanyMembershipRole.SUPPORTER,
     CompanyMembershipRole.SOCIAL_MEDIA_MANAGER,
     CompanyMembershipRole.ART_DIRECTOR,
+    CompanyMembershipRole.MARKETING_MANAGER,
   )
   @Get()
   findMembers(@Param('companyId', ParseUUIDPipe) companyId: string) {
