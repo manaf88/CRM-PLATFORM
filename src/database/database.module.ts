@@ -10,6 +10,7 @@ import { TaskAdjustments1790200000000 } from './migrations/1790200000000-TaskAdj
 import { AddTaskAssignees1790300000000 } from './migrations/1790300000000-AddTaskAssignees';
 import { TaskStepFlow1790400000000 } from './migrations/1790400000000-TaskStepFlow';
 import { ParallelStepsAndNotificationActor1790500000000 } from './migrations/1790500000000-ParallelStepsAndNotificationActor';
+import { AddVideoRoles1790600000000 } from './migrations/1790600000000-AddVideoRoles';
 
 @Module({
   imports: [
@@ -37,6 +38,7 @@ import { ParallelStepsAndNotificationActor1790500000000 } from './migrations/179
           AddTaskAssignees1790300000000,
           TaskStepFlow1790400000000,
           ParallelStepsAndNotificationActor1790500000000,
+          AddVideoRoles1790600000000,
         ],
 
         // Production has no other way to change the schema — there is no

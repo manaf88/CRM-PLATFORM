@@ -1,11 +1,12 @@
 import {
   IsOptional,
   IsString,
-  IsUrl,
   IsUUID,
   MaxLength,
   MinLength,
 } from 'class-validator';
+
+import { IsAttachmentLink } from '../validators/is-attachment-link';
 
 /**
  * Exactly one of `fileId`, `url` or `text` — a file that was uploaded first,
@@ -17,10 +18,7 @@ export class CreateAttachmentDto {
   fileId?: string;
 
   @IsOptional()
-  @IsUrl(
-    { protocols: ['http', 'https'], require_protocol: true },
-    { message: 'url must be a full http(s) address' },
-  )
+  @IsAttachmentLink()
   @MaxLength(2048)
   url?: string;
 

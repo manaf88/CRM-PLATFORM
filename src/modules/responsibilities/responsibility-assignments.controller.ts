@@ -30,6 +30,8 @@ const RESPONSIBILITY_VIEW_ROLES = [
   CompanyMembershipRole.COPYWRITER,
   CompanyMembershipRole.DESIGNER,
   CompanyMembershipRole.ART_DIRECTOR,
+  CompanyMembershipRole.VIDEO_EDITOR,
+  CompanyMembershipRole.VIDEOGRAPHER,
   CompanyMembershipRole.CLIENT_OWNER,
   CompanyMembershipRole.CLIENT_REVIEWER,
   CompanyMembershipRole.SALES_AGENT,

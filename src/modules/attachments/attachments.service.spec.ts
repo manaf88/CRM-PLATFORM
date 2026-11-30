@@ -229,6 +229,30 @@ describe('AttachmentsService', () => {
       ]);
     });
 
+    it('stores shared-drive paths exactly as typed, only trimmed', async () => {
+      const { service, manager, saved, logged } = build({});
+      const paths = [
+        'Z:\\01 - New Server\\Kirby\\Moe\\Dec R',
+        '\\\\server\\shared\\folder\\file.pdf',
+        'Z:\\عملاء\\تصميم\\شعار.png',
+      ];
+
+      await service.attachMany(manager as never, {
+        companyId: COMPANY,
+        entityType: AttachmentEntityType.TASK,
+        entityId: TASK,
+        links: paths.map((url) => ({ url: `  ${url} ` })),
+        uploadedById: 'user-1',
+      });
+
+      expect(saved.map((row) => [row.kind, row.url])).toEqual(
+        paths.map((url) => ['LINK', url]),
+      );
+      // A path, like an address, never goes into the history.
+      expect(JSON.stringify(logged)).not.toContain('server');
+      expect(JSON.stringify(logged)).not.toContain('Kirby');
+    });
+
     it('counts links and text towards the twenty', async () => {
       const { service, manager } = build({});
 

@@ -63,6 +63,8 @@ const ASSIGNEE_ROLE_LABEL: Record<TaskAssigneeRole, string> = {
   [TaskAssigneeRole.ACCOUNT_MANAGER]: 'Account Manager',
   [TaskAssigneeRole.ART_DIRECTOR]: 'Art Director',
   [TaskAssigneeRole.DESIGNER]: 'Designer',
+  [TaskAssigneeRole.VIDEO_EDITOR]: 'Video Editor',
+  [TaskAssigneeRole.VIDEOGRAPHER]: 'Videographer',
   [TaskAssigneeRole.COPYWRITER]: 'Copywriter',
   [TaskAssigneeRole.CONTENT_CREATOR]: 'Content Creator',
   [TaskAssigneeRole.SOCIAL_MEDIA_MANAGER]: 'Social Media Manager',

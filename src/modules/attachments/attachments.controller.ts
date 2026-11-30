@@ -27,6 +27,8 @@ const INTERNAL_ROLES = [
   CompanyMembershipRole.COPYWRITER,
   CompanyMembershipRole.DESIGNER,
   CompanyMembershipRole.ART_DIRECTOR,
+  CompanyMembershipRole.VIDEO_EDITOR,
+  CompanyMembershipRole.VIDEOGRAPHER,
   CompanyMembershipRole.SOCIAL_MEDIA_MANAGER,
   CompanyMembershipRole.SALES_AGENT,
 ];
@@ -148,6 +150,8 @@ export class PostAttachmentsController extends BaseAttachmentsController {
     CompanyMembershipRole.SOCIAL_MEDIA_MANAGER,
     CompanyMembershipRole.DESIGNER,
     CompanyMembershipRole.ART_DIRECTOR,
+    CompanyMembershipRole.VIDEO_EDITOR,
+    CompanyMembershipRole.VIDEOGRAPHER,
     CompanyMembershipRole.COPYWRITER,
   )
   @Post()
@@ -280,6 +284,8 @@ export class BrandProfileAttachmentsController extends BaseAttachmentsController
     CompanyMembershipRole.ACCOUNT_MANAGER,
     CompanyMembershipRole.DESIGNER,
     CompanyMembershipRole.ART_DIRECTOR,
+    CompanyMembershipRole.VIDEO_EDITOR,
+    CompanyMembershipRole.VIDEOGRAPHER,
   )
   @Post()
   create(

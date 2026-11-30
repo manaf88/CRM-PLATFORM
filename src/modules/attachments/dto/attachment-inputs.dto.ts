@@ -1,17 +1,10 @@
-import {
-  IsOptional,
-  IsString,
-  IsUrl,
-  MaxLength,
-  MinLength,
-} from 'class-validator';
+import { IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+
+import { IsAttachmentLink } from '../validators/is-attachment-link';
 
 /** A link put beside the files — a Drive folder, a reference post, a brief. */
 export class AttachmentLinkInputDto {
-  @IsUrl(
-    { protocols: ['http', 'https'], require_protocol: true },
-    { message: 'url must be a full http(s) address' },
-  )
+  @IsAttachmentLink()
   @MaxLength(2048)
   url!: string;
 
