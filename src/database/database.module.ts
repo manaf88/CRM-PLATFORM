@@ -12,6 +12,7 @@ import { TaskStepFlow1790400000000 } from './migrations/1790400000000-TaskStepFl
 import { ParallelStepsAndNotificationActor1790500000000 } from './migrations/1790500000000-ParallelStepsAndNotificationActor';
 import { AddVideoRoles1790600000000 } from './migrations/1790600000000-AddVideoRoles';
 import { AddSupportMarketingDeveloperRoles1790700000000 } from './migrations/1790700000000-AddSupportMarketingDeveloperRoles';
+import { FinanceFoundation1790800000000 } from './migrations/1790800000000-FinanceFoundation';
 
 @Module({
   imports: [
@@ -41,6 +42,7 @@ import { AddSupportMarketingDeveloperRoles1790700000000 } from './migrations/179
           ParallelStepsAndNotificationActor1790500000000,
           AddVideoRoles1790600000000,
           AddSupportMarketingDeveloperRoles1790700000000,
+          FinanceFoundation1790800000000,
         ],
 
         // Production has no other way to change the schema — there is no

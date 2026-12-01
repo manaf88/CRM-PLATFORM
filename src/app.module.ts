@@ -33,6 +33,7 @@ import { AdminModule } from './modules/admin/admin.module';
 import { AttachmentsModule } from './modules/attachments/attachments.module';
 import { MailModule } from './modules/mail/mail.module';
 import { RemindersModule } from './modules/reminders/reminders.module';
+import { FinanceModule } from './modules/finance/finance.module';
 @Module({
   imports: [
     ConfigModule.forRoot({
@@ -80,6 +81,7 @@ import { RemindersModule } from './modules/reminders/reminders.module';
     AdminModule,
     RemindersModule,
     AttachmentsModule,
+    FinanceModule,
   ],
   providers: [
     {

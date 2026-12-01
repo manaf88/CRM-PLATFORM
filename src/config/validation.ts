@@ -22,6 +22,9 @@ export const envValidationSchema = Joi.object({
   REDIS_HOST: Joi.string().required(),
   REDIS_PORT: Joi.number().default(6379),
 
+  // Business timezone of the financial months. Pending confirmation.
+  FINANCE_TIMEZONE: Joi.string().optional(),
+
   AI_PROVIDER: Joi.string().valid('mock', 'openai').default('mock'),
   AI_API_KEY: Joi.when('AI_PROVIDER', {
     is: 'openai',

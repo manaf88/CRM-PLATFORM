@@ -81,7 +81,10 @@ async function bootstrap() {
       'Content-Type',
       'Authorization',
       'ngrok-skip-browser-warning',
+      // Finance: ties a request to its audit entries and error.
+      'X-Correlation-Id',
     ],
+    exposedHeaders: ['X-Correlation-Id'],
   });
 
   app.useGlobalPipes(
