@@ -10,10 +10,8 @@ import { RequestUser } from '../auth/types/request-user.type';
 import { AttachmentsService } from '../attachments/attachments.service';
 import { AttachmentEntityType } from '../attachments/enums/attachment-entity-type.enum';
 import { CompaniesService } from '../companies/companies.service';
-import { CompanyMembershipRole } from '../memberships/enums/company-membership-role.enum';
 import { MembershipsService } from '../memberships/memberships.service';
 import { TasksService } from '../tasks/tasks.service';
-import { PlatformRole } from '../users/enums/platform-role.enum';
 import { ContentPostStatus } from './enums/content-post-status.enum';
 import { ContentPost } from './entities/content-post.entity';
 import { ContentPlan } from './entities/content-plan.entity';
@@ -98,7 +96,9 @@ export class ContentPostsService {
       companyId,
     };
 
-    const clientOnly = await this.isClientOnlyMember(companyId, currentUser);
+    const clientOnly = currentUser
+      ? await this.membershipsService.isClientOnlyMember(currentUser, companyId)
+      : false;
 
     if (query.contentPlanId) {
       where.contentPlanId = query.contentPlanId;
@@ -154,7 +154,8 @@ export class ContentPostsService {
     // they may not see it — a 403 would confirm the post is there.
     if (
       ContentPostsService.INTERNAL_ONLY_STATUSES.includes(post.status) &&
-      (await this.isClientOnlyMember(companyId, currentUser))
+      currentUser &&
+      (await this.membershipsService.isClientOnlyMember(currentUser, companyId))
     ) {
       throw new NotFoundException('Post not found');
     }
@@ -164,35 +165,6 @@ export class ContentPostsService {
     post.stages = await this.tasksService.findPostStages(companyId, post.id);
 
     return post;
-  }
-
-  /**
-   * True when the caller works for the client rather than the agency. Platform
-   * admins and anybody holding a single agency role are not, even if they also
-   * hold a client role.
-   */
-  private async isClientOnlyMember(
-    companyId: string,
-    currentUser?: RequestUser,
-  ): Promise<boolean> {
-    if (!currentUser || currentUser.platformRole !== PlatformRole.USER) {
-      return false;
-    }
-
-    const roles = await this.membershipsService.findActiveMembershipRoles(
-      currentUser.id,
-      companyId,
-    );
-
-    if (roles.length === 0) {
-      return false;
-    }
-
-    return roles.every(
-      (role) =>
-        role === CompanyMembershipRole.CLIENT_OWNER ||
-        role === CompanyMembershipRole.CLIENT_REVIEWER,
-    );
   }
 
   async update(
@@ -240,10 +212,6 @@ export class ContentPostsService {
 
     if (dto.publishedUrl !== undefined) {
       post.publishedUrl = this.cleanOptionalString(dto.publishedUrl);
-    }
-
-    if (dto.status !== undefined) {
-      post.status = dto.status;
     }
 
     post.updatedById = currentUser.id;

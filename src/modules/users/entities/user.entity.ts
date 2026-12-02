@@ -30,6 +30,19 @@ export class User {
   })
   refreshTokenHash!: string | null;
 
+  /**
+   * Sessions started before this moment are over: set when the password, the
+   * platform role or the account status changes, which signs the person out
+   * on every device at their next refresh.
+   */
+  @Column({
+    name: 'sessions_valid_from',
+    type: 'timestamptz',
+    nullable: true,
+    select: false,
+  })
+  sessionsValidFrom!: Date | null;
+
   @Column({ name: 'full_name', type: 'varchar', length: 120 })
   fullName!: string;
 

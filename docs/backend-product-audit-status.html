@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Product Audit Status</title>
+<style>
+  :root {
+    --ink:      #191C21;
+    --muted:    #5E6672;
+    --faint:    #8A9199;
+    --line:     #DCE0E3;
+    --hairline: #EDF0F1;
+    --surface:  #F4F7F7;
+    --accent:   #0F5D62;
+    --accent-d: #0A4347;
+    --good:     #2C6A4E;
+    --partial:  #8A6212;
+    --gap:      #9C382A;
+    --get:      #1F5C8B;
+    --post:     #2C6A4E;
+    --patch:    #8A6212;
+    --del:      #9C382A;
+
+    --serif: Georgia, "Iowan Old Style", "Palatino Linotype", Palatino, serif;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: "Cascadia Mono", Consolas, "SF Mono", Menlo, "DejaVu Sans Mono", monospace;
+    --ar: "Segoe UI", Tahoma, "Noto Naskh Arabic", "Traditional Arabic", Arial, sans-serif;
+  }
+
+  @page { size: A4; margin: 16mm 14mm 14mm; }
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0; background: #FFF; color: var(--ink);
+    font-family: var(--sans); font-size: 9.5pt; line-height: 1.55;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+
+  .cover { page-break-after: always; padding-top: 3mm; }
+  .cover__block { background: var(--accent); color: #FFF; padding: 15mm 12mm 13mm; }
+  .cover__eyebrow {
+    font-family: var(--mono); font-size: 8pt; letter-spacing: .18em;
+    text-transform: uppercase; color: #A7CFD1; margin: 0 0 7mm;
+  }
+  .cover__title { font-family: var(--serif); font-size: 27pt; line-height: 1.1; font-weight: 400; margin: 0 0 3mm; }
+  .cover__title-ar { font-family: var(--ar); font-size: 18pt; margin: 0 0 5mm; direction: rtl; color: #DCEDEE; }
+  .cover__sub { font-size: 10.8pt; line-height: 1.5; color: #CFE3E4; margin: 0; max-width: 118mm; }
+  .cover__meta {
+    margin-top: 11mm; display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 6mm; border-top: 1px solid var(--line); padding-top: 5mm;
+  }
+  .cover__meta dt {
+    font-family: var(--mono); font-size: 7.4pt; letter-spacing: .13em;
+    text-transform: uppercase; color: var(--faint); margin: 0 0 1.5mm;
+  }
+  .cover__meta dd { margin: 0; font-size: 9.5pt; }
+
+  h2 {
+    font-family: var(--serif); font-size: 14pt; font-weight: 400;
+    margin: 9mm 0 3mm; padding-bottom: 1.5mm; border-bottom: 1px solid var(--line);
+    page-break-after: avoid;
+  }
+  h2:first-of-type { margin-top: 0; }
+  h2 .sec { font-family: var(--mono); font-size: 9pt; color: var(--accent); margin-right: 2.5mm; }
+  h3 { font-size: 10.3pt; font-weight: 650; margin: 6mm 0 2mm; page-break-after: avoid; }
+  h4 {
+    font-family: var(--mono); font-size: 8pt; letter-spacing: .1em; text-transform: uppercase;
+    color: var(--muted); font-weight: 600; margin: 4mm 0 1.8mm; page-break-after: avoid;
+  }
+  p { margin: 0 0 2.5mm; max-width: 168mm; }
+  ul, ol { margin: 0 0 3mm; padding-left: 5.5mm; max-width: 168mm; }
+  li { margin-bottom: 1.1mm; }
+  strong { font-weight: 650; }
+  em { color: var(--muted); }
+
+  code {
+    font-family: var(--mono); font-size: .89em; background: var(--surface);
+    padding: .5pt 2pt; border-radius: 2px; word-break: break-word;
+  }
+  pre {
+    font-family: var(--mono); font-size: 7.9pt; line-height: 1.45;
+    background: var(--surface); border-left: 2pt solid var(--accent);
+    padding: 3mm 4mm; margin: 0 0 3mm; white-space: pre-wrap;
+    word-break: break-word; break-inside: avoid;
+  }
+  pre code { background: none; padding: 0; font-size: inherit; }
+  pre .cm { color: var(--faint); }
+  pre .bad { color: var(--gap); }
+  pre .ok { color: var(--good); }
+
+  /* arabic */
+  .ar {
+    direction: rtl; text-align: right; font-family: var(--ar);
+    font-size: 10.2pt; line-height: 1.85; background: var(--surface);
+    border-right: 2.5pt solid var(--accent); padding: 3.5mm 4.5mm;
+    margin: 0 0 4mm; break-inside: avoid;
+  }
+  .ar p { margin: 0 0 2mm; max-width: none; }
+  .ar p:last-child { margin-bottom: 0; }
+  .ar__label {
+    font-family: var(--mono); direction: ltr; text-align: right;
+    font-size: 7.2pt; letter-spacing: .12em; text-transform: uppercase;
+    color: var(--accent); margin: 0 0 2mm; font-weight: 600;
+  }
+  .ar code { direction: ltr; display: inline-block; }
+
+  /* tables */
+  table {
+    width: 100%; border-collapse: collapse; margin: 0 0 3.5mm;
+    font-size: 8.5pt; font-variant-numeric: tabular-nums;
+  }
+  caption {
+    caption-side: top; text-align: left; font-family: var(--mono);
+    font-size: 7.5pt; letter-spacing: .1em; text-transform: uppercase;
+    color: var(--muted); padding-bottom: 1.5mm;
+  }
+  th {
+    text-align: left; font-weight: 650; font-size: 8pt;
+    border-bottom: 1.2pt solid var(--ink); padding: 1.7mm 2mm; vertical-align: bottom;
+  }
+  td { border-bottom: 1px solid var(--hairline); padding: 1.6mm 2mm; vertical-align: top; }
+  tbody tr:nth-child(even) { background: #FAFCFC; }
+  tr { break-inside: avoid; }
+  th.c, td.c { text-align: center; }
+  td.mono, th.mono { font-family: var(--mono); font-size: 7.9pt; }
+  .yes { color: var(--good); font-weight: 650; }
+  .no { color: var(--gap); font-weight: 650; }
+
+  /* endpoint cards */
+  .ep {
+    border: 1px solid var(--line); border-left: 2.5pt solid var(--accent);
+    padding: 3.5mm 4mm 3mm; margin: 0 0 4mm; break-inside: avoid;
+  }
+  .ep--wide { break-inside: auto; }
+  .ep__head { display: flex; align-items: baseline; gap: 2.5mm; margin: 0 0 1.5mm; flex-wrap: wrap; }
+  .ep__url { font-family: var(--mono); font-size: 8.8pt; font-weight: 650; word-break: break-all; }
+  .verb {
+    font-family: var(--mono); font-size: 7.4pt; font-weight: 700; letter-spacing: .08em;
+    color: #FFF; padding: .8mm 2mm; border-radius: 2px;
+  }
+  .verb--get { background: var(--get); }
+  .verb--post { background: var(--post); }
+  .verb--patch { background: var(--patch); }
+  .verb--delete { background: var(--del); }
+  .ep__who {
+    font-family: var(--mono); font-size: 7.6pt; color: var(--muted);
+    margin: 0 0 2.5mm; padding-bottom: 1.5mm; border-bottom: 1px solid var(--hairline);
+  }
+  .ep p:last-child, .ep pre:last-child, .ep ul:last-child { margin-bottom: 0; }
+
+  .chip {
+    display: inline-block; font-family: var(--mono); font-size: 7pt;
+    letter-spacing: .07em; text-transform: uppercase; padding: .7mm 1.7mm;
+    border-radius: 2px; font-weight: 600; white-space: nowrap;
+  }
+  .chip--live { background: #E4EFE9; color: var(--good); }
+  .chip--dep { background: #F6EEDC; color: var(--partial); }
+
+  /* role pills, as the UI should render them */
+  .pill {
+    display: inline-block; font-size: 7.6pt; font-weight: 600;
+    background: #E7EFEF; color: var(--accent-d); border-radius: 9px;
+    padding: .6mm 2.2mm; margin-right: 1.2mm;
+  }
+  .pill--muted { background: var(--hairline); color: var(--muted); }
+
+  .callout {
+    border-left: 2.5pt solid var(--accent); background: var(--surface);
+    padding: 3.5mm 4.5mm; margin: 0 0 4mm; break-inside: avoid;
+  }
+  .callout--warn { border-left-color: var(--partial); background: #FCF8EF; }
+  .callout--good { border-left-color: var(--good); background: #F3F8F5; }
+  .callout--gap { border-left-color: var(--gap); background: #FBF3F1; }
+  .callout p:last-child { margin-bottom: 0; }
+  .callout__label {
+    font-family: var(--mono); font-size: 7.3pt; letter-spacing: .12em;
+    text-transform: uppercase; color: var(--accent); margin: 0 0 1.5mm; font-weight: 600;
+  }
+  .callout--warn .callout__label { color: var(--partial); }
+  .callout--good .callout__label { color: var(--good); }
+  .callout--gap .callout__label { color: var(--gap); }
+
+  .ba { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; margin: 0 0 4mm; break-inside: avoid; }
+  .ba__col { border: 1px solid var(--line); padding: 3mm 3.5mm; }
+  .ba__col h4 { margin-top: 0; }
+  .ba__col--before { border-top: 2.5pt solid var(--faint); }
+  .ba__col--after { border-top: 2.5pt solid var(--good); }
+  .ba__col pre { margin-bottom: 0; border-left-width: 1.5pt; }
+
+  .footer-note {
+    margin-top: 8mm; padding-top: 3mm; border-top: 1px solid var(--line);
+    font-size: 8.3pt; color: var(--faint);
+  }
+
+  /* On a screen this is read in a browser, not printed, so it needs the
+     margins @page only gives to paper. Print output is untouched. */
+  @media screen {
+    body { max-width: 980px; margin: 0 auto; padding: 28px 20px 40px; font-size: 11pt; }
+    pre { font-size: 9.5pt; }
+    table { font-size: 10pt; }
+    .table-wrap { overflow-x: auto; }
+  }
+
+  @media screen and (max-width: 640px) {
+    body { padding: 20px 16px 32px; }
+    .ba, .cover__meta { grid-template-columns: 1fr; }
+    .cover__block { padding: 22px 18px; }
+    .cover__title { font-size: 22pt; }
+    table { display: block; overflow-x: auto; white-space: normal; }
+  }
+</style>
+</head><body>
+
+<section class="cover">
+  <div class="cover__block">
+    <p class="cover__eyebrow">Backend reply · Product audit tickets BE-01…BE-14</p>
+    <h1 class="cover__title">Product Audit — Backend Status</h1>
+    <p class="cover__sub">The tickets that needed no Product Owner decision are built and tested: internal comments stay
+      internal, post status only moves through the approval endpoints, one session per device, client comments are never
+      internal, and tasks can be listed by approver. The rest wait for the PO decisions named in the handoff.</p>
+  </div>
+  <dl class="cover__meta">
+    <div><dt>For</dt><dd>Frontend team</dd></div>
+    <div><dt>Status</dt><dd>Tested end to end (30/30) on a production-shaped database</dd></div>
+    <div><dt>Date</dt><dd>2 December 2026</dd></div>
+  </dl>
+  <div class="callout callout--good" style="margin-top:7mm">
+    <p class="callout__label">No frontend change required</p>
+    <p>Every shipped ticket matches the behaviour your handoff specified and your readiness doc expects. Run
+      <code>backend-readiness.spec.ts</code> and the staging checks against the deployed API.</p>
+  </div>
+</section>
+
+<h2><span class="sec">1</span>Status per ticket</h2>
+<table>
+  <thead><tr><th style="width:10%">Ticket</th><th style="width:14%">Status</th><th>Notes</th></tr></thead>
+  <tbody>
+    <tr><td><b>BE-01</b></td><td class="yes">Done</td><td>See 2.1</td></tr>
+    <tr><td><b>BE-02</b></td><td class="yes">Done</td><td>See 2.2</td></tr>
+    <tr><td>BE-03</td><td style="color:var(--partial);font-weight:650">Waits PO-01</td><td>The shared helper it needs (<code>isClientOnlyMember</code>) now exists in <code>MembershipsService</code></td></tr>
+    <tr><td>BE-04</td><td style="color:var(--partial);font-weight:650">Waits PO-02</td><td>—</td></tr>
+    <tr><td>BE-05</td><td style="color:var(--partial);font-weight:650">Waits PO-03</td><td>—</td></tr>
+    <tr><td><b>BE-06</b></td><td class="yes">Done</td><td>See 2.3</td></tr>
+    <tr><td>BE-07</td><td style="color:var(--partial);font-weight:650">Server config</td><td>No code. Set <code>TRUST_PROXY=1</code> on the API host and <code>proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;</code> in nginx. To be confirmed by whoever runs the server.</td></tr>
+    <tr><td>BE-08</td><td style="color:var(--partial);font-weight:650">Held</td><td>Your readiness doc ties it to PO-11 (switch <code>leadAssigneesMustWorkLeads</code>). Turning it on in the API first would refuse assignees your picker still offers.</td></tr>
+    <tr><td>BE-09, 10, 11, 13</td><td style="color:var(--partial);font-weight:650">Wait PO-04…07</td><td>—</td></tr>
+    <tr><td><b>BE-12</b></td><td class="yes">Done</td><td>See 2.1</td></tr>
+    <tr><td><b>BE-14</b></td><td class="yes">Done</td><td>See 2.4</td></tr>
+  </tbody>
+</table>
+
+<h2><span class="sec">2</span>What changed</h2>
+
+<h3>2.1 BE-01 · BE-12 — Post comments</h3>
+<p><code>GET /api/companies/:cid/posts/:postId/comments</code>:</p>
+<table>
+  <tbody>
+    <tr><td style="width:44%">Client-only caller (every role on the client is Client Owner / Client Reviewer, not a platform admin)</td><td>Only <code>isInternal: false</code> comments. A post in <code>DRAFT</code> / <code>IN_INTERNAL_REVIEW</code> answers <b>404</b>, the same rule as the post list.</td></tr>
+    <tr><td>Staff, or somebody holding a client role <b>and</b> a staff role</td><td>Every comment, unchanged.</td></tr>
+  </tbody>
+</table>
+<p><code>POST …/comments</code> from a client-only caller: <code>isInternal</code> is <b>ignored</b> and saved as <code>false</code>
+  (201, not 400). Commenting on a post still in internal stages answers 404.</p>
+
+<h3>2.2 BE-02 — Post status only through the approval endpoints</h3>
+<pre><code>PATCH /api/companies/:cid/posts/:postId  { "status": "APPROVED" }
+<span class="cm">// 400</span>
+{ "statusCode": 400, "error": "Bad Request", "message": ["property status should not exist"] }</code></pre>
+<p><code>status</code> is gone from the edit body. The post is unchanged and nothing is logged. Every other field edits as before.</p>
+
+<h3>2.3 BE-06 — One session per device</h3>
+<ul>
+  <li>Every sign-in opens its own session. Signing in on device B no longer ends device A.</li>
+  <li>Refresh still rotates the cookie on every call. Two refreshes with the <b>same</b> cookie within 30 seconds both return 200 and the <b>same</b> new cookie, so racing tabs end up holding one valid token (your Web Lock stays useful, but is no longer required).</li>
+  <li>A replaced cookie used <b>after</b> 30 seconds means it was copied: that session ends (401) — only that one; other devices are not affected.</li>
+  <li><code>POST /api/auth/logout</code> now ends <b>this device's</b> session only (it reads the refresh cookie). Other devices stay signed in.</li>
+  <li>A password change, a platform-role change or deactivating the account still ends every session.</li>
+  <li>Cookies issued before this deploy keep working: the first refresh moves them onto a session. Nobody is signed out by the deploy.</li>
+</ul>
+<p>No request or response shape changed.</p>
+
+<h3>2.4 BE-14 — Tasks by approver</h3>
+<pre><code>GET /api/companies/:cid/tasks?approverId=&lt;userId&gt;</code></pre>
+<p>Tasks the person approves: the task's own <code>approverId</code>, or the approver of a step still open in a flow
+  (<code>TODO</code>, <code>IN_PROGRESS</code>, <code>SUBMITTED</code>, <code>IN_REVIEW</code>). Combines with the other filters. Use
+  <code>total</code> for the "reviews waiting on them" count in <code>MemberHoldingsNotice</code>.</p>
+
+<h2><span class="sec">3</span>Deployment</h2>
+<ul>
+  <li>One migration, <code>1790900000000-AuthSessions</code>: a new <code>auth_sessions</code> table and a <code>users.sessions_valid_from</code> column. Runs automatically at API start.</li>
+  <li>Tested from the older production version with all twelve migrations in one start; earlier end-to-end suites still pass; development mode boots cleanly twice; 235 unit tests.</li>
+</ul>
+<p class="footer-note">Solutions Platform API · Product audit backend status · 2 December 2026</p>
+
+</body></html>

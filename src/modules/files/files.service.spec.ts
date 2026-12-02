@@ -52,7 +52,16 @@ describe('FilesService — who may read a file', () => {
     };
 
     const memberships = {
-      findActiveMembershipRoles: () => Promise.resolve(input.roles),
+      isClientOnlyMember: (user: RequestUser) =>
+        Promise.resolve(
+          user.platformRole === PlatformRole.USER &&
+            input.roles.length > 0 &&
+            input.roles.every(
+              (role) =>
+                role === CompanyMembershipRole.CLIENT_OWNER ||
+                role === CompanyMembershipRole.CLIENT_REVIEWER,
+            ),
+        ),
     };
 
     return {

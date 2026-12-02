@@ -346,6 +346,20 @@ export class TasksService {
       );
     }
 
+    // "Reviews held by": the task's approver, or the approver of a live step.
+    if (query.approverId) {
+      qb.andWhere(
+        new Brackets((inner) => {
+          inner
+            .where('task.approverId = :approverId')
+            .orWhere(
+              "EXISTS (SELECT 1 FROM task_assignees ta WHERE ta.task_id = task.id AND ta.approver_id = :approverId AND ta.status NOT IN ('PENDING', 'DONE'))",
+            );
+        }),
+        { approverId: query.approverId },
+      );
+    }
+
     if (query.relatedEntityType) {
       qb.andWhere('task.relatedEntityType = :relatedEntityType', {
         relatedEntityType: query.relatedEntityType,

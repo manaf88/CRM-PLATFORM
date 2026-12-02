@@ -221,7 +221,14 @@ export class UsersService {
     // refreshTokenHash are `select: false`, so a loaded entity does not carry
     // them and saving it whole risks writing them away.
     const patch: Partial<
-      Pick<User, 'fullName' | 'status' | 'passwordHash' | 'refreshTokenHash'>
+      Pick<
+        User,
+        | 'fullName'
+        | 'status'
+        | 'passwordHash'
+        | 'refreshTokenHash'
+        | 'sessionsValidFrom'
+      >
     > = {};
 
     if (dto.fullName !== undefined) {
@@ -246,6 +253,7 @@ export class UsersService {
       // Losing access means the existing session must not survive.
       if (dto.status !== UserStatus.ACTIVE) {
         patch.refreshTokenHash = null;
+        patch.sessionsValidFrom = new Date();
       }
     }
 
@@ -254,6 +262,7 @@ export class UsersService {
         type: argon2.argon2id,
       });
       patch.refreshTokenHash = null;
+      patch.sessionsValidFrom = new Date();
     }
 
     if (Object.keys(patch).length > 0) {
@@ -302,7 +311,7 @@ export class UsersService {
 
     await this.usersRepository.update(
       { id: user.id },
-      { platformRole, refreshTokenHash: null },
+      { platformRole, refreshTokenHash: null, sessionsValidFrom: new Date() },
     );
 
     return this.findOneEmployee(user.id);
@@ -402,6 +411,7 @@ export class UsersService {
     return this.usersRepository
       .createQueryBuilder('user')
       .addSelect('user.refreshTokenHash')
+      .addSelect('user.sessionsValidFrom')
       .where('user.id = :id', { id })
       .andWhere('user.status = :status', { status: UserStatus.ACTIVE })
       .getOne();
@@ -425,7 +435,7 @@ export class UsersService {
 
     await this.usersRepository.update(
       { id: userId },
-      { passwordHash, refreshTokenHash: null },
+      { passwordHash, refreshTokenHash: null, sessionsValidFrom: new Date() },
     );
   }
 

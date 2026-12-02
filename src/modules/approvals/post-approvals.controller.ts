@@ -57,8 +57,13 @@ export class PostApprovalsController {
   findComments(
     @Param('companyId', ParseUUIDPipe) companyId: string,
     @Param('postId', ParseUUIDPipe) postId: string,
+    @CurrentUser() currentUser: RequestUser,
   ) {
-    return this.postApprovalsService.findComments(companyId, postId);
+    return this.postApprovalsService.findComments(
+      companyId,
+      postId,
+      currentUser,
+    );
   }
   @UseGuards(CompanyRolesGuard)
   @CompanyRoles(

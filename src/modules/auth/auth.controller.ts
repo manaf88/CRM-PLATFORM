@@ -93,9 +93,14 @@ export class AuthController {
   @Post('logout')
   async logout(
     @CurrentUser() user: RequestUser,
+    @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ) {
-    await this.authService.logout(user.id);
+    // Only this device's session ends; the cookie says which one it is.
+    await this.authService.logout(
+      user.id,
+      request.cookies?.[this.getRefreshCookieName()],
+    );
 
     this.clearRefreshTokenCookie(response);
 

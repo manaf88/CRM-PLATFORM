@@ -52,14 +52,20 @@ export class PostApprovalsService {
     dto: AddPostCommentDto,
     currentUser: RequestUser,
   ): Promise<PostComment> {
-    const post = await this.findPost(companyId, postId);
+    const clientOnly = await this.membershipsService.isClientOnlyMember(
+      currentUser,
+      companyId,
+    );
+    const post = await this.findPost(companyId, postId, clientOnly);
 
     const comment = this.commentsRepository.create({
       companyId,
       postId,
       userId: currentUser.id,
       comment: dto.comment.trim(),
-      isInternal: dto.isInternal ?? false,
+      // The client's own people only ever write to the shared thread: an
+      // "internal" flag from them is ignored (BE-12).
+      isInternal: clientOnly ? false : (dto.isInternal ?? false),
     });
 
     const savedComment = await this.commentsRepository.save(comment);
@@ -73,16 +79,27 @@ export class PostApprovalsService {
     return savedComment;
   }
 
+  /**
+   * The thread of a post. The agency's internal comments never leave the
+   * agency: the client's own people get the shared comments only (BE-01).
+   */
   async findComments(
     companyId: string,
     postId: string,
+    currentUser: RequestUser,
   ): Promise<PostComment[]> {
-    await this.findPost(companyId, postId);
+    const clientOnly = await this.membershipsService.isClientOnlyMember(
+      currentUser,
+      companyId,
+    );
+
+    await this.findPost(companyId, postId, clientOnly);
 
     return this.commentsRepository.find({
       where: {
         companyId,
         postId,
+        ...(clientOnly ? { isInternal: false } : {}),
       },
       order: {
         createdAt: 'ASC',
@@ -269,9 +286,14 @@ export class PostApprovalsService {
     });
   }
 
+  /**
+   * With `hideInternalFromClient`, a post still in the agency's drafting or
+   * internal review answers 404 — the same rule the post list follows.
+   */
   private async findPost(
     companyId: string,
     postId: string,
+    hideInternalFromClient = false,
   ): Promise<ContentPost> {
     const post = await this.postsRepository.findOne({
       where: {
@@ -280,7 +302,14 @@ export class PostApprovalsService {
       },
     });
 
-    if (!post) {
+    if (
+      !post ||
+      (hideInternalFromClient &&
+        [
+          ContentPostStatus.DRAFT,
+          ContentPostStatus.IN_INTERNAL_REVIEW,
+        ].includes(post.status))
+    ) {
       throw new NotFoundException('Post not found');
     }
 

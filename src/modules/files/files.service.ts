@@ -8,9 +8,7 @@ import { randomUUID } from 'crypto';
 import { Repository } from 'typeorm';
 
 import { RequestUser } from '../auth/types/request-user.type';
-import { CompanyMembershipRole } from '../memberships/enums/company-membership-role.enum';
 import { MembershipsService } from '../memberships/memberships.service';
-import { PlatformRole } from '../users/enums/platform-role.enum';
 import { FileEntity } from './entities/file.entity';
 import { StorageService } from './storage.service';
 
@@ -43,12 +41,6 @@ const ALLOWED_MIME_TYPES = new Set([
   'application/zip',
   'application/x-zip-compressed',
 ]);
-
-/** Roles held by the client's own people, not the agency's. */
-const CLIENT_ROLES: CompanyMembershipRole[] = [
-  CompanyMembershipRole.CLIENT_OWNER,
-  CompanyMembershipRole.CLIENT_REVIEWER,
-];
 
 @Injectable()
 export class FilesService {
@@ -112,7 +104,10 @@ export class FilesService {
     if (
       !file ||
       (currentUser &&
-        (await this.isClientOnlyMember(companyId, currentUser)) &&
+        (await this.membershipsService.isClientOnlyMember(
+          currentUser,
+          companyId,
+        )) &&
         !(await this.isOnVisiblePost(companyId, fileId)))
     ) {
       throw new NotFoundException('File not found');
@@ -151,27 +146,6 @@ export class FilesService {
       expiresInSeconds,
       disposition,
     };
-  }
-
-  /**
-   * True when the caller works for the client rather than the agency —
-   * the same test the post list uses. Platform admins and anybody holding a
-   * single agency role on this client are not.
-   */
-  private async isClientOnlyMember(
-    companyId: string,
-    currentUser: RequestUser,
-  ): Promise<boolean> {
-    if (currentUser.platformRole !== PlatformRole.USER) {
-      return false;
-    }
-
-    const roles = await this.membershipsService.findActiveMembershipRoles(
-      currentUser.id,
-      companyId,
-    );
-
-    return roles.every((role) => CLIENT_ROLES.includes(role));
   }
 
   /**

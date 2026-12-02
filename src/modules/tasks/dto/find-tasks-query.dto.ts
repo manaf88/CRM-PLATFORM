@@ -43,6 +43,14 @@ export class FindTasksQueryDto {
   @IsUUID()
   assignedToId?: string;
 
+  /**
+   * Reviews held by this person: tasks they approve, directly or as the
+   * approver of a live step.
+   */
+  @IsOptional()
+  @IsUUID()
+  approverId?: string;
+
   @IsOptional()
   @IsEnum(TaskRelatedEntityType)
   relatedEntityType?: TaskRelatedEntityType;

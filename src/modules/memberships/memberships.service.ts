@@ -203,6 +203,32 @@ export class MembershipsService {
     return membership?.effectiveRoles ?? [];
   }
 
+  /**
+   * True when the caller works for the client rather than the agency: every
+   * role they hold on it is client-side. Platform admins, and anybody holding
+   * even one agency role on the client, are not. This one rule decides what
+   * the client's own people may see — comments, files, posts, plans.
+   */
+  async isClientOnlyMember(
+    user: { id: string; platformRole: string },
+    companyId: string,
+  ): Promise<boolean> {
+    if (user.platformRole !== 'USER') {
+      return false;
+    }
+
+    const roles = await this.findActiveMembershipRoles(user.id, companyId);
+
+    return (
+      roles.length > 0 &&
+      roles.every(
+        (role) =>
+          role === CompanyMembershipRole.CLIENT_OWNER ||
+          role === CompanyMembershipRole.CLIENT_REVIEWER,
+      )
+    );
+  }
+
   async findByUserAndCompany(
     userId: string,
     companyId: string,

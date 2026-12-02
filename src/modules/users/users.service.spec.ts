@@ -233,6 +233,8 @@ describe('Account rules', () => {
         usersService as unknown as UsersService,
         { signAsync: () => Promise.resolve('token') } as never,
         { getOrThrow: () => 'secret', get: () => '15m' } as never,
+        { insert: () => Promise.resolve() } as never,
+        {} as never,
       );
     };
 
