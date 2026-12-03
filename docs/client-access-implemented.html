@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Client Access Built</title>
+<style>
+  :root {
+    --ink:      #191C21;
+    --muted:    #5E6672;
+    --faint:    #8A9199;
+    --line:     #DCE0E3;
+    --hairline: #EDF0F1;
+    --surface:  #F4F7F7;
+    --accent:   #0F5D62;
+    --accent-d: #0A4347;
+    --good:     #2C6A4E;
+    --partial:  #8A6212;
+    --gap:      #9C382A;
+    --get:      #1F5C8B;
+    --post:     #2C6A4E;
+    --patch:    #8A6212;
+    --del:      #9C382A;
+
+    --serif: Georgia, "Iowan Old Style", "Palatino Linotype", Palatino, serif;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: "Cascadia Mono", Consolas, "SF Mono", Menlo, "DejaVu Sans Mono", monospace;
+    --ar: "Segoe UI", Tahoma, "Noto Naskh Arabic", "Traditional Arabic", Arial, sans-serif;
+  }
+
+  @page { size: A4; margin: 16mm 14mm 14mm; }
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0; background: #FFF; color: var(--ink);
+    font-family: var(--sans); font-size: 9.5pt; line-height: 1.55;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+
+  .cover { page-break-after: always; padding-top: 3mm; }
+  .cover__block { background: var(--accent); color: #FFF; padding: 15mm 12mm 13mm; }
+  .cover__eyebrow {
+    font-family: var(--mono); font-size: 8pt; letter-spacing: .18em;
+    text-transform: uppercase; color: #A7CFD1; margin: 0 0 7mm;
+  }
+  .cover__title { font-family: var(--serif); font-size: 27pt; line-height: 1.1; font-weight: 400; margin: 0 0 3mm; }
+  .cover__title-ar { font-family: var(--ar); font-size: 18pt; margin: 0 0 5mm; direction: rtl; color: #DCEDEE; }
+  .cover__sub { font-size: 10.8pt; line-height: 1.5; color: #CFE3E4; margin: 0; max-width: 118mm; }
+  .cover__meta {
+    margin-top: 11mm; display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 6mm; border-top: 1px solid var(--line); padding-top: 5mm;
+  }
+  .cover__meta dt {
+    font-family: var(--mono); font-size: 7.4pt; letter-spacing: .13em;
+    text-transform: uppercase; color: var(--faint); margin: 0 0 1.5mm;
+  }
+  .cover__meta dd { margin: 0; font-size: 9.5pt; }
+
+  h2 {
+    font-family: var(--serif); font-size: 14pt; font-weight: 400;
+    margin: 9mm 0 3mm; padding-bottom: 1.5mm; border-bottom: 1px solid var(--line);
+    page-break-after: avoid;
+  }
+  h2:first-of-type { margin-top: 0; }
+  h2 .sec { font-family: var(--mono); font-size: 9pt; color: var(--accent); margin-right: 2.5mm; }
+  h3 { font-size: 10.3pt; font-weight: 650; margin: 6mm 0 2mm; page-break-after: avoid; }
+  h4 {
+    font-family: var(--mono); font-size: 8pt; letter-spacing: .1em; text-transform: uppercase;
+    color: var(--muted); font-weight: 600; margin: 4mm 0 1.8mm; page-break-after: avoid;
+  }
+  p { margin: 0 0 2.5mm; max-width: 168mm; }
+  ul, ol { margin: 0 0 3mm; padding-left: 5.5mm; max-width: 168mm; }
+  li { margin-bottom: 1.1mm; }
+  strong { font-weight: 650; }
+  em { color: var(--muted); }
+
+  code {
+    font-family: var(--mono); font-size: .89em; background: var(--surface);
+    padding: .5pt 2pt; border-radius: 2px; word-break: break-word;
+  }
+  pre {
+    font-family: var(--mono); font-size: 7.9pt; line-height: 1.45;
+    background: var(--surface); border-left: 2pt solid var(--accent);
+    padding: 3mm 4mm; margin: 0 0 3mm; white-space: pre-wrap;
+    word-break: break-word; break-inside: avoid;
+  }
+  pre code { background: none; padding: 0; font-size: inherit; }
+  pre .cm { color: var(--faint); }
+  pre .bad { color: var(--gap); }
+  pre .ok { color: var(--good); }
+
+  /* arabic */
+  .ar {
+    direction: rtl; text-align: right; font-family: var(--ar);
+    font-size: 10.2pt; line-height: 1.85; background: var(--surface);
+    border-right: 2.5pt solid var(--accent); padding: 3.5mm 4.5mm;
+    margin: 0 0 4mm; break-inside: avoid;
+  }
+  .ar p { margin: 0 0 2mm; max-width: none; }
+  .ar p:last-child { margin-bottom: 0; }
+  .ar__label {
+    font-family: var(--mono); direction: ltr; text-align: right;
+    font-size: 7.2pt; letter-spacing: .12em; text-transform: uppercase;
+    color: var(--accent); margin: 0 0 2mm; font-weight: 600;
+  }
+  .ar code { direction: ltr; display: inline-block; }
+
+  /* tables */
+  table {
+    width: 100%; border-collapse: collapse; margin: 0 0 3.5mm;
+    font-size: 8.5pt; font-variant-numeric: tabular-nums;
+  }
+  caption {
+    caption-side: top; text-align: left; font-family: var(--mono);
+    font-size: 7.5pt; letter-spacing: .1em; text-transform: uppercase;
+    color: var(--muted); padding-bottom: 1.5mm;
+  }
+  th {
+    text-align: left; font-weight: 650; font-size: 8pt;
+    border-bottom: 1.2pt solid var(--ink); padding: 1.7mm 2mm; vertical-align: bottom;
+  }
+  td { border-bottom: 1px solid var(--hairline); padding: 1.6mm 2mm; vertical-align: top; }
+  tbody tr:nth-child(even) { background: #FAFCFC; }
+  tr { break-inside: avoid; }
+  th.c, td.c { text-align: center; }
+  td.mono, th.mono { font-family: var(--mono); font-size: 7.9pt; }
+  .yes { color: var(--good); font-weight: 650; }
+  .no { color: var(--gap); font-weight: 650; }
+
+  /* endpoint cards */
+  .ep {
+    border: 1px solid var(--line); border-left: 2.5pt solid var(--accent);
+    padding: 3.5mm 4mm 3mm; margin: 0 0 4mm; break-inside: avoid;
+  }
+  .ep--wide { break-inside: auto; }
+  .ep__head { display: flex; align-items: baseline; gap: 2.5mm; margin: 0 0 1.5mm; flex-wrap: wrap; }
+  .ep__url { font-family: var(--mono); font-size: 8.8pt; font-weight: 650; word-break: break-all; }
+  .verb {
+    font-family: var(--mono); font-size: 7.4pt; font-weight: 700; letter-spacing: .08em;
+    color: #FFF; padding: .8mm 2mm; border-radius: 2px;
+  }
+  .verb--get { background: var(--get); }
+  .verb--post { background: var(--post); }
+  .verb--patch { background: var(--patch); }
+  .verb--delete { background: var(--del); }
+  .ep__who {
+    font-family: var(--mono); font-size: 7.6pt; color: var(--muted);
+    margin: 0 0 2.5mm; padding-bottom: 1.5mm; border-bottom: 1px solid var(--hairline);
+  }
+  .ep p:last-child, .ep pre:last-child, .ep ul:last-child { margin-bottom: 0; }
+
+  .chip {
+    display: inline-block; font-family: var(--mono); font-size: 7pt;
+    letter-spacing: .07em; text-transform: uppercase; padding: .7mm 1.7mm;
+    border-radius: 2px; font-weight: 600; white-space: nowrap;
+  }
+  .chip--live { background: #E4EFE9; color: var(--good); }
+  .chip--dep { background: #F6EEDC; color: var(--partial); }
+
+  /* role pills, as the UI should render them */
+  .pill {
+    display: inline-block; font-size: 7.6pt; font-weight: 600;
+    background: #E7EFEF; color: var(--accent-d); border-radius: 9px;
+    padding: .6mm 2.2mm; margin-right: 1.2mm;
+  }
+  .pill--muted { background: var(--hairline); color: var(--muted); }
+
+  .callout {
+    border-left: 2.5pt solid var(--accent); background: var(--surface);
+    padding: 3.5mm 4.5mm; margin: 0 0 4mm; break-inside: avoid;
+  }
+  .callout--warn { border-left-color: var(--partial); background: #FCF8EF; }
+  .callout--good { border-left-color: var(--good); background: #F3F8F5; }
+  .callout--gap { border-left-color: var(--gap); background: #FBF3F1; }
+  .callout p:last-child { margin-bottom: 0; }
+  .callout__label {
+    font-family: var(--mono); font-size: 7.3pt; letter-spacing: .12em;
+    text-transform: uppercase; color: var(--accent); margin: 0 0 1.5mm; font-weight: 600;
+  }
+  .callout--warn .callout__label { color: var(--partial); }
+  .callout--good .callout__label { color: var(--good); }
+  .callout--gap .callout__label { color: var(--gap); }
+
+  .ba { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; margin: 0 0 4mm; break-inside: avoid; }
+  .ba__col { border: 1px solid var(--line); padding: 3mm 3.5mm; }
+  .ba__col h4 { margin-top: 0; }
+  .ba__col--before { border-top: 2.5pt solid var(--faint); }
+  .ba__col--after { border-top: 2.5pt solid var(--good); }
+  .ba__col pre { margin-bottom: 0; border-left-width: 1.5pt; }
+
+  .footer-note {
+    margin-top: 8mm; padding-top: 3mm; border-top: 1px solid var(--line);
+    font-size: 8.3pt; color: var(--faint);
+  }
+
+  /* On a screen this is read in a browser, not printed, so it needs the
+     margins @page only gives to paper. Print output is untouched. */
+  @media screen {
+    body { max-width: 980px; margin: 0 auto; padding: 28px 20px 40px; font-size: 11pt; }
+    pre { font-size: 9.5pt; }
+    table { font-size: 10pt; }
+    .table-wrap { overflow-x: auto; }
+  }
+
+  @media screen and (max-width: 640px) {
+    body { padding: 20px 16px 32px; }
+    .ba, .cover__meta { grid-template-columns: 1fr; }
+    .cover__block { padding: 22px 18px; }
+    .cover__title { font-size: 22pt; }
+    table { display: block; overflow-x: auto; white-space: normal; }
+  }
+</style>
+</head><body>
+
+<section class="cover">
+  <div class="cover__block">
+    <p class="cover__eyebrow">PO-01 · PO-02 · PO-03 · PO-11 · Implemented</p>
+    <h1 class="cover__title">Client Access &amp; Workflow — What Is Built</h1>
+    <p class="cover__sub">Everything from the approved rules that needed no further decision: client accounts are closed
+      out of internal data, campaigns and reports are trimmed for them, draft plans and draft-post files are hidden, and
+      the task, lead and member rules are enforced on the server. The rest waits for decisions D-1…D-10 in the proposal.</p>
+  </div>
+  <dl class="cover__meta">
+    <div><dt>For</dt><dd>Frontend team · Product Owner</dd></div>
+    <div><dt>Status</dt><dd>Tested end to end (50/50) on a production-shaped database</dd></div>
+    <div><dt>Date</dt><dd>3 December 2026</dd></div>
+  </dl>
+  <div class="callout" style="margin-top:7mm">
+    <p class="callout__label">Scope of "client account" in this release</p>
+    <p>Every role on that client is Client Owner or Client Reviewer. Somebody who also holds a staff role on the same
+      client is still treated as staff until the workspace context (BE-19) is decided — D-1.</p>
+  </div>
+</section>
+
+<h2><span class="sec">1</span>Client accounts — closed and trimmed</h2>
+<table>
+  <thead><tr><th style="width:36%">Endpoint (under <code>/api/companies/:cid</code>)</th><th>Client account now gets</th></tr></thead>
+  <tbody>
+    <tr><td>Tasks: list, <code>/my</code>, detail, comments, activity, attachments</td><td><b>403</b></td></tr>
+    <tr><td>Leads: every route, <b>creating and editing included</b></td><td><b>403</b></td></tr>
+    <tr><td>Responsibility areas, options, assignments, matrix</td><td><b>403</b></td></tr>
+    <tr><td>AI: every route</td><td><b>403</b> (was open to every member)</td></tr>
+    <tr><td><code>POST / PATCH brand-profile</code></td><td><b>403</b> (BE-17). <code>GET</code> unchanged</td></tr>
+    <tr><td><code>DELETE posts/:id/assets/:assetId</code></td><td><b>403</b> — now limited to the roles that add assets, for everybody (was open to every member)</td></tr>
+    <tr><td><code>GET posts/:id/attachments</code>, <code>…/assets</code>, <code>…/approval-logs</code></td><td><b>404</b> while the post is Draft / Internal Review; unchanged afterwards</td></tr>
+    <tr><td><code>GET campaigns</code>, <code>GET campaigns/:id</code></td><td>Summary only: <code>{ id, companyId, name, status, startDate, endDate }</code> (BE-16)</td></tr>
+    <tr><td><code>GET campaigns/:id/overview</code></td><td><b>403</b></td></tr>
+    <tr><td><code>GET content-plans</code>, <code>GET content-plans/:id</code></td><td>Draft and Internal Review plans left out of the list, <b>404</b> by id (BE-18)</td></tr>
+    <tr><td><code>GET reports</code>, <code>GET reports/:id</code></td><td>Without <code>notes</code>, and <code>metrics</code> without <code>leads</code> (BE-15)</td></tr>
+    <tr><td><code>GET reports/overview</code> (Client Owner)</td><td><code>metrics</code> without <code>leads</code></td></tr>
+  </tbody>
+</table>
+<p>Staff responses are unchanged everywhere. Already in place and re-tested: internal post comments (BE-01), post status
+  (BE-02), client comments (BE-12), client file downloads.</p>
+
+<h2><span class="sec">2</span>Tasks — PO-02</h2>
+<pre><code>PATCH /tasks/:id/status { "status": "DONE" }        <span class="cm">// task has an approver</span>
+<span class="cm">// 409</span> { "code": "REVIEW_ACTIONS_ONLY", "message": "This task has an approver: submit it for review, and it is done when approved.",
+        "actions": ["submit-for-review", "approve"] }
+
+PATCH /tasks/:id/status { "status": "CANCELED" }     <span class="cm">// not allowed for this person</span>
+<span class="cm">// 403</span> { "code": "CANCEL_NOT_ALLOWED", "message": "…" }</code></pre>
+<p>Cancel allowed for: the task's creator; Account Manager, Supporter, Social Media Manager, Art Director, Marketing
+  Manager on that client; platform admins. Tasks without an approver can still be set to Done as before.</p>
+<p><b>Frontend:</b> hide Done when <code>approverId</code> is set; show Cancel only to those roles or the creator.</p>
+
+<h2><span class="sec">3</span>Leads — PO-11</h2>
+<pre><code>POST /leads { …, "assignedToId": "&lt;a designer&gt;" }
+<span class="cm">// 422</span> { "code": "ASSIGNEE_CANNOT_WORK_LEADS", "userId": "…",
+        "message": "A lead can only be assigned to an Account Manager, Supporter or Sales Agent of this client" }</code></pre>
+<p>Checked on create and whenever a lead changes hands. A lead already held by somebody else keeps them until it is
+  reassigned. <b>Frontend:</b> switch <code>leadAssigneesMustWorkLeads</code> on.</p>
+
+<h2><span class="sec">4</span>Members — PO-03</h2>
+<div class="ep">
+  <p class="ep__head"><span class="verb verb--get">GET</span><span class="ep__url">/api/companies/:cid/members/:membershipId/holdings</span><span class="chip chip--live">new</span></p>
+  <p class="ep__who">Account Manager, Supporter, admins</p>
+  <pre><code>{ "openTaskSteps": [ { "taskId", "title", "stepOrder", "role", "status" } ],   <span class="cm">// stepOrder/role null for a task without steps</span>
+  "heldReviews":   [ { "taskId", "title", "stepOrder" } ],
+  "openLeads":     [ { "leadId", "name", "status" } ],
+  "isLastResponsible": false }</code></pre>
+</div>
+<table>
+  <thead><tr><th style="width:52%"><code>DELETE members/:id</code>, <code>PATCH members/:id {status ≠ ACTIVE}</code>, or a role change</th><th>Answer</th></tr></thead>
+  <tbody>
+    <tr><td>Removing your own membership (not an admin)</td><td>409 <code>CANNOT_REMOVE_SELF</code></td></tr>
+    <tr><td>Leaves the client without an active Account Manager or Supporter — <b>admins too</b>; also a role change that drops the last one</td><td>409 <code>LAST_RESPONSIBLE</code></td></tr>
+    <tr><td>The person still holds open steps or tasks, reviews or leads</td><td>409 <code>MEMBER_HAS_OPEN_WORK</code> with <code>holdings</code></td></tr>
+  </tbody>
+</table>
+<p><b>Frontend:</b> switch <code>blockSelfRemoval</code> on; call <code>holdings</code> before Remove (it also gives
+  <code>MemberHoldingsNotice</code> the review count); reassign through the existing task / lead screens, then remove.</p>
+
+<h2><span class="sec">5</span>Still waiting for a decision</h2>
+<table>
+  <tbody>
+    <tr><td style="width:24%">BE-19 workspace</td><td>D-1 — mixed staff/client accounts, <code>X-Workspace</code></td></tr>
+    <tr><td>Reports</td><td>D-2 — which reports a client sees at all (today: all, trimmed)</td></tr>
+    <tr><td>Campaign summary</td><td>D-3 — add <code>objective</code>?</td></tr>
+    <tr><td>PO-04 plan lifecycle</td><td>D-4 — internal reviewer, archived plans</td></tr>
+    <tr><td>Brand profile</td><td>D-5 — fields hidden from clients, who edits (today: any staff role)</td></tr>
+    <tr><td>PO-03 bulk reassign</td><td>D-8</td></tr>
+    <tr><td>PO-05, PO-06, PO-07</td><td>D-9, D-10 and the recipient contract</td></tr>
+  </tbody>
+</table>
+
+<h2><span class="sec">6</span>Deployment</h2>
+<ul>
+  <li>No migration, no environment change. Rollback = the previous commit.</li>
+  <li>Tested from the older production version: 50/50 for this release; the earlier suites (files, roles, finance, sessions, audit fixes) still pass; 235 unit tests.</li>
+  <li>BE-03 is closed only after the same checks pass against the deployed API with test accounts.</li>
+</ul>
+<p class="footer-note">Solutions Platform API · Client access and workflow — implemented · 3 December 2026</p>
+
+</body></html>

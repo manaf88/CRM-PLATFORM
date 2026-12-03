@@ -42,10 +42,9 @@ const TASK_VIEW_ROLES = [
   CompanyMembershipRole.VIDEO_EDITOR,
   CompanyMembershipRole.VIDEOGRAPHER,
   CompanyMembershipRole.SOCIAL_MEDIA_MANAGER,
-  CompanyMembershipRole.CLIENT_OWNER,
-  CompanyMembershipRole.CLIENT_REVIEWER,
   CompanyMembershipRole.SALES_AGENT,
 ];
+// Client accounts see no tasks, comments or history at all (PO-01).
 
 const TASK_ASSIGN_ROLES = [
   CompanyMembershipRole.ACCOUNT_MANAGER,

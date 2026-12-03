@@ -3,6 +3,7 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  UnprocessableEntityException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Brackets, DataSource, Repository } from 'typeorm';
@@ -10,6 +11,7 @@ import { Brackets, DataSource, Repository } from 'typeorm';
 import { AutomationEngineService } from '../automations/automation-engine.service';
 import { RequestUser } from '../auth/types/request-user.type';
 import { AttachmentsService } from '../attachments/attachments.service';
+import { LEAD_WORKER_ROLES } from '../memberships/enums/role-groups';
 import { AttachmentEntityType } from '../attachments/enums/attachment-entity-type.enum';
 import { MembershipsService } from '../memberships/memberships.service';
 import { NotificationEntityType } from '../notifications/enums/notification-entity-type.enum';
@@ -175,10 +177,14 @@ export class LeadsService {
     dto: UpdateLeadDto,
     currentUser: RequestUser,
   ): Promise<Lead> {
-    await this.validateAssignedUser(companyId, dto.assignedToId);
-
     const lead = await this.findOne(companyId, leadId);
     const previousAssignedToId = lead.assignedToId;
+
+    // Checked only when the lead changes hands: a lead already held by
+    // somebody else keeps them until it is reassigned.
+    if (dto.assignedToId && dto.assignedToId !== previousAssignedToId) {
+      await this.validateAssignedUser(companyId, dto.assignedToId);
+    }
 
     if (dto.name !== undefined) {
       lead.name = dto.name.trim();
@@ -526,15 +532,27 @@ export class LeadsService {
       return;
     }
 
-    const hasMembership = await this.membershipsService.existsActiveMembership(
+    const roles = await this.membershipsService.findActiveMembershipRoles(
       assignedToId,
       companyId,
     );
 
-    if (!hasMembership) {
+    if (roles.length === 0) {
       throw new BadRequestException(
         'Assigned user is not an active member of this company',
       );
+    }
+
+    // Only people who can work a lead may hold one (PO-11).
+    if (!roles.some((role) => LEAD_WORKER_ROLES.includes(role))) {
+      throw new UnprocessableEntityException({
+        statusCode: 422,
+        error: 'Unprocessable Entity',
+        code: 'ASSIGNEE_CANNOT_WORK_LEADS',
+        message:
+          'A lead can only be assigned to an Account Manager, Supporter or Sales Agent of this client',
+        userId: assignedToId,
+      });
     }
   }
 

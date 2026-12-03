@@ -57,8 +57,17 @@ abstract class BaseAttachmentsController {
     protected readonly entityType: AttachmentEntityType,
   ) {}
 
-  protected list(companyId: string, entityId: string) {
-    return this.attachmentsService.list(companyId, this.entityType, entityId);
+  protected list(
+    companyId: string,
+    entityId: string,
+    currentUser?: RequestUser,
+  ) {
+    return this.attachmentsService.list(
+      companyId,
+      this.entityType,
+      entityId,
+      currentUser,
+    );
   }
 
   protected add(
@@ -144,8 +153,9 @@ export class PostAttachmentsController extends BaseAttachmentsController {
   findAll(
     @Param('companyId', ParseUUIDPipe) companyId: string,
     @Param('postId', ParseUUIDPipe) postId: string,
+    @CurrentUser() currentUser: RequestUser,
   ) {
-    return this.list(companyId, postId);
+    return this.list(companyId, postId, currentUser);
   }
 
   @CompanyRoles(

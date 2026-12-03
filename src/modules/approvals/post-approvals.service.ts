@@ -272,8 +272,13 @@ export class PostApprovalsService {
   async findApprovalLogs(
     companyId: string,
     postId: string,
+    currentUser: RequestUser,
   ): Promise<PostApprovalLog[]> {
-    await this.findPost(companyId, postId);
+    await this.findPost(
+      companyId,
+      postId,
+      await this.membershipsService.isClientOnlyMember(currentUser, companyId),
+    );
 
     return this.approvalLogsRepository.find({
       where: {

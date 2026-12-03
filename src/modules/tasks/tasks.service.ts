@@ -22,6 +22,7 @@ import {
 
 import { RequestUser } from '../auth/types/request-user.type';
 import { FileEntity } from '../files/entities/file.entity';
+import { TASK_CANCEL_ROLES } from '../memberships/enums/role-groups';
 import { MembershipsService } from '../memberships/memberships.service';
 import { NotificationEntityType } from '../notifications/enums/notification-entity-type.enum';
 import { NotificationType } from '../notifications/enums/notification-type.enum';
@@ -704,6 +705,25 @@ export class TasksService {
       }
 
       this.assertStatusIsNotReviewOwned(task.status, dto.status);
+
+      // A task somebody has to approve is finished by that approval, never
+      // by its doer marking it Done (PO-02).
+      if (dto.status === TaskStatus.DONE && task.approverId) {
+        throw new ConflictException({
+          statusCode: 409,
+          error: 'Conflict',
+          code: TaskApprovalErrorCode.REVIEW_ACTIONS_ONLY,
+          message:
+            'This task has an approver: submit it for review, and it is done when approved.',
+          from: task.status,
+          to: dto.status,
+          actions: ['submit-for-review', 'approve'],
+        });
+      }
+
+      if (dto.status === TaskStatus.CANCELED) {
+        await this.assertMayCancel(task, currentUser);
+      }
 
       const fromStatus = task.status;
 
@@ -3188,6 +3208,37 @@ export class TasksService {
       currentUser.platformRole === PlatformRole.SUPER_ADMIN ||
       currentUser.platformRole === PlatformRole.AGENCY_ADMIN
     );
+  }
+
+  /**
+   * Cancelling stops the work of everybody on the task, so it belongs to the
+   * person who created it, to those who hand work out on this client, and to
+   * platform admins (PO-02).
+   */
+  private async assertMayCancel(
+    task: Task,
+    currentUser: RequestUser,
+  ): Promise<void> {
+    if (this.isAdmin(currentUser) || task.createdById === currentUser.id) {
+      return;
+    }
+
+    const roles = await this.membershipsService.findActiveMembershipRoles(
+      currentUser.id,
+      task.companyId,
+    );
+
+    if (roles.some((role) => TASK_CANCEL_ROLES.includes(role))) {
+      return;
+    }
+
+    throw new ForbiddenException({
+      statusCode: 403,
+      error: 'Forbidden',
+      code: TaskApprovalErrorCode.CANCEL_NOT_ALLOWED,
+      message:
+        'Only the task creator, an Account Manager, Supporter, Social Media Manager, Art Director or Marketing Manager can cancel a task',
+    });
   }
 
   private assertActor(

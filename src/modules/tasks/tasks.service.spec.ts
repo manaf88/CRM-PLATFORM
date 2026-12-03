@@ -109,7 +109,10 @@ describe('TasksService review actions', () => {
       {} as never,
       {} as never,
       {} as never,
-      {} as never,
+      // Jessika is the client's Account Manager: she may cancel (PO-02).
+      {
+        findActiveMembershipRoles: () => Promise.resolve(['ACCOUNT_MANAGER']),
+      } as never,
       dataSource as never,
       notificationsService as unknown as NotificationsService,
       {} as never,

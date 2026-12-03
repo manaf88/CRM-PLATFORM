@@ -34,10 +34,9 @@ const RESPONSIBILITY_VIEW_ROLES = [
   CompanyMembershipRole.MARKETING_MANAGER,
   CompanyMembershipRole.VIDEO_EDITOR,
   CompanyMembershipRole.VIDEOGRAPHER,
-  CompanyMembershipRole.CLIENT_OWNER,
-  CompanyMembershipRole.CLIENT_REVIEWER,
   CompanyMembershipRole.SALES_AGENT,
 ];
+// The matrix is internal staffing: never shown to client accounts (PO-01).
 
 const RESPONSIBILITY_MANAGE_ROLES = [
   CompanyMembershipRole.ACCOUNT_MANAGER,

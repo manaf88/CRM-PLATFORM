@@ -20,6 +20,8 @@ import { PlatformRolesGuard } from '../../common/guards/platform-roles.guard';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import type { RequestUser } from '../auth/types/request-user.type';
 import { CompanyMembershipRole } from '../memberships/enums/company-membership-role.enum';
+import { CompanyMembershipStatus } from '../memberships/enums/company-membership-status.enum';
+import { MemberRemovalService } from '../memberships/member-removal.service';
 import { MembershipsService } from '../memberships/memberships.service';
 import { PlatformRole } from '../users/enums/platform-role.enum';
 import { AddCompanyMemberDto } from './dto/add-company-member.dto';
@@ -51,7 +53,10 @@ function rolesFrom(dto: {
 )
 @Controller('companies/:companyId/members')
 export class CompanyMembersController {
-  constructor(private readonly membershipsService: MembershipsService) {}
+  constructor(
+    private readonly membershipsService: MembershipsService,
+    private readonly memberRemoval: MemberRemovalService,
+  ) {}
 
   /**
    * Put an existing employee on this client.
@@ -95,14 +100,47 @@ export class CompanyMembersController {
     return this.membershipsService.findAllByCompany(companyId);
   }
 
+  /**
+   * What the person still holds on this client — open tasks and steps,
+   * reviews waiting on them, open leads — and whether they are the last
+   * Account Manager / Supporter. Ask before removing somebody (PO-03).
+   */
+  @Get(':membershipId/holdings')
+  findHoldings(
+    @Param('companyId', ParseUUIDPipe) companyId: string,
+    @Param('membershipId', ParseUUIDPipe) membershipId: string,
+  ) {
+    return this.memberRemoval.holdings(companyId, membershipId);
+  }
+
   @Patch(':membershipId')
-  updateMember(
+  async updateMember(
     @Param('companyId', ParseUUIDPipe) companyId: string,
     @Param('membershipId', ParseUUIDPipe) membershipId: string,
     @Body() dto: UpdateCompanyMemberDto,
+    @CurrentUser() currentUser: RequestUser,
   ) {
     const roles =
       dto.roles ?? (dto.role !== undefined ? [dto.role] : undefined);
+
+    if (
+      dto.status !== undefined &&
+      dto.status !== CompanyMembershipStatus.ACTIVE
+    ) {
+      await this.memberRemoval.assertMayRemove(
+        companyId,
+        membershipId,
+        currentUser,
+      );
+    }
+
+    if (roles !== undefined) {
+      await this.memberRemoval.assertMayChangeRoles(
+        companyId,
+        membershipId,
+        roles,
+      );
+    }
 
     return this.membershipsService.updateMembership(companyId, membershipId, {
       roles,
@@ -111,10 +149,17 @@ export class CompanyMembersController {
   }
 
   @Delete(':membershipId')
-  deactivateMember(
+  async deactivateMember(
     @Param('companyId', ParseUUIDPipe) companyId: string,
     @Param('membershipId', ParseUUIDPipe) membershipId: string,
+    @CurrentUser() currentUser: RequestUser,
   ) {
+    await this.memberRemoval.assertMayRemove(
+      companyId,
+      membershipId,
+      currentUser,
+    );
+
     return this.membershipsService.deactivateMembership(
       companyId,
       membershipId,

@@ -19,12 +19,16 @@ import { CreateLeadDto } from './dto/create-lead.dto';
 import { FindLeadsQueryDto } from './dto/find-leads-query.dto';
 import { UpdateLeadStatusDto } from './dto/update-lead-status.dto';
 import { UpdateLeadDto } from './dto/update-lead.dto';
+import { AGENCY_ROLES } from '../memberships/enums/role-groups';
 import { LeadsService } from './leads.service';
 import { CompanyRoles } from 'src/common/decorators/company-roles.decorator';
 import { CompanyRolesGuard } from 'src/common/guards/company-roles.guard';
 import { CompanyMembershipRole } from '../memberships/enums/company-membership-role.enum';
 
-@UseGuards(JwtAuthGuard, CompanyAccessGuard)
+// The lead pipeline is agency work: no client account reads or writes it
+// (PO-01). Routes without their own role list fall back to every agency role.
+@UseGuards(JwtAuthGuard, CompanyAccessGuard, CompanyRolesGuard)
+@CompanyRoles(...AGENCY_ROLES)
 @Controller('companies/:companyId/leads')
 export class LeadsController {
   constructor(private readonly leadsService: LeadsService) {}
@@ -33,7 +37,6 @@ export class LeadsController {
     CompanyMembershipRole.ACCOUNT_MANAGER,
     CompanyMembershipRole.SUPPORTER,
     CompanyMembershipRole.SALES_AGENT,
-    CompanyMembershipRole.CLIENT_OWNER,
   )
   @Post()
   create(
@@ -64,7 +67,6 @@ export class LeadsController {
     CompanyMembershipRole.ACCOUNT_MANAGER,
     CompanyMembershipRole.SUPPORTER,
     CompanyMembershipRole.SALES_AGENT,
-    CompanyMembershipRole.CLIENT_OWNER,
   )
   @Patch(':leadId')
   update(
@@ -80,7 +82,6 @@ export class LeadsController {
     CompanyMembershipRole.ACCOUNT_MANAGER,
     CompanyMembershipRole.SUPPORTER,
     CompanyMembershipRole.SALES_AGENT,
-    CompanyMembershipRole.CLIENT_OWNER,
   )
   @Patch(':leadId/status')
   updateStatus(
@@ -96,7 +97,6 @@ export class LeadsController {
     CompanyMembershipRole.ACCOUNT_MANAGER,
     CompanyMembershipRole.SUPPORTER,
     CompanyMembershipRole.SALES_AGENT,
-    CompanyMembershipRole.CLIENT_OWNER,
   )
   @Post(':leadId/notes')
   addNote(

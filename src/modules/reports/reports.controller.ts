@@ -20,6 +20,8 @@ import { CreateMonthlyReportDto } from './dto/create-monthly-report.dto';
 import { ReportOverviewQueryDto } from './dto/report-overview-query.dto';
 import { ReportSharesService } from './report-shares.service';
 import { ReportsService } from './reports.service';
+import { clientMetrics, clientReportView } from '../../common/client-views';
+import { MembershipsService } from '../memberships/memberships.service';
 import { CompanyRoles } from 'src/common/decorators/company-roles.decorator';
 import { CompanyRolesGuard } from 'src/common/guards/company-roles.guard';
 import { CompanyMembershipRole } from '../memberships/enums/company-membership-role.enum';
@@ -30,6 +32,7 @@ export class ReportsController {
   constructor(
     private readonly reportsService: ReportsService,
     private readonly sharesService: ReportSharesService,
+    private readonly membershipsService: MembershipsService,
   ) {}
   @UseGuards(CompanyRolesGuard)
   @CompanyRoles(
@@ -38,11 +41,17 @@ export class ReportsController {
     CompanyMembershipRole.CLIENT_OWNER,
   )
   @Get('overview')
-  getOverview(
+  async getOverview(
     @Param('companyId', ParseUUIDPipe) companyId: string,
     @Query() query: ReportOverviewQueryDto,
+    @CurrentUser() currentUser: RequestUser,
   ) {
-    return this.reportsService.getOverview(companyId, query);
+    const overview = await this.reportsService.getOverview(companyId, query);
+
+    // The client's own people get it without the lead pipeline (BE-15).
+    return (await this.isClient(currentUser, companyId))
+      ? { ...overview, metrics: clientMetrics(overview.metrics) }
+      : overview;
   }
   @UseGuards(CompanyRolesGuard)
   @CompanyRoles(
@@ -104,16 +113,36 @@ export class ReportsController {
     return this.sharesService.revoke(companyId, reportId, currentUser);
   }
 
+  /**
+   * Client accounts get reports without the agency's notes and without lead
+   * metrics (BE-15). Which reports they get at all is decision D-2.
+   */
   @Get()
-  findAll(@Param('companyId', ParseUUIDPipe) companyId: string) {
-    return this.reportsService.findAll(companyId);
+  async findAll(
+    @Param('companyId', ParseUUIDPipe) companyId: string,
+    @CurrentUser() currentUser: RequestUser,
+  ) {
+    const reports = await this.reportsService.findAll(companyId);
+
+    return (await this.isClient(currentUser, companyId))
+      ? reports.map(clientReportView)
+      : reports;
   }
 
   @Get(':reportId')
-  findOne(
+  async findOne(
     @Param('companyId', ParseUUIDPipe) companyId: string,
     @Param('reportId', ParseUUIDPipe) reportId: string,
+    @CurrentUser() currentUser: RequestUser,
   ) {
-    return this.reportsService.findOne(companyId, reportId);
+    const report = await this.reportsService.findOne(companyId, reportId);
+
+    return (await this.isClient(currentUser, companyId))
+      ? clientReportView(report)
+      : report;
+  }
+
+  private isClient(currentUser: RequestUser, companyId: string) {
+    return this.membershipsService.isClientOnlyMember(currentUser, companyId);
   }
 }

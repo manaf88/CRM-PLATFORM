@@ -9,7 +9,10 @@ import {
 } from '@nestjs/common';
 
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import { CompanyRoles } from '../../common/decorators/company-roles.decorator';
 import { CompanyAccessGuard } from '../../common/guards/company-access.guard';
+import { CompanyRolesGuard } from '../../common/guards/company-roles.guard';
+import { AGENCY_ROLES } from '../memberships/enums/role-groups';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import type { RequestUser } from '../auth/types/request-user.type';
 import { AiService } from './ai.service';
@@ -21,13 +24,16 @@ import { ApplyContentPlanGenerationDto } from './dto/apply-content-plan-generati
 import { ApplyPostIdeaGenerationDto } from './dto/apply-post-idea-generation.dto';
 import { AiApplyService } from './ai-apply.service';
 
-@UseGuards(JwtAuthGuard, CompanyAccessGuard)
+// Agency tools: paid calls, and "apply" creates plans and posts. Not for
+// client accounts.
+@UseGuards(JwtAuthGuard, CompanyAccessGuard, CompanyRolesGuard)
+@CompanyRoles(...AGENCY_ROLES)
 @Controller('companies/:companyId/ai')
 export class AiController {
-constructor(
-  private readonly aiService: AiService,
-  private readonly aiApplyService: AiApplyService,
-) {}
+  constructor(
+    private readonly aiService: AiService,
+    private readonly aiApplyService: AiApplyService,
+  ) {}
   @Post('content-plan-preview')
   generateContentPlanPreview(
     @Param('companyId', ParseUUIDPipe) companyId: string,
@@ -47,11 +53,7 @@ constructor(
     @Body() dto: GeneratePostIdeasDto,
     @CurrentUser() currentUser: RequestUser,
   ) {
-    return this.aiService.generatePostIdeas(
-      companyId,
-      dto,
-      currentUser,
-    );
+    return this.aiService.generatePostIdeas(companyId, dto, currentUser);
   }
 
   @Post('caption')
@@ -64,9 +66,7 @@ constructor(
   }
 
   @Get('generations')
-  findAllGenerations(
-    @Param('companyId', ParseUUIDPipe) companyId: string,
-  ) {
+  findAllGenerations(@Param('companyId', ParseUUIDPipe) companyId: string) {
     return this.aiService.findAllGenerations(companyId);
   }
 
@@ -77,7 +77,7 @@ constructor(
   ) {
     return this.aiService.findOneGeneration(companyId, generationId);
   }
-    @Post('generations/:generationId/apply-content-plan')
+  @Post('generations/:generationId/apply-content-plan')
   applyContentPlanGeneration(
     @Param('companyId', ParseUUIDPipe) companyId: string,
     @Param('generationId', ParseUUIDPipe) generationId: string,

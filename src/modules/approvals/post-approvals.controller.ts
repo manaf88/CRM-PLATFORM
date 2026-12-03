@@ -167,7 +167,12 @@ export class PostApprovalsController {
   findApprovalLogs(
     @Param('companyId', ParseUUIDPipe) companyId: string,
     @Param('postId', ParseUUIDPipe) postId: string,
+    @CurrentUser() currentUser: RequestUser,
   ) {
-    return this.postApprovalsService.findApprovalLogs(companyId, postId);
+    return this.postApprovalsService.findApprovalLogs(
+      companyId,
+      postId,
+      currentUser,
+    );
   }
 }

@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Client Access Proposal</title>
+<style>
+  :root {
+    --ink:      #191C21;
+    --muted:    #5E6672;
+    --faint:    #8A9199;
+    --line:     #DCE0E3;
+    --hairline: #EDF0F1;
+    --surface:  #F4F7F7;
+    --accent:   #0F5D62;
+    --accent-d: #0A4347;
+    --good:     #2C6A4E;
+    --partial:  #8A6212;
+    --gap:      #9C382A;
+    --get:      #1F5C8B;
+    --post:     #2C6A4E;
+    --patch:    #8A6212;
+    --del:      #9C382A;
+
+    --serif: Georgia, "Iowan Old Style", "Palatino Linotype", Palatino, serif;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: "Cascadia Mono", Consolas, "SF Mono", Menlo, "DejaVu Sans Mono", monospace;
+    --ar: "Segoe UI", Tahoma, "Noto Naskh Arabic", "Traditional Arabic", Arial, sans-serif;
+  }
+
+  @page { size: A4; margin: 16mm 14mm 14mm; }
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0; background: #FFF; color: var(--ink);
+    font-family: var(--sans); font-size: 9.5pt; line-height: 1.55;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+
+  .cover { page-break-after: always; padding-top: 3mm; }
+  .cover__block { background: var(--accent); color: #FFF; padding: 15mm 12mm 13mm; }
+  .cover__eyebrow {
+    font-family: var(--mono); font-size: 8pt; letter-spacing: .18em;
+    text-transform: uppercase; color: #A7CFD1; margin: 0 0 7mm;
+  }
+  .cover__title { font-family: var(--serif); font-size: 27pt; line-height: 1.1; font-weight: 400; margin: 0 0 3mm; }
+  .cover__title-ar { font-family: var(--ar); font-size: 18pt; margin: 0 0 5mm; direction: rtl; color: #DCEDEE; }
+  .cover__sub { font-size: 10.8pt; line-height: 1.5; color: #CFE3E4; margin: 0; max-width: 118mm; }
+  .cover__meta {
+    margin-top: 11mm; display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 6mm; border-top: 1px solid var(--line); padding-top: 5mm;
+  }
+  .cover__meta dt {
+    font-family: var(--mono); font-size: 7.4pt; letter-spacing: .13em;
+    text-transform: uppercase; color: var(--faint); margin: 0 0 1.5mm;
+  }
+  .cover__meta dd { margin: 0; font-size: 9.5pt; }
+
+  h2 {
+    font-family: var(--serif); font-size: 14pt; font-weight: 400;
+    margin: 9mm 0 3mm; padding-bottom: 1.5mm; border-bottom: 1px solid var(--line);
+    page-break-after: avoid;
+  }
+  h2:first-of-type { margin-top: 0; }
+  h2 .sec { font-family: var(--mono); font-size: 9pt; color: var(--accent); margin-right: 2.5mm; }
+  h3 { font-size: 10.3pt; font-weight: 650; margin: 6mm 0 2mm; page-break-after: avoid; }
+  h4 {
+    font-family: var(--mono); font-size: 8pt; letter-spacing: .1em; text-transform: uppercase;
+    color: var(--muted); font-weight: 600; margin: 4mm 0 1.8mm; page-break-after: avoid;
+  }
+  p { margin: 0 0 2.5mm; max-width: 168mm; }
+  ul, ol { margin: 0 0 3mm; padding-left: 5.5mm; max-width: 168mm; }
+  li { margin-bottom: 1.1mm; }
+  strong { font-weight: 650; }
+  em { color: var(--muted); }
+
+  code {
+    font-family: var(--mono); font-size: .89em; background: var(--surface);
+    padding: .5pt 2pt; border-radius: 2px; word-break: break-word;
+  }
+  pre {
+    font-family: var(--mono); font-size: 7.9pt; line-height: 1.45;
+    background: var(--surface); border-left: 2pt solid var(--accent);
+    padding: 3mm 4mm; margin: 0 0 3mm; white-space: pre-wrap;
+    word-break: break-word; break-inside: avoid;
+  }
+  pre code { background: none; padding: 0; font-size: inherit; }
+  pre .cm { color: var(--faint); }
+  pre .bad { color: var(--gap); }
+  pre .ok { color: var(--good); }
+
+  /* arabic */
+  .ar {
+    direction: rtl; text-align: right; font-family: var(--ar);
+    font-size: 10.2pt; line-height: 1.85; background: var(--surface);
+    border-right: 2.5pt solid var(--accent); padding: 3.5mm 4.5mm;
+    margin: 0 0 4mm; break-inside: avoid;
+  }
+  .ar p { margin: 0 0 2mm; max-width: none; }
+  .ar p:last-child { margin-bottom: 0; }
+  .ar__label {
+    font-family: var(--mono); direction: ltr; text-align: right;
+    font-size: 7.2pt; letter-spacing: .12em; text-transform: uppercase;
+    color: var(--accent); margin: 0 0 2mm; font-weight: 600;
+  }
+  .ar code { direction: ltr; display: inline-block; }
+
+  /* tables */
+  table {
+    width: 100%; border-collapse: collapse; margin: 0 0 3.5mm;
+    font-size: 8.5pt; font-variant-numeric: tabular-nums;
+  }
+  caption {
+    caption-side: top; text-align: left; font-family: var(--mono);
+    font-size: 7.5pt; letter-spacing: .1em; text-transform: uppercase;
+    color: var(--muted); padding-bottom: 1.5mm;
+  }
+  th {
+    text-align: left; font-weight: 650; font-size: 8pt;
+    border-bottom: 1.2pt solid var(--ink); padding: 1.7mm 2mm; vertical-align: bottom;
+  }
+  td { border-bottom: 1px solid var(--hairline); padding: 1.6mm 2mm; vertical-align: top; }
+  tbody tr:nth-child(even) { background: #FAFCFC; }
+  tr { break-inside: avoid; }
+  th.c, td.c { text-align: center; }
+  td.mono, th.mono { font-family: var(--mono); font-size: 7.9pt; }
+  .yes { color: var(--good); font-weight: 650; }
+  .no { color: var(--gap); font-weight: 650; }
+
+  /* endpoint cards */
+  .ep {
+    border: 1px solid var(--line); border-left: 2.5pt solid var(--accent);
+    padding: 3.5mm 4mm 3mm; margin: 0 0 4mm; break-inside: avoid;
+  }
+  .ep--wide { break-inside: auto; }
+  .ep__head { display: flex; align-items: baseline; gap: 2.5mm; margin: 0 0 1.5mm; flex-wrap: wrap; }
+  .ep__url { font-family: var(--mono); font-size: 8.8pt; font-weight: 650; word-break: break-all; }
+  .verb {
+    font-family: var(--mono); font-size: 7.4pt; font-weight: 700; letter-spacing: .08em;
+    color: #FFF; padding: .8mm 2mm; border-radius: 2px;
+  }
+  .verb--get { background: var(--get); }
+  .verb--post { background: var(--post); }
+  .verb--patch { background: var(--patch); }
+  .verb--delete { background: var(--del); }
+  .ep__who {
+    font-family: var(--mono); font-size: 7.6pt; color: var(--muted);
+    margin: 0 0 2.5mm; padding-bottom: 1.5mm; border-bottom: 1px solid var(--hairline);
+  }
+  .ep p:last-child, .ep pre:last-child, .ep ul:last-child { margin-bottom: 0; }
+
+  .chip {
+    display: inline-block; font-family: var(--mono); font-size: 7pt;
+    letter-spacing: .07em; text-transform: uppercase; padding: .7mm 1.7mm;
+    border-radius: 2px; font-weight: 600; white-space: nowrap;
+  }
+  .chip--live { background: #E4EFE9; color: var(--good); }
+  .chip--dep { background: #F6EEDC; color: var(--partial); }
+
+  /* role pills, as the UI should render them */
+  .pill {
+    display: inline-block; font-size: 7.6pt; font-weight: 600;
+    background: #E7EFEF; color: var(--accent-d); border-radius: 9px;
+    padding: .6mm 2.2mm; margin-right: 1.2mm;
+  }
+  .pill--muted { background: var(--hairline); color: var(--muted); }
+
+  .callout {
+    border-left: 2.5pt solid var(--accent); background: var(--surface);
+    padding: 3.5mm 4.5mm; margin: 0 0 4mm; break-inside: avoid;
+  }
+  .callout--warn { border-left-color: var(--partial); background: #FCF8EF; }
+  .callout--good { border-left-color: var(--good); background: #F3F8F5; }
+  .callout--gap { border-left-color: var(--gap); background: #FBF3F1; }
+  .callout p:last-child { margin-bottom: 0; }
+  .callout__label {
+    font-family: var(--mono); font-size: 7.3pt; letter-spacing: .12em;
+    text-transform: uppercase; color: var(--accent); margin: 0 0 1.5mm; font-weight: 600;
+  }
+  .callout--warn .callout__label { color: var(--partial); }
+  .callout--good .callout__label { color: var(--good); }
+  .callout--gap .callout__label { color: var(--gap); }
+
+  .ba { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; margin: 0 0 4mm; break-inside: avoid; }
+  .ba__col { border: 1px solid var(--line); padding: 3mm 3.5mm; }
+  .ba__col h4 { margin-top: 0; }
+  .ba__col--before { border-top: 2.5pt solid var(--faint); }
+  .ba__col--after { border-top: 2.5pt solid var(--good); }
+  .ba__col pre { margin-bottom: 0; border-left-width: 1.5pt; }
+
+  .footer-note {
+    margin-top: 8mm; padding-top: 3mm; border-top: 1px solid var(--line);
+    font-size: 8.3pt; color: var(--faint);
+  }
+
+  /* On a screen this is read in a browser, not printed, so it needs the
+     margins @page only gives to paper. Print output is untouched. */
+  @media screen {
+    body { max-width: 980px; margin: 0 auto; padding: 28px 20px 40px; font-size: 11pt; }
+    pre { font-size: 9.5pt; }
+    table { font-size: 10pt; }
+    .table-wrap { overflow-x: auto; }
+  }
+
+  @media screen and (max-width: 640px) {
+    body { padding: 20px 16px 32px; }
+    .ba, .cover__meta { grid-template-columns: 1fr; }
+    .cover__block { padding: 22px 18px; }
+    .cover__title { font-size: 22pt; }
+    table { display: block; overflow-x: auto; white-space: normal; }
+  }
+</style>
+</head><body>
+
+<section class="cover">
+  <div class="cover__block">
+    <p class="cover__eyebrow">PO-01 … PO-11 · BE-03 … BE-19 · Proposal for approval</p>
+    <h1 class="cover__title">Client Access &amp; Workflow Rules — Backend Proposal</h1>
+    <p class="cover__sub">What the deployed backend (commit 5a93459) actually exposes to client accounts, the
+      proposed authorization design including mixed staff/client accounts, an endpoint-by-endpoint access matrix, the
+      exact contracts for the approved workflow rules, and the details still needing a decision. Nothing here is built
+      yet.</p>
+  </div>
+  <dl class="cover__meta">
+    <div><dt>For</dt><dd>Product Owner · Frontend team · Backend</dd></div>
+    <div><dt>Source verified</dt><dd><code>task-draft</code> at <code>5a93459</code> (read-only)</dd></div>
+    <div><dt>Date</dt><dd>3 December 2026</dd></div>
+  </dl>
+  <div class="callout callout--gap" style="margin-top:7mm">
+    <p class="callout__label">Verification result — confirmed on the deployed code</p>
+    <p><b>BE-03, BE-15 and BE-17 are real.</b> Three more holes were found that were not on the list (section 1): any
+      member, client included, can <b>delete design assets</b> of a post; client accounts can <b>use the AI tools</b>
+      and turn the output into plans and posts; clients can list the <b>attachments and assets of draft posts</b>.</p>
+  </div>
+</section>
+
+<h2><span class="sec">1</span>What a client account can do today</h2>
+<p>"Client account" = every role on that client is Client Owner or Client Reviewer. Platform admins and staff are not affected.</p>
+<table>
+  <thead><tr><th style="width:9%">Ticket</th><th style="width:30%">Finding</th><th>Evidence</th><th class="c" style="width:7%">Sev.</th></tr></thead>
+  <tbody>
+    <tr><td><b>BE-03</b></td><td>Reads tasks, task comments and history; leads, notes and status history; responsibility areas and matrix. <b>Client Owner can also create and edit leads and notes.</b></td><td><code>tasks.controller.ts</code> (TASK_VIEW_ROLES includes clients); <code>leads.controller.ts</code> (GETs unguarded, writes allow CLIENT_OWNER); <code>responsibility-*.controller.ts</code></td><td class="c no">P0</td></tr>
+    <tr><td><b>BE-15</b></td><td>Reads every report, archived ones included, with the agency's <code>notes</code> and the full <code>metrics.leads</code> block (by status, source, lost reason). Client Owner also reads the live overview, leads included.</td><td><code>reports.controller.ts</code> GET list/detail unguarded; <code>reports.service.ts</code> returns the entity as is</td><td class="c no">P0</td></tr>
+    <tr><td><b>BE-17</b></td><td>Creates and edits the Brand Profile (incl. <code>brandNotes</code>, forbidden words, offers).</td><td><code>brand-profiles.controller.ts</code>: no role check at all on POST / PATCH</td><td class="c no">P0</td></tr>
+    <tr><td><b>New</b></td><td><b>Deletes post assets</b> (the design files on a post) — any member, client included.</td><td><code>post-assets.controller.ts</code> DELETE has no role check</td><td class="c no">P0</td></tr>
+    <tr><td><b>New</b></td><td>Uses the <b>AI tools</b> (paid calls), reads every generation, and <b>applies</b> them — which creates content plans and posts.</td><td><code>ai.controller.ts</code>: no role check on any route</td><td class="c no">P0</td></tr>
+    <tr><td><b>New</b></td><td>Lists attachments and assets of <b>draft / internal-review posts</b> (names, links, notes text) though the post itself is hidden.</td><td><code>attachments.service.ts</code> <code>parentExists</code>; <code>post-assets.service.ts</code> <code>findPostAssets</code> — no status check</td><td class="c">P1</td></tr>
+    <tr><td><b>BE-16</b></td><td>Reads campaigns with <code>budget</code>, <code>currency</code>, internal <code>notes</code>, and the campaign overview.</td><td><code>campaigns.controller.ts</code> CAMPAIGN_VIEW_ROLES</td><td class="c">P1</td></tr>
+    <tr><td><b>BE-18</b></td><td>Reads content plans in every status, Draft and Internal Review included.</td><td><code>content-plans.controller.ts</code> GETs unguarded, no filter</td><td class="c">P1</td></tr>
+    <tr><td><b>BE-19</b></td><td>No workspace context: a person who is Designer and Client Owner on the same client is always treated as staff.</td><td><code>CompanyRolesGuard</code> passes if any role matches</td><td class="c">P1</td></tr>
+  </tbody>
+</table>
+<p><i>Already fixed and staying fixed:</i> internal post comments (BE-01), client comments never internal (BE-12), post status only via approval endpoints (BE-02), client file downloads limited to visible posts.</p>
+
+<h2><span class="sec">2</span>Proposed design: one server-side workspace context</h2>
+<p>Every request to <code>/api/companies/:companyId/…</code> is evaluated in exactly one <b>workspace</b> for that company:
+  <code>AGENCY</code> or <code>CLIENT</code>. It is decided on the server from the caller's membership <b>on that company only</b>
+  — a staff role on another client counts for nothing.</p>
+<table>
+  <thead><tr><th style="width:38%">Caller on this company</th><th>Workspace</th></tr></thead>
+  <tbody>
+    <tr><td>Platform Super Admin / Agency Admin</td><td><code>AGENCY</code></td></tr>
+    <tr><td>Only staff roles</td><td><code>AGENCY</code> (a request for <code>CLIENT</code> is refused: 403 <code>WORKSPACE_NOT_HELD</code>)</td></tr>
+    <tr><td>Only client roles</td><td><code>CLIENT</code> — always; a request for <code>AGENCY</code> is refused (403 <code>WORKSPACE_NOT_HELD</code>)</td></tr>
+    <tr><td>Both staff and client roles</td><td>What the request asks for in <code>X-Workspace: agency | client</code>, validated against the roles held. <b>Header missing → see decision D-1.</b></td></tr>
+    <tr><td>No active membership</td><td>403, as today</td></tr>
+  </tbody>
+</table>
+<ul>
+  <li><b>Roles are filtered by workspace.</b> In <code>CLIENT</code> only client roles count; in <code>AGENCY</code> only staff roles. The existing role lists then behave correctly for mixed accounts with no other change — a Designer + Client Owner in the client workspace is just a Client Owner.</li>
+  <li>The response carries <code>X-Workspace: agency|client</code> (the effective one). CORS will allow and expose the header.</li>
+  <li><code>GET /api/me/memberships</code> adds <code>workspaces: ["AGENCY","CLIENT"]</code> per client, so the frontend knows when to show a switch.</li>
+  <li>Implemented once, in a request-scoped resolver used by <code>CompanyRolesGuard</code> and by the services that filter (posts, plans, comments, files, reports) — replacing the current <code>isClientOnlyMember</code> checks.</li>
+  <li>Client-safe <b>response DTOs</b> (explicit field allowlists) for every client-readable resource, so a hidden field can never leak through a new column or relation.</li>
+  <li>Responses: a module closed to the workspace → <b>403</b>. A record of an open module the client may not see (draft post, internal plan, file not on a visible post) → <b>404</b>, so ids cannot be probed.</li>
+</ul>
+
+<h2><span class="sec">3</span>Endpoint access matrix — <code>CLIENT</code> workspace</h2>
+<p>Agency workspace: unchanged except where section 4 says. All paths under <code>/api/companies/:cid</code>.</p>
+<table>
+  <thead><tr><th style="width:36%">Endpoint</th><th style="width:16%">Client today</th><th>Client after</th></tr></thead>
+  <tbody>
+    <tr><td><code>GET posts</code>, <code>GET posts/:id</code></td><td>Visible only</td><td>Unchanged (no Draft / Internal Review)</td></tr>
+    <tr><td><code>GET/POST posts/:id/comments</code></td><td>Fixed (BE-01/12)</td><td>Unchanged</td></tr>
+    <tr><td><code>POST posts/:id/approve | request-changes | reject</code></td><td>Allowed</td><td>Unchanged</td></tr>
+    <tr><td><code>GET posts/:id/approval-logs</code></td><td>Any post</td><td>Visible posts only (404 otherwise)</td></tr>
+    <tr><td><code>GET posts/:id/attachments</code>, <code>GET posts/:id/assets</code></td><td>Any post</td><td>Visible posts only (404 otherwise)</td></tr>
+    <tr><td><code>DELETE posts/:id/assets/:assetId</code></td><td class="no">Allowed (anyone)</td><td><b>Staff only</b> (same roles that add assets) — clients 403</td></tr>
+    <tr><td><code>GET files/:id</code>, <code>…/download-url</code></td><td>Visible-post files</td><td>Unchanged</td></tr>
+    <tr><td><code>GET content-plans</code>, <code>GET content-plans/:id</code></td><td class="no">All statuses</td><td>Client-visible states only (D-4); embedded posts filtered the same way</td></tr>
+    <tr><td><code>GET campaigns</code>, <code>GET campaigns/:id</code></td><td class="no">Full, with budget</td><td>Summary DTO: <code>id, name, status, startDate, endDate</code> (D-3)</td></tr>
+    <tr><td><code>GET campaigns/:id/overview</code></td><td class="no">Allowed</td><td>403</td></tr>
+    <tr><td><code>GET reports</code>, <code>GET reports/:id</code></td><td class="no">All, with notes and lead metrics</td><td>Client-safe DTO, client-visible reports only (D-2)</td></tr>
+    <tr><td><code>GET reports/overview</code></td><td class="no">Client Owner</td><td>403, or client-safe (D-2)</td></tr>
+    <tr><td><code>GET brand-profile</code></td><td>Full</td><td>Client-safe DTO (D-5)</td></tr>
+    <tr><td><code>POST / PATCH brand-profile</code></td><td class="no">Allowed</td><td><b>403</b>. Staff: Account Manager, Supporter, Social Media Manager (D-5)</td></tr>
+    <tr><td><code>GET brand-profile/attachments</code></td><td>403</td><td>Unchanged, or read-only (D-5)</td></tr>
+    <tr><td>Tasks: every route incl. <code>/my</code>, comments, activity, attachments</td><td class="no">Read</td><td><b>403</b></td></tr>
+    <tr><td>Leads: every route incl. notes, history, attachments</td><td class="no">Read; Owner writes</td><td><b>403</b> — reads and writes (D-6)</td></tr>
+    <tr><td>Responsibility areas, options, assignments, matrix</td><td class="no">Read</td><td><b>403</b></td></tr>
+    <tr><td>AI: every route</td><td class="no">Allowed</td><td><b>403</b>. Staff unchanged</td></tr>
+    <tr><td>Members, invitations, automations</td><td>403</td><td>Unchanged</td></tr>
+    <tr><td><code>GET /api/companies</code>, <code>GET /api/me/memberships</code>, notifications</td><td>Own only</td><td>Unchanged (+ <code>workspaces</code> on memberships)</td></tr>
+  </tbody>
+</table>
+<p>There are no search or export endpoints for these modules today; the admin dashboard is platform-admin only; the
+  public report share link already omits notes and will use the same client-safe report DTO.</p>
+
+<h2><span class="sec">4</span>Contracts for the approved workflow rules</h2>
+
+<h3>PO-02 · BE-04 — Task completion and cancelling</h3>
+<ul>
+  <li><code>PATCH tasks/:id/status {DONE}</code> on a task with an <code>approverId</code> → <b>409 <code>REVIEW_ACTIONS_ONLY</code></b>. It closes only through <code>submit-for-review</code> → <code>approve</code>. Tasks with no approver: unchanged. Step flows: unchanged (already step actions only).</li>
+  <li><code>{CANCELED}</code> allowed for: the task's creator; Account Manager, Supporter, Social Media Manager, Art Director, Marketing Manager <b>on that client</b>; platform admins. Others → <b>403 <code>CANCEL_NOT_ALLOWED</code></b>.</li>
+</ul>
+
+<h3>PO-03 · BE-05 — Removing or suspending a member</h3>
+<pre><code>GET /api/companies/:cid/members/:membershipId/holdings
+{ "openTaskSteps": [ { "taskId", "title", "stepOrder", "role" } ],
+  "heldReviews":   [ { "taskId", "title", "stepOrder" } ],
+  "openLeads":     [ { "leadId", "name", "status" } ],
+  "isLastResponsible": false }</code></pre>
+<table>
+  <thead><tr><th style="width:44%">On <code>DELETE members/:id</code>, <code>PATCH members/:id {status: SUSPENDED}</code>, or a role change that removes AM/Supporter</th><th>Answer</th></tr></thead>
+  <tbody>
+    <tr><td>Would leave the client with no active Account Manager or Supporter — <b>admins included</b></td><td>409 <code>LAST_RESPONSIBLE</code></td></tr>
+    <tr><td>A non-admin removing their own membership</td><td>409 <code>CANNOT_REMOVE_SELF</code></td></tr>
+    <tr><td>The person still holds open steps, reviews or leads</td><td>409 <code>MEMBER_HAS_OPEN_WORK</code> with the holdings — reassign first (D-8)</td></tr>
+  </tbody>
+</table>
+
+<h3>PO-11 · BE-08 — Lead assignee</h3>
+<p>On lead create / update, <code>assignedToId</code> must hold Account Manager, Supporter or Sales Agent in an active
+  membership <b>of that client</b>, else <b>422 <code>ASSIGNEE_CANNOT_WORK_LEADS</code></b>. Existing leads keep their assignee
+  until next edited. (Frontend: switch <code>leadAssigneesMustWorkLeads</code> on with the deploy.)</p>
+
+<h3>PO-04 · BE-09 — Content plan lifecycle</h3>
+<p><code>status</code> leaves <code>PATCH content-plans/:id</code> (as for posts). Moves only through these actions, each logged
+  (<code>content_plan_approval_logs</code>) and notified:</p>
+<table>
+  <thead><tr><th style="width:36%">Action</th><th style="width:28%">From → To</th><th>Who</th></tr></thead>
+  <tbody>
+    <tr><td><code>POST …/submit-internal-review</code></td><td>DRAFT → INTERNAL_REVIEW</td><td>Plan editors (AM, Supporter, SMM, Marketing Mgr)</td></tr>
+    <tr><td><code>POST …/internal-request-changes {note}</code></td><td>INTERNAL_REVIEW → DRAFT</td><td>Internal reviewer (D-4)</td></tr>
+    <tr><td><code>POST …/submit-to-client</code></td><td>INTERNAL_REVIEW → CLIENT_REVIEW</td><td>Plan editors</td></tr>
+    <tr><td><code>POST …/approve</code></td><td>CLIENT_REVIEW → APPROVED</td><td>Client Owner, Client Reviewer (client workspace)</td></tr>
+    <tr><td><code>POST …/request-changes {note}</code></td><td>CLIENT_REVIEW → DRAFT</td><td>Client Owner, Client Reviewer</td></tr>
+    <tr><td><code>POST …/archive</code> · <code>…/unarchive</code></td><td>any → ARCHIVED → previous</td><td>Plan editors</td></tr>
+  </tbody>
+</table>
+<p>Clients see <code>CLIENT_REVIEW</code> and <code>APPROVED</code> (and <code>ARCHIVED</code> if it was approved — D-4). Others answer 404.</p>
+
+<h3>PO-05 · BE-10 — Automation-created tasks</h3>
+<ul>
+  <li><code>createdById: null</code>, <code>createdByAutomation: true</code>, <code>automationRuleId</code> on the task; activity and notifications name "Automation".</li>
+  <li>Assignee and approver from the responsibility matrix for the task's area (the same resolver as <code>resolve-approver</code>). No clear answer → D-9.</li>
+  <li>No new task when an open (not Done / Cancelled) automation task exists for the same rule, same post/lead and same purpose: run recorded <code>SKIPPED</code>, reason <code>OPEN_TASK_EXISTS</code>.</li>
+</ul>
+
+<h3>PO-06 · BE-11 — Scheduling a post</h3>
+<pre><code>POST posts/:id/schedule   { "scheduledAt": "2026-12-20T18:00:00+03:00" }   <span class="cm">// APPROVED|SCHEDULED → SCHEDULED</span>
+POST posts/:id/unschedule                                                  <span class="cm">// SCHEDULED → APPROVED</span></code></pre>
+<p>Who: the roles that publish (Account Manager, Supporter, Social Media Manager). <code>scheduledAt</code> must be in the future
+  (422 <code>SCHEDULE_IN_PAST</code>). Rescheduling = scheduling again. <code>publish</code> accepted from SCHEDULED. Logged and
+  notified like the other post actions. <b>No automatic publishing</b> — there is no social-network connection (D-10).</p>
+
+<h3>PO-07 · BE-13 — Notifications</h3>
+<table>
+  <thead><tr><th style="width:26%">Type</th><th>Sent to (never the person who acted)</th></tr></thead>
+  <tbody>
+    <tr><td><code>INVITATION_CREATED</code></td><td>The client's Account Managers and Supporters</td></tr>
+    <tr><td><code>INVITATION_ACCEPTED</code></td><td>The inviter, and the client's Account Managers and Supporters</td></tr>
+    <tr><td><code>REPORT_CREATED</code></td><td>The client's Account Managers and Supporters; Client Owner/Reviewer only if the report is client-visible (D-2)</td></tr>
+  </tbody>
+</table>
+
+<h2><span class="sec">5</span>Decisions needed before building</h2>
+<table>
+  <thead><tr><th style="width:7%">#</th><th>Question</th><th style="width:30%">Recommendation</th></tr></thead>
+  <tbody>
+    <tr><td>D-1</td><td>Mixed staff/client account, request <b>without</b> <code>X-Workspace</code>: which workspace?</td><td><code>CLIENT</code> (least privilege); the frontend always sends the header</td></tr>
+    <tr><td>D-2</td><td>Reports: which are client-visible (all <code>GENERATED</code>, none <code>ARCHIVED</code>?) and which fields? Report overview for clients?</td><td><code>GENERATED</code> only; title, period, summary, post metrics, recommendations — no <code>notes</code>, no lead metrics. Overview: 403</td></tr>
+    <tr><td>D-3</td><td>Campaign summary fields: name, status, start/end date — add objective / description?</td><td>Add <code>objective</code>; no description, audience, notes, budget</td></tr>
+    <tr><td>D-4</td><td>Client-visible plan states; who reviews internally; are approved-then-archived plans still visible?</td><td>CLIENT_REVIEW, APPROVED (+ archived after approval); internal review by Account Manager / Supporter</td></tr>
+    <tr><td>D-5</td><td>Brand profile: which fields may clients read; may they read its attachments? Who edits?</td><td>All except <code>brandNotes</code> and <code>forbiddenWords</code>; attachments read-only yes; edit: AM, Supporter, SMM</td></tr>
+    <tr><td>D-6</td><td>Client Owner today can <b>create and edit leads</b>. Remove all client lead access, writes included?</td><td>Yes, per PO-01</td></tr>
+    <tr><td>D-7</td><td>Post attachments / assets of visible posts stay readable by clients?</td><td>Yes (unchanged)</td></tr>
+    <tr><td>D-8</td><td>Before removal: reassign through the existing screens, or one "hand everything to X" action?</td><td>Add <code>POST members/:id/reassign {toUserId}</code> as well</td></tr>
+    <tr><td>D-9</td><td>Automation task when the matrix has no single answer?</td><td>Create unassigned, notify the client's Account Managers</td></tr>
+    <tr><td>D-10</td><td>Scheduling: any automatic publishing, reminders at the scheduled time?</td><td>No auto-publish; reminder later if wanted</td></tr>
+  </tbody>
+</table>
+
+<h2><span class="sec">6</span>Delivery plan</h2>
+<ol>
+  <li><b>Batch A — P0, no open decision</b> (can start on approval of this document): close tasks, leads (read and write), matrix, AI and post-asset delete to client accounts; brand profile writes to staff; hide reports' <code>notes</code> and lead metrics from clients; hide attachments/assets/logs of hidden posts. Uses today's client-only rule until Batch B.</li>
+  <li><b>Batch B — workspace context</b> (after D-1): resolver, <code>X-Workspace</code>, <code>workspaces</code> on memberships, roles filtered by workspace, client-safe DTOs (after D-2, D-3, D-5).</li>
+  <li><b>Batch C — workflow</b>: PO-02, PO-11, PO-03 (D-8), PO-06, PO-07, then PO-04 (D-4) and PO-05 (D-9).</li>
+</ol>
+<p><b>Tests:</b> isolated accounts — Client Owner, Client Reviewer, staff only, staff + client on the same client, staff +
+  client on different clients, a member of another client — each endpoint of section 3 by list, detail, nested route and
+  direct id; BE-01/02/12 regression; existing staff suites. Run against a production-shaped database, then against the
+  deployed API before BE-03 is called closed.</p>
+<p><b>Deployment / rollback:</b> Batch A and B need no migration (code only — rollback = previous commit). PO-04 adds
+  <code>content_plan_approval_logs</code>, PO-05 adds two task columns, PO-06 none: additive migrations, safe to leave in place on
+  rollback. Nothing is deployed automatically; Finance is untouched.</p>
+<p class="footer-note">Solutions Platform API · Client access and workflow rules — proposal · 3 December 2026</p>
+
+</body></html>

@@ -6,10 +6,11 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { EntityManager, Repository } from 'typeorm';
+import { EntityManager, In, Repository } from 'typeorm';
 
 import { RequestUser } from '../auth/types/request-user.type';
 import { BrandProfile } from '../brand-profiles/entities/brand-profile.entity';
+import { ContentPostStatus } from '../content/enums/content-post-status.enum';
 import { Campaign } from '../campaigns/entities/campaign.entity';
 import { ContentPost } from '../content/entities/content-post.entity';
 import { FileEntity } from '../files/entities/file.entity';
@@ -90,16 +91,43 @@ export class AttachmentsService {
     private readonly storageService: StorageService,
   ) {}
 
+  /**
+   * With `currentUser`, a client account listing a post's attachments is told
+   * a post still in drafting or internal review does not exist — the same
+   * rule the post itself follows.
+   */
   async list(
     companyId: string,
     entityType: AttachmentEntityType,
     entityId: string,
+    currentUser?: RequestUser,
   ) {
     const resolvedId = await this.resolveEntityId(
       companyId,
       entityType,
       entityId,
     );
+
+    if (
+      entityType === AttachmentEntityType.POST &&
+      currentUser &&
+      (await this.membershipsService.isClientOnlyMember(
+        currentUser,
+        companyId,
+      )) &&
+      (await this.postsRepository.count({
+        where: {
+          id: resolvedId,
+          companyId,
+          status: In([
+            ContentPostStatus.DRAFT,
+            ContentPostStatus.IN_INTERNAL_REVIEW,
+          ]),
+        },
+      })) > 0
+    ) {
+      throw new NotFoundException('Post not found');
+    }
 
     const attachments = await this.attachmentsRepository.find({
       where: {
