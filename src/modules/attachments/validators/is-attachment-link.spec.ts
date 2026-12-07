@@ -5,7 +5,7 @@ import { CreateContentPostDto } from '../../content/dto/create-content-post.dto'
 import { CreateLeadDto } from '../../leads/dto/create-lead.dto';
 import { CreateTaskDto } from '../../tasks/dto/create-task.dto';
 import { CreateAttachmentDto } from '../dto/create-attachment.dto';
-import { isAttachmentLink } from './is-attachment-link';
+import { isAttachmentLink, isNetworkPath } from './is-attachment-link';
 
 /**
  * Attachment links: web addresses as before, and now the locations of files
@@ -52,6 +52,20 @@ describe('attachment links', () => {
     '//server/share',
     '\\server\\share',
   ];
+
+  describe('telling a network path from a web address', () => {
+    it.each([
+      ['Z:\\01 - New Server\\Kirby', true],
+      ['z:/projects/brief.pdf', true],
+      ['\\\\server\\shared\\file.pdf', true],
+      ['  \\\\server\\shared  ', true],
+      ['https://drive.google.com/x', false],
+      ['http://example.com/Z:\\x', false],
+      ['', false],
+    ])('%j → %s', (value, expected) => {
+      expect(isNetworkPath(value)).toBe(expected);
+    });
+  });
 
   describe('the rule', () => {
     it.each(ACCEPTED)('accepts %j', (value) => {

@@ -1,4 +1,9 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import {
   Between,
@@ -9,6 +14,7 @@ import {
 } from 'typeorm';
 
 import { RequestUser } from '../auth/types/request-user.type';
+import { assertClientActive } from '../../common/client-status';
 import { ContentPost } from '../content/entities/content-post.entity';
 import { ContentPostStatus } from '../content/enums/content-post-status.enum';
 import { Lead } from '../leads/entities/lead.entity';
@@ -18,6 +24,7 @@ import { LeadStatus } from '../leads/enums/lead-status.enum';
 import { CreateMonthlyReportDto } from './dto/create-monthly-report.dto';
 import { ReportOverviewQueryDto } from './dto/report-overview-query.dto';
 import { Report } from './entities/report.entity';
+import { ReportStatus } from './enums/report-status.enum';
 
 type ReportDateRange = {
   startDate?: Date;
@@ -26,6 +33,8 @@ type ReportDateRange = {
 
 @Injectable()
 export class ReportsService {
+  private readonly logger = new Logger(ReportsService.name);
+
   constructor(
     @InjectRepository(Report)
     private readonly reportsRepository: Repository<Report>,
@@ -80,6 +89,8 @@ export class ReportsService {
     dto: CreateMonthlyReportDto,
     currentUser: RequestUser,
   ): Promise<Report> {
+    await assertClientActive(this.reportsRepository.manager, companyId);
+
     const overview = await this.getOverview(companyId, {
       month: dto.month,
       year: dto.year,
@@ -111,6 +122,66 @@ export class ReportsService {
         createdAt: 'DESC',
       },
     });
+  }
+
+  /**
+   * D-2: what a client account may read — reports marked client visible and
+   * not archived. Anything else answers 404.
+   */
+  async findClientVisible(companyId: string): Promise<Report[]> {
+    return this.reportsRepository.find({
+      where: {
+        companyId,
+        clientVisible: true,
+        status: ReportStatus.GENERATED,
+      },
+      order: { year: 'DESC', month: 'DESC', createdAt: 'DESC' },
+    });
+  }
+
+  async findOneClientVisible(
+    companyId: string,
+    reportId: string,
+  ): Promise<Report> {
+    const report = await this.findOne(companyId, reportId);
+
+    if (!report.clientVisible || report.status !== ReportStatus.GENERATED) {
+      throw new NotFoundException('Report not found');
+    }
+
+    return report;
+  }
+
+  /** D-2: show the report to the client, or take it back. */
+  async setClientVisibility(
+    companyId: string,
+    reportId: string,
+    visible: boolean,
+    currentUser: RequestUser,
+  ): Promise<Report> {
+    const report = await this.findOne(companyId, reportId);
+
+    if (visible && report.status === ReportStatus.ARCHIVED) {
+      throw new ConflictException({
+        statusCode: 409,
+        error: 'Conflict',
+        code: 'REPORT_ARCHIVED',
+        message: 'An archived report cannot be shown to the client',
+      });
+    }
+
+    if (report.clientVisible !== visible) {
+      report.clientVisible = visible;
+      report.clientVisibleAt = visible ? new Date() : null;
+      report.clientVisibleById = visible ? currentUser.id : null;
+      await this.reportsRepository.save(report);
+
+      this.logger.log(
+        `REPORT_CLIENT_VISIBILITY report=${report.id} visible=${visible} by=${currentUser.id}`,
+      );
+    }
+
+    return report;
   }
 
   async findOne(companyId: string, reportId: string): Promise<Report> {

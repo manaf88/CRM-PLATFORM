@@ -7,6 +7,7 @@ import {
 import { DataSource, EntityManager } from 'typeorm';
 
 import { RequestUser } from '../auth/types/request-user.type';
+import { assertClientActive } from '../../common/client-status';
 import { ContentPost } from '../content/entities/content-post.entity';
 import { ContentPlan } from '../content/entities/content-plan.entity';
 import { ContentPlatform } from '../content/enums/content-platform.enum';
@@ -53,6 +54,8 @@ export class AiApplyService {
     currentUser: RequestUser,
   ) {
     return this.dataSource.transaction(async (manager) => {
+      await assertClientActive(manager, companyId);
+
       const generation = await this.getGenerationForUpdate(
         manager,
         companyId,
@@ -79,8 +82,9 @@ export class AiApplyService {
 
       const contentPlanRepository = manager.getRepository(ContentPlan);
       const contentPostRepository = manager.getRepository(ContentPost);
-      const applicationRepository =
-        manager.getRepository(AiGenerationApplication);
+      const applicationRepository = manager.getRepository(
+        AiGenerationApplication,
+      );
 
       const contentPlan = contentPlanRepository.create({
         companyId,
@@ -95,8 +99,7 @@ export class AiApplyService {
         updatedById: currentUser.id,
       });
 
-      const savedContentPlan =
-        await contentPlanRepository.save(contentPlan);
+      const savedContentPlan = await contentPlanRepository.save(contentPlan);
 
       const shouldCreatePosts = dto.createPosts ?? true;
       const savedPosts: ContentPost[] = [];
@@ -111,9 +114,7 @@ export class AiApplyService {
             platform: outputPost.platform,
             caption: outputPost.caption,
             visualBrief: outputPost.visualBrief,
-            scheduledAt: this.parseSuggestedDate(
-              outputPost.suggestedDate,
-            ),
+            scheduledAt: this.parseSuggestedDate(outputPost.suggestedDate),
             createdById: currentUser.id,
             updatedById: currentUser.id,
           });
@@ -126,8 +127,7 @@ export class AiApplyService {
         companyId,
         generationId: generation.id,
         appliedById: currentUser.id,
-        applicationType:
-          AiGenerationApplicationType.CONTENT_PLAN_CREATED,
+        applicationType: AiGenerationApplicationType.CONTENT_PLAN_CREATED,
         sourceIndex: null,
         entityType: 'CONTENT_PLAN',
         entityId: savedContentPlan.id,
@@ -136,8 +136,7 @@ export class AiApplyService {
         },
       });
 
-      const savedApplication =
-        await applicationRepository.save(application);
+      const savedApplication = await applicationRepository.save(application);
 
       return {
         contentPlan: savedContentPlan,
@@ -173,8 +172,9 @@ export class AiApplyService {
       }
 
       const postRepository = manager.getRepository(ContentPost);
-      const applicationRepository =
-        manager.getRepository(AiGenerationApplication);
+      const applicationRepository = manager.getRepository(
+        AiGenerationApplication,
+      );
 
       const post = await postRepository.findOne({
         where: {
@@ -205,8 +205,7 @@ export class AiApplyService {
         },
       });
 
-      const savedApplication =
-        await applicationRepository.save(application);
+      const savedApplication = await applicationRepository.save(application);
 
       return {
         post: savedPost,
@@ -223,6 +222,8 @@ export class AiApplyService {
     currentUser: RequestUser,
   ) {
     return this.dataSource.transaction(async (manager) => {
+      await assertClientActive(manager, companyId);
+
       const generation = await this.getGenerationForUpdate(
         manager,
         companyId,
@@ -250,8 +251,9 @@ export class AiApplyService {
       }
 
       const postRepository = manager.getRepository(ContentPost);
-      const applicationRepository =
-        manager.getRepository(AiGenerationApplication);
+      const applicationRepository = manager.getRepository(
+        AiGenerationApplication,
+      );
 
       const post = postRepository.create({
         companyId,
@@ -261,9 +263,7 @@ export class AiApplyService {
         platform: selectedIdea.platform,
         caption: null,
         visualBrief: selectedIdea.angle,
-        scheduledAt: dto.scheduledAt
-          ? new Date(dto.scheduledAt)
-          : null,
+        scheduledAt: dto.scheduledAt ? new Date(dto.scheduledAt) : null,
         createdById: currentUser.id,
         updatedById: currentUser.id,
       });
@@ -274,8 +274,7 @@ export class AiApplyService {
         companyId,
         generationId: generation.id,
         appliedById: currentUser.id,
-        applicationType:
-          AiGenerationApplicationType.POST_IDEA_CREATED,
+        applicationType: AiGenerationApplicationType.POST_IDEA_CREATED,
         sourceIndex: dto.ideaIndex,
         entityType: 'POST',
         entityId: savedPost.id,
@@ -284,8 +283,7 @@ export class AiApplyService {
         },
       });
 
-      const savedApplication =
-        await applicationRepository.save(application);
+      const savedApplication = await applicationRepository.save(application);
 
       return {
         post: savedPost,
@@ -341,15 +339,15 @@ export class AiApplyService {
     companyId: string,
     generationId: string,
   ): Promise<void> {
-    const applicationRepository =
-      manager.getRepository(AiGenerationApplication);
+    const applicationRepository = manager.getRepository(
+      AiGenerationApplication,
+    );
 
     const existingApplication = await applicationRepository.findOne({
       where: {
         companyId,
         generationId,
-        applicationType:
-          AiGenerationApplicationType.CONTENT_PLAN_CREATED,
+        applicationType: AiGenerationApplicationType.CONTENT_PLAN_CREATED,
       },
     });
 
@@ -420,9 +418,7 @@ export class AiApplyService {
     };
   }
 
-  private parseCaptionOutput(
-    output: Record<string, unknown> | null,
-  ): string[] {
+  private parseCaptionOutput(output: Record<string, unknown> | null): string[] {
     if (!this.isRecord(output) || !Array.isArray(output.captions)) {
       throw new BadRequestException(
         'AI caption output must include captions array',
@@ -473,9 +469,7 @@ export class AiApplyService {
     const value = object[key];
 
     if (typeof value !== 'number' || Number.isNaN(value)) {
-      throw new BadRequestException(
-        `AI generation input is missing ${key}`,
-      );
+      throw new BadRequestException(`AI generation input is missing ${key}`);
     }
 
     return value;
@@ -523,9 +517,7 @@ export class AiApplyService {
 
     const normalized = value.trim().toUpperCase();
 
-    if (
-      Object.values(ContentType).includes(normalized as ContentType)
-    ) {
+    if (Object.values(ContentType).includes(normalized as ContentType)) {
       return normalized as ContentType;
     }
 
@@ -540,9 +532,7 @@ export class AiApplyService {
     const normalized = value.trim().toUpperCase();
 
     if (
-      Object.values(ContentPlatform).includes(
-        normalized as ContentPlatform,
-      )
+      Object.values(ContentPlatform).includes(normalized as ContentPlatform)
     ) {
       return normalized as ContentPlatform;
     }
@@ -555,10 +545,9 @@ export class AiApplyService {
       return null;
     }
 
-    const date =
-      /^\d{4}-\d{2}-\d{2}$/.test(value)
-        ? new Date(`${value}T09:00:00.000Z`)
-        : new Date(value);
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(value)
+      ? new Date(`${value}T09:00:00.000Z`)
+      : new Date(value);
 
     if (Number.isNaN(date.getTime())) {
       return null;
@@ -568,10 +557,6 @@ export class AiApplyService {
   }
 
   private isRecord(value: unknown): value is Record<string, unknown> {
-    return (
-      typeof value === 'object' &&
-      value !== null &&
-      !Array.isArray(value)
-    );
+    return typeof value === 'object' && value !== null && !Array.isArray(value);
   }
 }

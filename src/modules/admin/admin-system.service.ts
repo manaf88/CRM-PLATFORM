@@ -46,6 +46,12 @@ export class AdminSystemService {
       scheduler: 'NOT_IMPLEMENTED' as const,
       email: this.checkEmail(),
       ai: this.checkAi(),
+      // Which build is running: set GIT_COMMIT when the image is built or the
+      // service started. Null means the deploy did not pass it on.
+      version: {
+        commit: process.env.GIT_COMMIT ?? null,
+        builtAt: process.env.BUILD_TIME ?? null,
+      },
       checkedAt: new Date().toISOString(),
     };
   }

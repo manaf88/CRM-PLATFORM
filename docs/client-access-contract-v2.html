@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Client Access Contract v2</title>
+<style>
+  :root {
+    --ink:      #191C21;
+    --muted:    #5E6672;
+    --faint:    #8A9199;
+    --line:     #DCE0E3;
+    --hairline: #EDF0F1;
+    --surface:  #F4F7F7;
+    --accent:   #0F5D62;
+    --accent-d: #0A4347;
+    --good:     #2C6A4E;
+    --partial:  #8A6212;
+    --gap:      #9C382A;
+    --get:      #1F5C8B;
+    --post:     #2C6A4E;
+    --patch:    #8A6212;
+    --del:      #9C382A;
+
+    --serif: Georgia, "Iowan Old Style", "Palatino Linotype", Palatino, serif;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: "Cascadia Mono", Consolas, "SF Mono", Menlo, "DejaVu Sans Mono", monospace;
+    --ar: "Segoe UI", Tahoma, "Noto Naskh Arabic", "Traditional Arabic", Arial, sans-serif;
+  }
+
+  @page { size: A4; margin: 16mm 14mm 14mm; }
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0; background: #FFF; color: var(--ink);
+    font-family: var(--sans); font-size: 9.5pt; line-height: 1.55;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+
+  .cover { page-break-after: always; padding-top: 3mm; }
+  .cover__block { background: var(--accent); color: #FFF; padding: 15mm 12mm 13mm; }
+  .cover__eyebrow {
+    font-family: var(--mono); font-size: 8pt; letter-spacing: .18em;
+    text-transform: uppercase; color: #A7CFD1; margin: 0 0 7mm;
+  }
+  .cover__title { font-family: var(--serif); font-size: 27pt; line-height: 1.1; font-weight: 400; margin: 0 0 3mm; }
+  .cover__title-ar { font-family: var(--ar); font-size: 18pt; margin: 0 0 5mm; direction: rtl; color: #DCEDEE; }
+  .cover__sub { font-size: 10.8pt; line-height: 1.5; color: #CFE3E4; margin: 0; max-width: 118mm; }
+  .cover__meta {
+    margin-top: 11mm; display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 6mm; border-top: 1px solid var(--line); padding-top: 5mm;
+  }
+  .cover__meta dt {
+    font-family: var(--mono); font-size: 7.4pt; letter-spacing: .13em;
+    text-transform: uppercase; color: var(--faint); margin: 0 0 1.5mm;
+  }
+  .cover__meta dd { margin: 0; font-size: 9.5pt; }
+
+  h2 {
+    font-family: var(--serif); font-size: 14pt; font-weight: 400;
+    margin: 9mm 0 3mm; padding-bottom: 1.5mm; border-bottom: 1px solid var(--line);
+    page-break-after: avoid;
+  }
+  h2:first-of-type { margin-top: 0; }
+  h2 .sec { font-family: var(--mono); font-size: 9pt; color: var(--accent); margin-right: 2.5mm; }
+  h3 { font-size: 10.3pt; font-weight: 650; margin: 6mm 0 2mm; page-break-after: avoid; }
+  h4 {
+    font-family: var(--mono); font-size: 8pt; letter-spacing: .1em; text-transform: uppercase;
+    color: var(--muted); font-weight: 600; margin: 4mm 0 1.8mm; page-break-after: avoid;
+  }
+  p { margin: 0 0 2.5mm; max-width: 168mm; }
+  ul, ol { margin: 0 0 3mm; padding-left: 5.5mm; max-width: 168mm; }
+  li { margin-bottom: 1.1mm; }
+  strong { font-weight: 650; }
+  em { color: var(--muted); }
+
+  code {
+    font-family: var(--mono); font-size: .89em; background: var(--surface);
+    padding: .5pt 2pt; border-radius: 2px; word-break: break-word;
+  }
+  pre {
+    font-family: var(--mono); font-size: 7.9pt; line-height: 1.45;
+    background: var(--surface); border-left: 2pt solid var(--accent);
+    padding: 3mm 4mm; margin: 0 0 3mm; white-space: pre-wrap;
+    word-break: break-word; break-inside: avoid;
+  }
+  pre code { background: none; padding: 0; font-size: inherit; }
+  pre .cm { color: var(--faint); }
+  pre .bad { color: var(--gap); }
+  pre .ok { color: var(--good); }
+
+  /* arabic */
+  .ar {
+    direction: rtl; text-align: right; font-family: var(--ar);
+    font-size: 10.2pt; line-height: 1.85; background: var(--surface);
+    border-right: 2.5pt solid var(--accent); padding: 3.5mm 4.5mm;
+    margin: 0 0 4mm; break-inside: avoid;
+  }
+  .ar p { margin: 0 0 2mm; max-width: none; }
+  .ar p:last-child { margin-bottom: 0; }
+  .ar__label {
+    font-family: var(--mono); direction: ltr; text-align: right;
+    font-size: 7.2pt; letter-spacing: .12em; text-transform: uppercase;
+    color: var(--accent); margin: 0 0 2mm; font-weight: 600;
+  }
+  .ar code { direction: ltr; display: inline-block; }
+
+  /* tables */
+  table {
+    width: 100%; border-collapse: collapse; margin: 0 0 3.5mm;
+    font-size: 8.5pt; font-variant-numeric: tabular-nums;
+  }
+  caption {
+    caption-side: top; text-align: left; font-family: var(--mono);
+    font-size: 7.5pt; letter-spacing: .1em; text-transform: uppercase;
+    color: var(--muted); padding-bottom: 1.5mm;
+  }
+  th {
+    text-align: left; font-weight: 650; font-size: 8pt;
+    border-bottom: 1.2pt solid var(--ink); padding: 1.7mm 2mm; vertical-align: bottom;
+  }
+  td { border-bottom: 1px solid var(--hairline); padding: 1.6mm 2mm; vertical-align: top; }
+  tbody tr:nth-child(even) { background: #FAFCFC; }
+  tr { break-inside: avoid; }
+  th.c, td.c { text-align: center; }
+  td.mono, th.mono { font-family: var(--mono); font-size: 7.9pt; }
+  .yes { color: var(--good); font-weight: 650; }
+  .no { color: var(--gap); font-weight: 650; }
+
+  /* endpoint cards */
+  .ep {
+    border: 1px solid var(--line); border-left: 2.5pt solid var(--accent);
+    padding: 3.5mm 4mm 3mm; margin: 0 0 4mm; break-inside: avoid;
+  }
+  .ep--wide { break-inside: auto; }
+  .ep__head { display: flex; align-items: baseline; gap: 2.5mm; margin: 0 0 1.5mm; flex-wrap: wrap; }
+  .ep__url { font-family: var(--mono); font-size: 8.8pt; font-weight: 650; word-break: break-all; }
+  .verb {
+    font-family: var(--mono); font-size: 7.4pt; font-weight: 700; letter-spacing: .08em;
+    color: #FFF; padding: .8mm 2mm; border-radius: 2px;
+  }
+  .verb--get { background: var(--get); }
+  .verb--post { background: var(--post); }
+  .verb--patch { background: var(--patch); }
+  .verb--delete { background: var(--del); }
+  .ep__who {
+    font-family: var(--mono); font-size: 7.6pt; color: var(--muted);
+    margin: 0 0 2.5mm; padding-bottom: 1.5mm; border-bottom: 1px solid var(--hairline);
+  }
+  .ep p:last-child, .ep pre:last-child, .ep ul:last-child { margin-bottom: 0; }
+
+  .chip {
+    display: inline-block; font-family: var(--mono); font-size: 7pt;
+    letter-spacing: .07em; text-transform: uppercase; padding: .7mm 1.7mm;
+    border-radius: 2px; font-weight: 600; white-space: nowrap;
+  }
+  .chip--live { background: #E4EFE9; color: var(--good); }
+  .chip--dep { background: #F6EEDC; color: var(--partial); }
+
+  /* role pills, as the UI should render them */
+  .pill {
+    display: inline-block; font-size: 7.6pt; font-weight: 600;
+    background: #E7EFEF; color: var(--accent-d); border-radius: 9px;
+    padding: .6mm 2.2mm; margin-right: 1.2mm;
+  }
+  .pill--muted { background: var(--hairline); color: var(--muted); }
+
+  .callout {
+    border-left: 2.5pt solid var(--accent); background: var(--surface);
+    padding: 3.5mm 4.5mm; margin: 0 0 4mm; break-inside: avoid;
+  }
+  .callout--warn { border-left-color: var(--partial); background: #FCF8EF; }
+  .callout--good { border-left-color: var(--good); background: #F3F8F5; }
+  .callout--gap { border-left-color: var(--gap); background: #FBF3F1; }
+  .callout p:last-child { margin-bottom: 0; }
+  .callout__label {
+    font-family: var(--mono); font-size: 7.3pt; letter-spacing: .12em;
+    text-transform: uppercase; color: var(--accent); margin: 0 0 1.5mm; font-weight: 600;
+  }
+  .callout--warn .callout__label { color: var(--partial); }
+  .callout--good .callout__label { color: var(--good); }
+  .callout--gap .callout__label { color: var(--gap); }
+
+  .ba { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; margin: 0 0 4mm; break-inside: avoid; }
+  .ba__col { border: 1px solid var(--line); padding: 3mm 3.5mm; }
+  .ba__col h4 { margin-top: 0; }
+  .ba__col--before { border-top: 2.5pt solid var(--faint); }
+  .ba__col--after { border-top: 2.5pt solid var(--good); }
+  .ba__col pre { margin-bottom: 0; border-left-width: 1.5pt; }
+
+  .footer-note {
+    margin-top: 8mm; padding-top: 3mm; border-top: 1px solid var(--line);
+    font-size: 8.3pt; color: var(--faint);
+  }
+
+  /* On a screen this is read in a browser, not printed, so it needs the
+     margins @page only gives to paper. Print output is untouched. */
+  @media screen {
+    body { max-width: 980px; margin: 0 auto; padding: 28px 20px 40px; font-size: 11pt; }
+    pre { font-size: 9.5pt; }
+    table { font-size: 10pt; }
+    .table-wrap { overflow-x: auto; }
+  }
+
+  @media screen and (max-width: 640px) {
+    body { padding: 20px 16px 32px; }
+    .ba, .cover__meta { grid-template-columns: 1fr; }
+    .cover__block { padding: 22px 18px; }
+    .cover__title { font-size: 22pt; }
+    table { display: block; overflow-x: auto; white-space: normal; }
+  }
+</style>
+</head><body>
+
+<section class="cover">
+  <div class="cover__block">
+    <p class="cover__eyebrow">PO-01 · Decisions D-1, D-2, D-3, D-5, D-6 · Contract for approval</p>
+    <h1 class="cover__title">Client Access — API Contract v2</h1>
+    <p class="cover__sub">The exact API behaviour, migrations, tests and frontend work that follow from the Product Owner's
+      answers of 3 December. D-3 and D-6 are already live; D-1, D-2 and D-5 are specified here and wait for approval of
+      this contract. Two points need a short answer (section 6).</p>
+  </div>
+  <dl class="cover__meta">
+    <div><dt>For</dt><dd>Product Owner · Frontend team</dd></div>
+    <div><dt>Backend</dt><dd><code>task-draft</code> at <code>55b22ff</code></dd></div>
+    <div><dt>Date</dt><dd>3 December 2026</dd></div>
+  </dl>
+  <div class="callout callout--gap" style="margin-top:7mm">
+    <p class="callout__label">One leak found while checking D-2</p>
+    <p>The <b>public report share link</b> (<code>GET /api/public/reports/:token</code>) returns the full <code>metrics</code>,
+      lead figures included, to anyone holding the link. It is fixed by the same client-safe report view (section 3) and
+      is the first thing we would ship.</p>
+  </div>
+</section>
+
+<h2><span class="sec">1</span>Status of the five decisions</h2>
+<table>
+  <thead><tr><th style="width:10%">Decision</th><th style="width:16%">Status</th><th>What</th></tr></thead>
+  <tbody>
+    <tr><td><b>D-3</b></td><td class="yes">Live (55b22ff)</td><td>Client campaign responses are <code>{ id, companyId, name, status, startDate, endDate }</code> from a dedicated view; the overview is 403. Nothing else is serialized.</td></tr>
+    <tr><td><b>D-6</b></td><td class="yes">Live (55b22ff)</td><td>Every lead route, notes, history and lead attachments: 403 for client accounts, reads and writes. There is no lead export or delete endpoint.</td></tr>
+    <tr><td><b>D-2</b></td><td style="color:var(--partial);font-weight:650">Contract — §3</td><td>Partly live: notes and lead metrics already hidden from client accounts. Missing: the "client visible" flag, recommendations, the share link.</td></tr>
+    <tr><td><b>D-5</b></td><td style="color:var(--partial);font-weight:650">Contract — §4</td><td>Partly live: clients cannot create or edit (BE-17), attachments stay closed. Missing: the field allowlist.</td></tr>
+    <tr><td><b>D-1</b></td><td style="color:var(--partial);font-weight:650">Contract — §2</td><td>Not built.</td></tr>
+  </tbody>
+</table>
+
+<h2><span class="sec">2</span>D-1 — Workspace context</h2>
+<p>Header on every request to <code>/api/companies/:companyId/…</code>:</p>
+<pre><code>X-Workspace-Context: AGENCY | CLIENT</code></pre>
+<table>
+  <thead><tr><th style="width:40%">Caller's roles on <b>this</b> company</th><th style="width:22%">Header missing</th><th>Header sent</th></tr></thead>
+  <tbody>
+    <tr><td>Staff roles only</td><td>AGENCY</td><td><code>AGENCY</code> ok · <code>CLIENT</code> → 403 <code>WORKSPACE_NOT_HELD</code></td></tr>
+    <tr><td>Client roles only</td><td>CLIENT</td><td><code>CLIENT</code> ok · <code>AGENCY</code> → 403 <code>WORKSPACE_NOT_HELD</code></td></tr>
+    <tr><td><b>Both</b></td><td><b>400 <code>WORKSPACE_CONTEXT_REQUIRED</code></b></td><td>Either, as chosen</td></tr>
+    <tr><td>Platform Super / Agency Admin</td><td>AGENCY</td><td><code>AGENCY</code> ok · <code>CLIENT</code> → 403</td></tr>
+    <tr><td>No active membership</td><td colspan="2">403, as today (no cross-company access)</td></tr>
+    <tr><td>Any other value</td><td colspan="2">400 <code>WORKSPACE_CONTEXT_INVALID</code></td></tr>
+  </tbody>
+</table>
+<ul>
+  <li><b>Only roles of the chosen workspace count.</b> A Designer + Client Owner in <code>CLIENT</code> is a Client Owner everywhere (tasks 403, client views); in <code>AGENCY</code> a Designer (no client actions such as approving a post as the client).</li>
+  <li>Responses carry <code>X-Workspace-Context</code> with the effective value; CORS allows and exposes it.</li>
+  <li><b>Not affected</b> (no company in the path): <code>/api/auth/*</code>, <code>/api/me/*</code>, <code>/api/companies</code> (list), <code>/api/notifications</code>, <code>/api/public/*</code>, <code>/api/finance/*</code>, <code>/api/admin/*</code>, <code>/api/users</code>.</li>
+  <li><b>Workspace discovery:</b> <code>GET /api/me/memberships</code> adds per client <code>"workspaces": ["AGENCY", "CLIENT"]</code> (one or both).</li>
+  <li>Validated once per request in the company guard; every role check and client filter then reads the resolved workspace. No client-supplied value is trusted without that check.</li>
+</ul>
+
+<h2><span class="sec">3</span>D-2 — Client-visible reports</h2>
+<h3>Migration</h3>
+<pre><code>reports.client_visible      boolean   NOT NULL DEFAULT false
+reports.client_visible_at   timestamptz NULL
+reports.client_visible_by_id uuid NULL → users(id) ON DELETE SET NULL</code></pre>
+<p><b>Every existing report starts hidden</b> from clients ("Generated alone does not grant visibility"). An Account Manager
+  shows the ones clients should see. Additive; rollback leaves the columns unused.</p>
+<h3>Endpoints</h3>
+<pre><code>POST /api/companies/:cid/reports/:reportId/client-visibility   { "visible": true }
+<span class="cm">// Account Manager, Supporter. 409 REPORT_ARCHIVED for an archived report. Logged; returns the report.</span></code></pre>
+<table>
+  <thead><tr><th style="width:40%">Client workspace</th><th>Behaviour</th></tr></thead>
+  <tbody>
+    <tr><td><code>GET reports</code></td><td>Only <code>clientVisible = true</code> and status <code>GENERATED</code></td></tr>
+    <tr><td><code>GET reports/:id</code></td><td>Same rule; otherwise <b>404</b></td></tr>
+    <tr><td><code>GET reports/overview</code> (client dashboard)</td><td>Post metrics only</td></tr>
+    <tr><td>Public share link</td><td>Client-safe view; a link only works while the report is client-visible and not archived; creating a link requires <code>clientVisible</code> (409 <code>REPORT_NOT_CLIENT_VISIBLE</code>)</td></tr>
+    <tr><td><code>REPORT_CREATED</code> notification</td><td>To clients only when a report becomes visible (PO-07)</td></tr>
+  </tbody>
+</table>
+<h3>Client-safe report view (allowlist)</h3>
+<pre><code>{ id, companyId, month, year, title, summary, status, createdAt, updatedAt,
+  metrics: { posts: { … } },            <span class="cm">// post counts and post performance only</span>
+  recommendations: [ … ] }               <span class="cm">// only those built from post data (B-2)</span></code></pre>
+<p>Never: <code>notes</code>, <code>metrics.leads</code> (counts, conversion, won/lost, won value, loss reasons), creator, any financial field.
+  Staff responses gain <code>clientVisible</code>, <code>clientVisibleAt</code>, <code>clientVisibleById</code>.</p>
+<p><i>Note:</i> the platform has no reach / impressions / follower data today (no social-network connection); those metrics
+  appear in the client view automatically when they are added under <code>metrics.posts</code> or a new allowed key.</p>
+
+<h2><span class="sec">4</span>D-5 — Brand profile for clients</h2>
+<p>Client-workspace <code>GET brand-profile</code> returns an allowlist; staff unchanged. Create / edit stay staff-only (live);
+  brand-profile attachments stay closed to clients until a file-access policy is approved (live).</p>
+<table>
+  <thead><tr><th style="width:30%">Approved item</th><th style="width:26%">Exists today</th><th>Client view</th></tr></thead>
+  <tbody>
+    <tr><td>Brand name, description</td><td class="yes">Yes</td><td><code>brandName</code>, <code>description</code></td></tr>
+    <tr><td>Brand colors</td><td class="yes">Yes</td><td><code>colors</code></td></tr>
+    <tr><td>Logo</td><td class="no">No field</td><td>See B-1</td></tr>
+    <tr><td>Typography</td><td class="no">No field</td><td>See B-1</td></tr>
+    <tr><td>Website, social links</td><td class="no">No field</td><td>See B-1</td></tr>
+    <tr><td>Brand guidelines</td><td class="no">No field</td><td>See B-1</td></tr>
+  </tbody>
+</table>
+<p>Never in the client view: <code>industry</code>, <code>targetAudience</code>, <code>toneOfVoice</code>, <code>languages</code>, <code>services</code>
+  (with price ranges), <code>offers</code>, <code>serviceAreas</code>, <code>ctaPreferences</code>, <code>forbiddenWords</code>, <code>brandNotes</code>,
+  creator / editor ids.</p>
+
+<h2><span class="sec">5</span>Tests and frontend dependencies</h2>
+<table>
+  <thead><tr><th style="width:50%">Authorization tests (real database, isolated accounts)</th><th>Frontend dependency</th></tr></thead>
+  <tbody>
+    <tr><td>Client Owner, Client Reviewer, staff only, staff + client on the same client (with each header and without), staff + client on different clients, a member of another client</td><td>Send <code>X-Workspace-Context</code> on every company request; show a workspace switch when <code>workspaces</code> has both; handle 400 <code>WORKSPACE_CONTEXT_REQUIRED</code> by asking</td></tr>
+    <tr><td>Reports: hidden by default; shown after the flag; archived hidden; 404 by id when hidden; share link refused / closed; no lead fields anywhere in client responses</td><td>"Visible to client" toggle on report detail (AM / Supporter); share action only on visible reports</td></tr>
+    <tr><td>Brand profile: client response keys are exactly the allowlist; writes 403; attachments 403</td><td>Client brand view reads only those fields</td></tr>
+    <tr><td>Regression: BE-01, BE-02, BE-12, BE-15, BE-16, BE-17, BE-18, campaigns, leads, staff suites</td><td>—</td></tr>
+  </tbody>
+</table>
+
+<h2><span class="sec">6</span>Two short answers needed</h2>
+<table>
+  <thead><tr><th style="width:7%">#</th><th>Question</th><th style="width:34%">Recommendation</th></tr></thead>
+  <tbody>
+    <tr><td>B-1</td><td>Logo, typography, website / social links and brand guidelines do not exist in the brand profile. Add them now (migration: <code>logoFileId</code>, <code>typography</code>, <code>websiteUrl</code>, <code>socialLinks</code>, <code>guidelinesFileId</code>), and is everything staff saves there "approved", or do clients see a field only after staff mark it approved?</td><td>Add the fields now; what staff save in them is the approved version; the logo and guidelines files become readable by clients as part of this</td></tr>
+    <tr><td>B-2</td><td>Report recommendations are generated text; some are built from lead figures ("increase lead conversion"). Drop those from the client view?</td><td>Yes — clients get only the recommendations built from post data</td></tr>
+  </tbody>
+</table>
+<p><b>Still open from the first proposal:</b> D-4 (plan lifecycle roles), D-7, D-8, D-9, D-10, and approval of the PO-05,
+  PO-06 and PO-07 contracts.</p>
+
+<h2><span class="sec">7</span>Delivery and deployment</h2>
+<ol>
+  <li>Share-link fix (client-safe view on the public link) — no migration.</li>
+  <li>D-2 report visibility — one additive migration.</li>
+  <li>D-5 client brand view — no migration (plus B-1 fields if approved: one additive migration).</li>
+  <li>D-1 workspace context — no migration. <b>Frontend must ship the header first</b>, or mixed staff/client accounts receive 400 on every company request.</li>
+</ol>
+<p>Nothing is deployed automatically; each step is a separate commit; rollback = previous commit (added columns stay unused). Finance untouched.</p>
+<p class="footer-note">Solutions Platform API · Client access — API contract v2 · 3 December 2026</p>
+
+</body></html>

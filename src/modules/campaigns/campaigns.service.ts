@@ -7,6 +7,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Brackets, DataSource, Repository } from 'typeorm';
 
 import { RequestUser } from '../auth/types/request-user.type';
+import { assertClientActive } from '../../common/client-status';
 import { AttachmentsService } from '../attachments/attachments.service';
 import { AttachmentEntityType } from '../attachments/enums/attachment-entity-type.enum';
 import { ContentPost } from '../content/entities/content-post.entity';
@@ -47,6 +48,7 @@ export class CampaignsService {
     dto: CreateCampaignDto,
     currentUser: RequestUser,
   ): Promise<Campaign> {
+    await assertClientActive(this.campaignsRepository.manager, companyId);
     this.validateDateRange(dto.startDate, dto.endDate);
 
     const campaign = this.campaignsRepository.create({

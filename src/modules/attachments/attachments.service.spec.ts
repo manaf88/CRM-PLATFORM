@@ -286,6 +286,43 @@ describe('AttachmentsService', () => {
       });
     });
 
+    it('refuses a network path on a post, which the client sees', async () => {
+      const { service, manager, saved } = build({});
+
+      for (const url of [
+        'Z:\\Clients\\brief.pdf',
+        '\\\\server\\share\\brief.pdf',
+      ]) {
+        await expect(
+          service.attachMany(manager as never, {
+            companyId: COMPANY,
+            entityType: AttachmentEntityType.POST,
+            entityId: 'post-1',
+            links: [{ url }],
+            uploadedById: 'user-1',
+          }),
+        ).rejects.toMatchObject({
+          response: { code: 'ATTACHMENT_PATH_NOT_ALLOWED' },
+        });
+      }
+
+      expect(saved).toHaveLength(0);
+    });
+
+    it('still keeps network paths on tasks', async () => {
+      const { service, manager, saved } = build({});
+
+      await service.attachMany(manager as never, {
+        companyId: COMPANY,
+        entityType: AttachmentEntityType.TASK,
+        entityId: TASK,
+        links: [{ url: 'Z:\\Clients\\brief.pdf' }],
+        uploadedById: 'user-1',
+      });
+
+      expect(saved).toHaveLength(1);
+    });
+
     it('refuses a request carrying nothing', async () => {
       const { service } = build({});
 

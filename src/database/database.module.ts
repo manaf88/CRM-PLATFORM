@@ -14,6 +14,7 @@ import { AddVideoRoles1790600000000 } from './migrations/1790600000000-AddVideoR
 import { AddSupportMarketingDeveloperRoles1790700000000 } from './migrations/1790700000000-AddSupportMarketingDeveloperRoles';
 import { FinanceFoundation1790800000000 } from './migrations/1790800000000-FinanceFoundation';
 import { AuthSessions1790900000000 } from './migrations/1790900000000-AuthSessions';
+import { ClientReportVisibility1791000000000 } from './migrations/1791000000000-ClientReportVisibility';
 
 @Module({
   imports: [
@@ -45,6 +46,7 @@ import { AuthSessions1790900000000 } from './migrations/1790900000000-AuthSessio
           AddSupportMarketingDeveloperRoles1790700000000,
           FinanceFoundation1790800000000,
           AuthSessions1790900000000,
+          ClientReportVisibility1791000000000,
         ],
 
         // Production has no other way to change the schema — there is no

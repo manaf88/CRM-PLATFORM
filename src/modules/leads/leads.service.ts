@@ -10,6 +10,7 @@ import { Brackets, DataSource, Repository } from 'typeorm';
 
 import { AutomationEngineService } from '../automations/automation-engine.service';
 import { RequestUser } from '../auth/types/request-user.type';
+import { assertClientActive } from '../../common/client-status';
 import { AttachmentsService } from '../attachments/attachments.service';
 import { LEAD_WORKER_ROLES } from '../memberships/enums/role-groups';
 import { AttachmentEntityType } from '../attachments/enums/attachment-entity-type.enum';
@@ -54,6 +55,7 @@ export class LeadsService {
     dto: CreateLeadDto,
     currentUser: RequestUser,
   ): Promise<Lead> {
+    await assertClientActive(this.leadsRepository.manager, companyId);
     await this.validateAssignedUser(companyId, dto.assignedToId);
 
     const lead = this.leadsRepository.create({

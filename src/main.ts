@@ -83,8 +83,10 @@ async function bootstrap() {
       'ngrok-skip-browser-warning',
       // Finance: ties a request to its audit entries and error.
       'X-Correlation-Id',
+      // Which side of a client the request is made from (D-1).
+      'X-Workspace-Context',
     ],
-    exposedHeaders: ['X-Correlation-Id'],
+    exposedHeaders: ['X-Correlation-Id', 'X-Workspace-Context'],
   });
 
   app.useGlobalPipes(

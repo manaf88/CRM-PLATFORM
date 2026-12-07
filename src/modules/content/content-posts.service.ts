@@ -7,6 +7,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, FindOptionsWhere, In, Not, Repository } from 'typeorm';
 
 import { RequestUser } from '../auth/types/request-user.type';
+import { assertClientActive } from '../../common/client-status';
 import { AttachmentsService } from '../attachments/attachments.service';
 import { AttachmentEntityType } from '../attachments/enums/attachment-entity-type.enum';
 import { CompaniesService } from '../companies/companies.service';
@@ -48,6 +49,7 @@ export class ContentPostsService {
     currentUser: RequestUser,
   ): Promise<ContentPost> {
     await this.companiesService.findOneById(companyId);
+    await assertClientActive(this.contentPostsRepository.manager, companyId);
 
     if (dto.contentPlanId) {
       await this.ensureContentPlanBelongsToCompany(

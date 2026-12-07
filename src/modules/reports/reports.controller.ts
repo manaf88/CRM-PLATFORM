@@ -18,6 +18,7 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import type { RequestUser } from '../auth/types/request-user.type';
 import { CreateMonthlyReportDto } from './dto/create-monthly-report.dto';
 import { ReportOverviewQueryDto } from './dto/report-overview-query.dto';
+import { SetReportClientVisibilityDto } from './dto/set-report-client-visibility.dto';
 import { ReportSharesService } from './report-shares.service';
 import { ReportsService } from './reports.service';
 import { clientMetrics, clientReportView } from '../../common/client-views';
@@ -122,11 +123,13 @@ export class ReportsController {
     @Param('companyId', ParseUUIDPipe) companyId: string,
     @CurrentUser() currentUser: RequestUser,
   ) {
-    const reports = await this.reportsService.findAll(companyId);
+    if (await this.isClient(currentUser, companyId)) {
+      const visible = await this.reportsService.findClientVisible(companyId);
 
-    return (await this.isClient(currentUser, companyId))
-      ? reports.map(clientReportView)
-      : reports;
+      return visible.map(clientReportView);
+    }
+
+    return this.reportsService.findAll(companyId);
   }
 
   @Get(':reportId')
@@ -135,11 +138,35 @@ export class ReportsController {
     @Param('reportId', ParseUUIDPipe) reportId: string,
     @CurrentUser() currentUser: RequestUser,
   ) {
-    const report = await this.reportsService.findOne(companyId, reportId);
+    if (await this.isClient(currentUser, companyId)) {
+      return clientReportView(
+        await this.reportsService.findOneClientVisible(companyId, reportId),
+      );
+    }
 
-    return (await this.isClient(currentUser, companyId))
-      ? clientReportView(report)
-      : report;
+    return this.reportsService.findOne(companyId, reportId);
+  }
+
+  /** D-2: show the report to the client's people, or take it back. */
+  @UseGuards(CompanyRolesGuard)
+  @CompanyRoles(
+    CompanyMembershipRole.ACCOUNT_MANAGER,
+    CompanyMembershipRole.SUPPORTER,
+  )
+  @HttpCode(HttpStatus.OK)
+  @Post(':reportId/client-visibility')
+  setClientVisibility(
+    @Param('companyId', ParseUUIDPipe) companyId: string,
+    @Param('reportId', ParseUUIDPipe) reportId: string,
+    @Body() dto: SetReportClientVisibilityDto,
+    @CurrentUser() currentUser: RequestUser,
+  ) {
+    return this.reportsService.setClientVisibility(
+      companyId,
+      reportId,
+      dto.visible,
+      currentUser,
+    );
   }
 
   private isClient(currentUser: RequestUser, companyId: string) {

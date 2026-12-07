@@ -13,7 +13,7 @@ type CampaignLike = {
   endDate: Date | string | null;
 };
 
-/** Campaign summary: name, status and dates — never budget or notes. */
+/** D-3: name, status and dates — never budget, notes, leads or staffing. */
 export function clientCampaignView(campaign: CampaignLike) {
   return {
     id: campaign.id,
@@ -25,18 +25,33 @@ export function clientCampaignView(campaign: CampaignLike) {
   };
 }
 
-/** Metrics without the lead pipeline, which clients may not see. */
+/**
+ * D-2: the metric groups a client may see — social and post performance.
+ * Reach, impressions, engagement or follower figures go here when the
+ * platform starts collecting them. Leads, conversion and money never do.
+ */
+const CLIENT_METRIC_KEYS = ['posts'];
+
 export function clientMetrics(
   metrics: Record<string, unknown> | null | undefined,
 ): Record<string, unknown> {
-  if (!metrics) {
-    return {};
+  const safe: Record<string, unknown> = {};
+
+  for (const key of CLIENT_METRIC_KEYS) {
+    if (metrics && key in metrics) {
+      safe[key] = metrics[key];
+    }
   }
 
-  const { leads: _leads, ...rest } = metrics;
-  void _leads;
+  return safe;
+}
 
-  return rest;
+/**
+ * Recommendations are generated text; the ones built from the lead pipeline
+ * ("increase lead conversion") say something about it, so they stay internal.
+ */
+export function clientRecommendations(recommendations: string[]): string[] {
+  return (recommendations ?? []).filter((text) => !/\blead/i.test(text));
 }
 
 type ReportLike = {
@@ -53,7 +68,7 @@ type ReportLike = {
   updatedAt: Date;
 };
 
-/** A monthly report without the agency's notes and lead metrics. */
+/** D-2: a report without notes, lead figures or anything internal. */
 export function clientReportView(report: ReportLike) {
   return {
     id: report.id,
@@ -63,9 +78,33 @@ export function clientReportView(report: ReportLike) {
     title: report.title,
     summary: report.summary,
     metrics: clientMetrics(report.metrics),
-    recommendations: report.recommendations,
+    recommendations: clientRecommendations(report.recommendations),
     status: report.status,
     createdAt: report.createdAt,
     updatedAt: report.updatedAt,
+  };
+}
+
+type BrandLike = {
+  id: string;
+  companyId: string;
+  brandName: string;
+  description: string | null;
+  colors: unknown;
+  updatedAt: Date;
+};
+
+/**
+ * D-5: approved brand information only. Logo, typography, links and
+ * guidelines are added here once the profile has fields for them (B-1).
+ */
+export function clientBrandView(profile: BrandLike) {
+  return {
+    id: profile.id,
+    companyId: profile.companyId,
+    brandName: profile.brandName,
+    description: profile.description,
+    colors: profile.colors,
+    updatedAt: profile.updatedAt,
   };
 }

@@ -18,6 +18,8 @@ import {
 } from '../memberships/enums/role-groups';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import type { RequestUser } from '../auth/types/request-user.type';
+import { clientBrandView } from '../../common/client-views';
+import { MembershipsService } from '../memberships/memberships.service';
 import { BrandProfilesService } from './brand-profiles.service';
 import { CreateBrandProfileDto } from './dto/create-brand-profile.dto';
 import { UpdateBrandProfileDto } from './dto/update-brand-profile.dto';
@@ -27,7 +29,10 @@ import { UpdateBrandProfileDto } from './dto/update-brand-profile.dto';
 @CompanyRoles(...AGENCY_ROLES)
 @Controller('companies/:companyId/brand-profile')
 export class BrandProfilesController {
-  constructor(private readonly brandProfilesService: BrandProfilesService) {}
+  constructor(
+    private readonly brandProfilesService: BrandProfilesService,
+    private readonly membershipsService: MembershipsService,
+  ) {}
 
   @Post()
   create(
@@ -40,8 +45,17 @@ export class BrandProfilesController {
 
   @CompanyRoles(...ALL_COMPANY_ROLES)
   @Get()
-  findOne(@Param('companyId') companyId: string) {
-    return this.brandProfilesService.findByCompanyId(companyId);
+  async findOne(
+    @Param('companyId') companyId: string,
+    @CurrentUser() currentUser: RequestUser,
+  ) {
+    const profile = await this.brandProfilesService.findByCompanyId(companyId);
+
+    // D-5: the client's people get approved brand information only.
+    return profile &&
+      (await this.membershipsService.isClientOnlyMember(currentUser, companyId))
+      ? clientBrandView(profile)
+      : profile;
   }
 
   @Patch()

@@ -57,6 +57,23 @@ export class Report {
   })
   status!: ReportStatus;
 
+  /**
+   * D-2: shown to the client's own people. Off until somebody at the agency
+   * turns it on — being generated is not enough.
+   */
+  @Column({ name: 'client_visible', type: 'boolean', default: false })
+  clientVisible!: boolean;
+
+  @Column({ name: 'client_visible_at', type: 'timestamptz', nullable: true })
+  clientVisibleAt!: Date | null;
+
+  @Column({ name: 'client_visible_by_id', type: 'uuid', nullable: true })
+  clientVisibleById!: string | null;
+
+  @ManyToOne(() => User, { nullable: true, onDelete: 'SET NULL' })
+  @JoinColumn({ name: 'client_visible_by_id' })
+  clientVisibleBy!: User | null;
+
   @Column({ name: 'created_by_id', type: 'uuid', nullable: true })
   createdById!: string | null;
 

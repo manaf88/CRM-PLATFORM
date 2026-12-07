@@ -21,6 +21,7 @@ import {
 } from 'typeorm';
 
 import { RequestUser } from '../auth/types/request-user.type';
+import { assertClientActive } from '../../common/client-status';
 import { FileEntity } from '../files/entities/file.entity';
 import { TASK_CANCEL_ROLES } from '../memberships/enums/role-groups';
 import { MembershipsService } from '../memberships/memberships.service';
@@ -159,6 +160,7 @@ export class TasksService {
     dto: CreateTaskDto,
     currentUser: RequestUser,
   ): Promise<Task> {
+    await assertClientActive(this.tasksRepository.manager, companyId);
     await this.validateAssignedUser(companyId, dto.assignedToId);
     await this.validateApprover(companyId, dto.approverId);
     this.validateRelatedEntityInput(dto);

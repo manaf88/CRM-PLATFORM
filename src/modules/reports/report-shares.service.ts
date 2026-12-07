@@ -1,4 +1,9 @@
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { createHash, randomBytes } from 'crypto';
@@ -7,7 +12,9 @@ import { IsNull, MoreThan, Repository } from 'typeorm';
 import { RequestUser } from '../auth/types/request-user.type';
 import { Company } from '../companies/entities/company.entity';
 import { ReportShareToken } from './entities/report-share-token.entity';
+import { clientReportView } from '../../common/client-views';
 import { Report } from './entities/report.entity';
+import { ReportStatus } from './enums/report-status.enum';
 
 const SHARE_TTL_DAYS = 90;
 
@@ -55,6 +62,16 @@ export class ReportSharesService {
     rotate = false,
   ): Promise<ShareResult> {
     const report = await this.findReport(companyId, reportId);
+
+    // A link outside the platform is a client-facing view too (D-2).
+    if (!report.clientVisible || report.status !== ReportStatus.GENERATED) {
+      throw new ConflictException({
+        statusCode: 409,
+        error: 'Conflict',
+        code: 'REPORT_NOT_CLIENT_VISIBLE',
+        message: 'Mark the report visible to the client before sharing it',
+      });
+    }
 
     const active = await this.findActiveShare(report.id);
 
@@ -166,7 +183,12 @@ export class ReportSharesService {
       this.companiesRepository.findOne({ where: { id: share.companyId } }),
     ]);
 
-    if (!report) {
+    // A link stops working as soon as the report is hidden or archived.
+    if (
+      !report ||
+      !report.clientVisible ||
+      report.status !== ReportStatus.GENERATED
+    ) {
       throw new NotFoundException('Report not found');
     }
 
@@ -178,21 +200,10 @@ export class ReportSharesService {
       },
     );
 
-    // Everything the report says to the client, and nothing about who wrote
-    // it or what the agency wrote to itself in the notes.
+    // The client-safe report: no notes, no lead figures, no author (D-2).
     return {
-      id: report.id,
-      companyId: report.companyId,
+      ...clientReportView(report),
       company: { name: company?.name ?? null },
-      month: report.month,
-      year: report.year,
-      title: report.title,
-      summary: report.summary,
-      metrics: report.metrics,
-      recommendations: report.recommendations,
-      status: report.status,
-      createdAt: report.createdAt,
-      updatedAt: report.updatedAt,
       sharedUntil: share.expiresAt,
     };
   }

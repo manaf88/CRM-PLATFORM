@@ -210,9 +210,19 @@ export class MembershipsService {
    * the client's own people may see — comments, files, posts, plans.
    */
   async isClientOnlyMember(
-    user: { id: string; platformRole: string },
+    user: {
+      id: string;
+      platformRole: string;
+      workspace?: { companyId: string; context: 'AGENCY' | 'CLIENT' };
+    },
     companyId: string,
   ): Promise<boolean> {
+    // On a company route the workspace was already settled by the access
+    // guard (D-1): it is the answer, for mixed accounts too.
+    if (user.workspace?.companyId === companyId) {
+      return user.workspace.context === 'CLIENT';
+    }
+
     if (user.platformRole !== 'USER') {
       return false;
     }

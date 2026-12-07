@@ -1,11 +1,9 @@
-import {
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 
 import { RequestUser } from '../auth/types/request-user.type';
+import { assertClientActive } from '../../common/client-status';
 import { CompaniesService } from '../companies/companies.service';
 import { ContentPlan } from './entities/content-plan.entity';
 import { CreateContentPlanDto } from './dto/create-content-plan.dto';
@@ -25,6 +23,7 @@ export class ContentPlansService {
     currentUser: RequestUser,
   ): Promise<ContentPlan> {
     await this.companiesService.findOneById(companyId);
+    await assertClientActive(this.contentPlansRepository.manager, companyId);
 
     const contentPlan = this.contentPlansRepository.create({
       companyId,

@@ -53,6 +53,21 @@ export function isAttachmentLink(value: unknown): boolean {
   return !FORBIDDEN.test(rest) && !rest.includes(':');
 }
 
+/**
+ * A Windows drive or network (UNC) path, as opposed to a web address. Such a
+ * path means something only inside the agency's network: it is never put on a
+ * post, which the client sees (BE-NP-1).
+ */
+export function isNetworkPath(value: unknown): boolean {
+  if (typeof value !== 'string') {
+    return false;
+  }
+
+  const link = value.trim();
+
+  return DRIVE_PATH.test(link) || link.startsWith('\\\\');
+}
+
 /** Use in place of `@IsUrl` on an attachment's `url`. */
 export function IsAttachmentLink(options?: ValidationOptions) {
   return (target: object, propertyName: string) => {

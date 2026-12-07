@@ -172,6 +172,8 @@ describe('TasksService adjustments', () => {
       {
         createQueryBuilder: () => queryBuilder,
         findOne: () => Promise.resolve(null),
+        // The client is ACTIVE: new work may be created (BE-AC-1).
+        manager: { query: () => Promise.resolve([{ status: 'ACTIVE' }]) },
       } as never,
       {} as never,
       {} as never,

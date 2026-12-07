@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ForbiddenException,
   Injectable,
   Logger,
@@ -11,6 +12,7 @@ import { EntityManager, In, Repository } from 'typeorm';
 import { RequestUser } from '../auth/types/request-user.type';
 import { BrandProfile } from '../brand-profiles/entities/brand-profile.entity';
 import { ContentPostStatus } from '../content/enums/content-post-status.enum';
+import { isNetworkPath } from './validators/is-attachment-link';
 import { Campaign } from '../campaigns/entities/campaign.entity';
 import { ContentPost } from '../content/entities/content-post.entity';
 import { FileEntity } from '../files/entities/file.entity';
@@ -144,7 +146,22 @@ export class AttachmentsService {
       },
     });
 
-    return attachments.map((attachment) => this.toView(attachment));
+    // Paths saved on posts before this rule existed never reach a client
+    // account (BE-NP-1). Staff still see them, to clean them up.
+    const visible =
+      entityType === AttachmentEntityType.POST &&
+      currentUser &&
+      (await this.membershipsService.isClientOnlyMember(currentUser, companyId))
+        ? attachments.filter(
+            (attachment) =>
+              !(
+                attachment.kind === AttachmentKind.LINK &&
+                isNetworkPath(attachment.url)
+              ),
+          )
+        : attachments;
+
+    return visible.map((attachment) => this.toView(attachment));
   }
 
   async add(
@@ -371,6 +388,22 @@ export class AttachmentsService {
   ): Promise<AttachOutcome> {
     const repository = manager.getRepository(EntityAttachment);
     const { payload } = input;
+
+    // Posts are shown to the client: a path into the agency's network has no
+    // place on one. Tasks, leads, campaigns and the brand profile keep them.
+    if (
+      input.entityType === AttachmentEntityType.POST &&
+      payload.kind === AttachmentKind.LINK &&
+      isNetworkPath(payload.url)
+    ) {
+      throw new BadRequestException({
+        statusCode: 400,
+        error: 'Bad Request',
+        code: 'ATTACHMENT_PATH_NOT_ALLOWED',
+        message:
+          'A network or drive path cannot be attached to a post. Use a web link, or upload the file.',
+      });
+    }
     let originalName: string | null = null;
 
     if (payload.kind === AttachmentKind.FILE) {
