@@ -16,7 +16,7 @@ SELECT count(*)                           AS network_path_links_on_posts,
 FROM entity_attachments ea
 WHERE ea.entity_type = 'POST'
   AND ea.kind = 'LINK'
-  AND (ea.url ~ '^\s*[A-Za-z]:[\/]' OR ea.url ~ '^\s*\\');
+  AND (ea.url ~ '^\s*[A-Za-z]:(\\|/)' OR ea.url ~ '^\s*\\\\');
 
 -- 2. Per client and post status (client-visible statuses are the exposure)
 SELECT c.name                             AS client,
@@ -28,7 +28,7 @@ JOIN posts p     ON p.id = ea.entity_id
 JOIN companies c ON c.id = ea.company_id
 WHERE ea.entity_type = 'POST'
   AND ea.kind = 'LINK'
-  AND (ea.url ~ '^\s*[A-Za-z]:[\/]' OR ea.url ~ '^\s*\\')
+  AND (ea.url ~ '^\s*[A-Za-z]:(\\|/)' OR ea.url ~ '^\s*\\\\')
 GROUP BY c.name, c.status, p.status
 ORDER BY c.name, p.status;
 
@@ -42,7 +42,7 @@ FROM entity_attachments ea
 JOIN posts p ON p.id = ea.entity_id
 WHERE ea.entity_type = 'POST'
   AND ea.kind = 'LINK'
-  AND (ea.url ~ '^\s*[A-Za-z]:[\/]' OR ea.url ~ '^\s*\\')
+  AND (ea.url ~ '^\s*[A-Za-z]:(\\|/)' OR ea.url ~ '^\s*\\\\')
 ORDER BY ea.created_at;
 
 ROLLBACK;
