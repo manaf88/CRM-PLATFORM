@@ -218,13 +218,15 @@
   </div>
   <dl class="cover__meta">
     <div><dt>For</dt><dd>Frontend team · Product Owner</dd></div>
-    <div><dt>Status</dt><dd>Tested end to end (43/43) on a production-shaped database</dd></div>
-    <div><dt>Date</dt><dd>7 December 2026</dd></div>
+    <div><dt>Status</dt><dd>Tested end to end (46/46) · <code>task-draft</code> at <code>f9e337b</code></dd></div>
+    <div><dt>Date</dt><dd>9 December 2026 (updated)</dd></div>
   </dl>
-  <div class="callout callout--gap" style="margin-top:7mm">
-    <p class="callout__label">Frontend first</p>
-    <p>Ship <code>X-Workspace-Context</code> before this backend is deployed: from then on a person who is both staff and
-      client on the same client gets <b>400 <code>WORKSPACE_CONTEXT_REQUIRED</code></b> on every company request without it.</p>
+  <div class="callout callout--warn" style="margin-top:7mm">
+    <p class="callout__label">Rollout order</p>
+    <p>The backend ships with the workspace rule in <b>compatibility mode</b> (<code>WORKSPACE_CONTEXT_ENFORCEMENT=optional</code>):
+      nothing changes for anybody who does not send the header. <b>Do not send <code>X-Workspace-Context</code> to a backend
+      older than <code>c122c73</code></b> — its CORS does not allow it and the browser request fails. Once the frontend sends
+      it everywhere, the rule is switched to <code>required</code>.</p>
   </div>
 </section>
 
@@ -235,7 +237,7 @@
   <tbody>
     <tr><td>Staff only (or platform admin)</td><td>AGENCY</td><td>AGENCY ok · CLIENT → 403 <code>WORKSPACE_NOT_HELD</code></td></tr>
     <tr><td>Client only</td><td>CLIENT</td><td>CLIENT ok · AGENCY → 403 <code>WORKSPACE_NOT_HELD</code></td></tr>
-    <tr><td><b>Both</b></td><td><b>400 <code>WORKSPACE_CONTEXT_REQUIRED</code></b></td><td>The one chosen</td></tr>
+    <tr><td><b>Both</b></td><td><code>optional</code>: as before this rule<br><code>required</code>: <b>400 <code>WORKSPACE_CONTEXT_REQUIRED</code></b></td><td>The one chosen</td></tr>
     <tr><td>Any other value</td><td colspan="2">400 <code>WORKSPACE_CONTEXT_INVALID</code></td></tr>
   </tbody>
 </table>
@@ -251,7 +253,9 @@
 <ul>
   <li><b>All reports start hidden from clients</b>, existing ones included. Staff responses gain <code>clientVisible</code>, <code>clientVisibleAt</code>, <code>clientVisibleById</code>.</li>
   <li>Client workspace: <code>GET reports</code> lists only client-visible, non-archived reports; <code>GET reports/:id</code> answers 404 otherwise.</li>
-  <li>Client view: <code>{ id, companyId, month, year, title, summary, metrics: { posts }, recommendations, status, createdAt, updatedAt }</code> — no notes, no lead figures, no recommendations about leads. The client dashboard (<code>reports/overview</code>) returns <code>metrics.posts</code> only.</li>
+  <li>Client view: <code>{ id, companyId, month, year, title, summary, metrics: { posts }, recommendations, status, createdAt, updatedAt }</code> — no notes, no lead figures, no recommendations about leads. The <code>summary</code> is rewritten from post figures (the stored one quotes leads). The client dashboard (<code>reports/overview</code>) returns <code>metrics.posts</code> only.</li>
+  <li><b>History:</b> every show / hide is recorded. <code>GET reports/:reportId/client-visibility</code> (AM, Supporter) → <code>[{ id, visible, actorUserId, actor: { id, fullName }, createdAt }]</code>, newest first.</li>
+  <li><b>Notification:</b> when a report is shown, the client's Owner and Reviewers receive <code>REPORT_CREATED</code> (entity <code>REPORT</code>) — never the person who showed it.</li>
   <li><b>Public share link:</b> creating one needs a client-visible report (409 <code>REPORT_NOT_CLIENT_VISIBLE</code>); an existing link stops working when the report is hidden or archived; it returns the same client view (this closes the lead-figure leak).</li>
 </ul>
 <p><b>Frontend:</b> a "Visible to client" toggle on report detail for AM / Supporter; offer Share only on visible reports.</p>
@@ -259,7 +263,7 @@
 <h2><span class="sec">3</span>D-5 — Brand profile for clients</h2>
 <p>Client workspace <code>GET brand-profile</code> returns <code>{ id, companyId, brandName, description, colors, updatedAt }</code> only.
   Writes are staff-only and attachments stay closed (already live). Logo, typography, links and guidelines will join
-  this list once the profile has those fields (question B-1, still open).</p>
+  this list in a later scope (B-1 deferred).</p>
 
 <h2><span class="sec">4</span>BE-AC-1 — Inactive and archived clients</h2>
 <p>Creating a task, post, content plan, campaign, lead or monthly report — and applying an AI plan or post idea — for a
@@ -284,7 +288,7 @@
 <ul>
   <li><b>Deployed commit:</b> not visible from the code. <code>GET /api/admin/system/health</code> now returns
     <code>version.commit</code> from <code>GIT_COMMIT</code> (and <code>BUILD_TIME</code>) — set it in the deploy so the running build is always known.
-    Latest pushed before this release: <code>55b22ff</code>. Whether a staging API exists is for whoever runs the servers.</li>
+    This release: <code>task-draft</code> at <code>f9e337b04fd397ef707c41a66eb75c14eae12181</code>. Whether a staging API exists is for whoever runs the servers.</li>
   <li><b>Network-path storage:</b> supported on internal records since <code>5b962b8</code>; refused on posts from this release.</li>
   <li><b>Audit:</b> <code>scripts/audits/network-paths-on-posts.sql</code> — read-only transaction, SELECT only, returns counts and
     ids (never the paths). To be run by whoever has production database access; results kept private.</li>
@@ -292,10 +296,10 @@
 
 <h2><span class="sec">7</span>Tests and deployment</h2>
 <ul>
-  <li>43/43 end-to-end checks for this release on a production-shaped database (all 13 migrations in one start); earlier suites still pass; 248 unit tests.</li>
-  <li>One migration: <code>1791000000000-ClientReportVisibility</code> (three columns on <code>reports</code>, additive).</li>
-  <li>Order: frontend with <code>X-Workspace-Context</code> → this backend. Rollback: previous commit (the columns stay unused).</li>
+  <li>46/46 end-to-end checks for this release on a production-shaped database (all 14 migrations in one start), plus the compatibility-mode check; earlier suites still pass; 258 unit tests.</li>
+  <li>Two migrations: <code>1791000000000-ClientReportVisibility</code> (three columns on <code>reports</code>) and <code>1791100000000-ReportVisibilityHistory</code> (new table). Additive.</li>
+  <li>Order: backend with <code>optional</code> → frontend sends the header → verify → switch to <code>required</code>. Rollback: previous commit (new columns and table stay unused).</li>
 </ul>
-<p class="footer-note">Solutions Platform API · Workspace, client reports, inactive clients and network paths · 7 December 2026</p>
+<p class="footer-note">Solutions Platform API · Workspace, client reports, inactive clients and network paths · updated 9 December 2026</p>
 
 </body></html>
