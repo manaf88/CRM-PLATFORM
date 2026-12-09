@@ -7,7 +7,9 @@ import { IsNull, MoreThan, Repository } from 'typeorm';
 import { RequestUser } from '../auth/types/request-user.type';
 import { Company } from '../companies/entities/company.entity';
 import { ReportShareToken } from './entities/report-share-token.entity';
+import { clientReportView } from '../../common/client-views';
 import { Report } from './entities/report.entity';
+import { ReportStatus } from './enums/report-status.enum';
 
 const SHARE_TTL_DAYS = 90;
 
@@ -166,7 +168,8 @@ export class ReportSharesService {
       this.companiesRepository.findOne({ where: { id: share.companyId } }),
     ]);
 
-    if (!report) {
+    // An archived report is not shown outside the platform.
+    if (!report || report.status === ReportStatus.ARCHIVED) {
       throw new NotFoundException('Report not found');
     }
 
@@ -178,21 +181,12 @@ export class ReportSharesService {
       },
     );
 
-    // Everything the report says to the client, and nothing about who wrote
-    // it or what the agency wrote to itself in the notes.
+    // The client-safe report: post figures only — no lead counts, wins,
+    // conversion, won value or loss reasons, no lead-based summary or
+    // recommendations, no agency notes, no author.
     return {
-      id: report.id,
-      companyId: report.companyId,
+      ...clientReportView(report),
       company: { name: company?.name ?? null },
-      month: report.month,
-      year: report.year,
-      title: report.title,
-      summary: report.summary,
-      metrics: report.metrics,
-      recommendations: report.recommendations,
-      status: report.status,
-      createdAt: report.createdAt,
-      updatedAt: report.updatedAt,
       sharedUntil: share.expiresAt,
     };
   }
