@@ -54,6 +54,26 @@ export function clientRecommendations(recommendations: string[]): string[] {
   return (recommendations ?? []).filter((text) => !/\blead/i.test(text));
 }
 
+/**
+ * The stored summary is written for the agency and quotes the lead pipeline
+ * (counts, wins, conversion rate). The client gets one written again from the
+ * post figures alone.
+ */
+export function clientSummary(
+  metrics: Record<string, unknown> | null | undefined,
+): string {
+  const posts = (metrics?.posts ?? {}) as {
+    total?: number;
+    published?: number;
+    approved?: number;
+  };
+
+  return [
+    `This period includes ${posts.total ?? 0} content posts.`,
+    `${posts.published ?? 0} posts were published and ${posts.approved ?? 0} posts were approved.`,
+  ].join(' ');
+}
+
 type ReportLike = {
   id: string;
   companyId: string;
@@ -76,7 +96,7 @@ export function clientReportView(report: ReportLike) {
     month: report.month,
     year: report.year,
     title: report.title,
-    summary: report.summary,
+    summary: clientSummary(report.metrics),
     metrics: clientMetrics(report.metrics),
     recommendations: clientRecommendations(report.recommendations),
     status: report.status,

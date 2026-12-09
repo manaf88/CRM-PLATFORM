@@ -18,6 +18,18 @@ import { PlatformRole } from '../../modules/users/enums/platform-role.enum';
 export const WORKSPACE_HEADER = 'x-workspace-context';
 
 /**
+ * Whether a person holding both staff and client roles on a client MUST say
+ * which workspace a request is made in. `optional` (the default) is the
+ * compatibility mode: without the header such a person is handled as before
+ * this rule existed; with it, the header is validated and applied. Switch to
+ * `required` once every frontend sends the header — no redeploy needed.
+ */
+const enforcement = (): 'required' | 'optional' =>
+  process.env.WORKSPACE_CONTEXT_ENFORCEMENT === 'required'
+    ? 'required'
+    : 'optional';
+
+/**
  * Who may reach `/companies/:companyId/…`, and in which workspace (D-1).
  *
  * The workspace is decided here, once per request, from the caller's roles on
@@ -56,7 +68,7 @@ export class CompanyAccessGuard implements CanActivate {
 
     const asked = this.askedWorkspace(request.header(WORKSPACE_HEADER));
 
-    let workspace: WorkspaceContext;
+    let workspace: WorkspaceContext | null;
 
     if (
       user.platformRole === PlatformRole.SUPER_ADMIN ||
@@ -78,6 +90,11 @@ export class CompanyAccessGuard implements CanActivate {
         roles.some((role) => !CLIENT_ROLES.includes(role)),
         roles.some((role) => CLIENT_ROLES.includes(role)),
       );
+    }
+
+    // Compatibility mode, mixed account, no header: as before this rule.
+    if (workspace === null) {
+      return true;
     }
 
     user.workspace = { companyId, context: workspace };
@@ -109,9 +126,13 @@ export class CompanyAccessGuard implements CanActivate {
     asked: WorkspaceContext | null,
     holdsAgency: boolean,
     holdsClient: boolean,
-  ): WorkspaceContext {
+  ): WorkspaceContext | null {
     if (asked === null) {
       if (holdsAgency && holdsClient) {
+        if (enforcement() === 'optional') {
+          return null;
+        }
+
         throw new BadRequestException({
           statusCode: 400,
           error: 'Bad Request',

@@ -147,6 +147,20 @@ export class ReportsController {
     return this.reportsService.findOne(companyId, reportId);
   }
 
+  /** D-2: the history of showing and hiding this report. */
+  @UseGuards(CompanyRolesGuard)
+  @CompanyRoles(
+    CompanyMembershipRole.ACCOUNT_MANAGER,
+    CompanyMembershipRole.SUPPORTER,
+  )
+  @Get(':reportId/client-visibility')
+  findVisibilityHistory(
+    @Param('companyId', ParseUUIDPipe) companyId: string,
+    @Param('reportId', ParseUUIDPipe) reportId: string,
+  ) {
+    return this.reportsService.findVisibilityHistory(companyId, reportId);
+  }
+
   /** D-2: show the report to the client's people, or take it back. */
   @UseGuards(CompanyRolesGuard)
   @CompanyRoles(

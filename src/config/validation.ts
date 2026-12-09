@@ -22,6 +22,11 @@ export const envValidationSchema = Joi.object({
   REDIS_HOST: Joi.string().required(),
   REDIS_PORT: Joi.number().default(6379),
 
+  // D-1: `required` makes mixed staff/client accounts send X-Workspace-Context.
+  WORKSPACE_CONTEXT_ENFORCEMENT: Joi.string()
+    .valid('optional', 'required')
+    .default('optional'),
+
   // Business timezone of the financial months. Pending confirmation.
   FINANCE_TIMEZONE: Joi.string().optional(),
 

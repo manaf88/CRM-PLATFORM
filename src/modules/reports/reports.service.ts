@@ -23,6 +23,12 @@ import { LeadSource } from '../leads/enums/lead-source.enum';
 import { LeadStatus } from '../leads/enums/lead-status.enum';
 import { CreateMonthlyReportDto } from './dto/create-monthly-report.dto';
 import { ReportOverviewQueryDto } from './dto/report-overview-query.dto';
+import { CLIENT_ROLES } from '../memberships/enums/role-groups';
+import { MembershipsService } from '../memberships/memberships.service';
+import { NotificationEntityType } from '../notifications/enums/notification-entity-type.enum';
+import { NotificationType } from '../notifications/enums/notification-type.enum';
+import { NotificationsService } from '../notifications/notifications.service';
+import { ReportVisibilityEvent } from './entities/report-visibility-event.entity';
 import { Report } from './entities/report.entity';
 import { ReportStatus } from './enums/report-status.enum';
 
@@ -42,6 +48,10 @@ export class ReportsService {
     private readonly postsRepository: Repository<ContentPost>,
     @InjectRepository(Lead)
     private readonly leadsRepository: Repository<Lead>,
+    @InjectRepository(ReportVisibilityEvent)
+    private readonly visibilityEventsRepository: Repository<ReportVisibilityEvent>,
+    private readonly membershipsService: MembershipsService,
+    private readonly notificationsService: NotificationsService,
   ) {}
   private applyDateRangeToQueryBuilder<T extends ObjectLiteral>(
     queryBuilder: SelectQueryBuilder<T>,
@@ -170,18 +180,86 @@ export class ReportsService {
       });
     }
 
-    if (report.clientVisible !== visible) {
-      report.clientVisible = visible;
-      report.clientVisibleAt = visible ? new Date() : null;
-      report.clientVisibleById = visible ? currentUser.id : null;
-      await this.reportsRepository.save(report);
+    if (report.clientVisible === visible) {
+      return report;
+    }
 
-      this.logger.log(
-        `REPORT_CLIENT_VISIBILITY report=${report.id} visible=${visible} by=${currentUser.id}`,
-      );
+    report.clientVisible = visible;
+    report.clientVisibleAt = visible ? new Date() : null;
+    report.clientVisibleById = visible ? currentUser.id : null;
+
+    // The change and its history entry are written together.
+    await this.reportsRepository.manager.transaction(async (manager) => {
+      await manager.getRepository(Report).save(report);
+      await manager.getRepository(ReportVisibilityEvent).insert({
+        reportId: report.id,
+        companyId,
+        visible,
+        actorUserId: currentUser.id,
+      });
+    });
+
+    if (visible) {
+      await this.notifyClientOfReport(report, currentUser);
     }
 
     return report;
+  }
+
+  /** Who showed or hid the report, and when — newest first. */
+  async findVisibilityHistory(companyId: string, reportId: string) {
+    await this.findOne(companyId, reportId);
+
+    return this.visibilityEventsRepository.find({
+      where: { companyId, reportId },
+      relations: { actor: true },
+      select: {
+        id: true,
+        visible: true,
+        actorUserId: true,
+        createdAt: true,
+        actor: { id: true, fullName: true },
+      },
+      order: { createdAt: 'DESC' },
+    });
+  }
+
+  /**
+   * PO-07: the client's own people hear about a report when it is shown to
+   * them — not when it is generated, which they cannot see yet. Never the
+   * person who pressed the button.
+   */
+  private async notifyClientOfReport(
+    report: Report,
+    currentUser: RequestUser,
+  ): Promise<void> {
+    try {
+      const recipients = await this.membershipsService.findActiveMembersByRoles(
+        report.companyId,
+        CLIENT_ROLES,
+      );
+
+      await this.notificationsService.createMany(
+        [...new Set(recipients.map((member) => member.userId))]
+          .filter((userId) => userId !== currentUser.id)
+          .map((recipientUserId) => ({
+            companyId: report.companyId,
+            recipientUserId,
+            actorUserId: currentUser.id,
+            type: NotificationType.REPORT_CREATED,
+            title: 'New report available',
+            message: `Your report "${report.title}" is ready to view`,
+            entityType: NotificationEntityType.REPORT,
+            entityId: report.id,
+            metadata: { month: report.month, year: report.year },
+          })),
+      );
+    } catch (error) {
+      this.logger.error(
+        `Failed to notify the client of report ${report.id}`,
+        error instanceof Error ? error.stack : String(error),
+      );
+    }
   }
 
   async findOne(companyId: string, reportId: string): Promise<Report> {

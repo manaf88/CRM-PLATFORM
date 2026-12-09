@@ -5,6 +5,8 @@ import { CompanyAccessGuard } from '../../common/guards/company-access.guard';
 import { ContentPost } from '../content/entities/content-post.entity';
 import { Lead } from '../leads/entities/lead.entity';
 import { MembershipsModule } from '../memberships/memberships.module';
+import { NotificationsModule } from '../notifications/notifications.module';
+import { ReportVisibilityEvent } from './entities/report-visibility-event.entity';
 import { Company } from '../companies/entities/company.entity';
 import { ReportShareToken } from './entities/report-share-token.entity';
 import { Report } from './entities/report.entity';
@@ -21,8 +23,10 @@ import { CompanyRolesGuard } from '../../common/guards/company-roles.guard';
       ContentPost,
       Lead,
       Company,
+      ReportVisibilityEvent,
     ]),
     MembershipsModule,
+    NotificationsModule,
   ],
   controllers: [ReportsController, PublicReportsController],
   providers: [
