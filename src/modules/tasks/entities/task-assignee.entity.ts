@@ -27,6 +27,9 @@ import { Task } from './task.entity';
 @Index(['taskId'])
 @Index(['companyId', 'userId'])
 @Index(['taskId', 'userId', 'role'], { unique: true })
+// Employee workload: a person's rows, and the steps waiting on an approver.
+@Index('IDX_task_assignees_user_status', ['userId', 'status'])
+@Index('IDX_task_assignees_approver_status', ['approverId', 'status'])
 export class TaskAssignee {
   @PrimaryGeneratedColumn('uuid')
   id!: string;

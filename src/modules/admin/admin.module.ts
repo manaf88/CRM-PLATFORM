@@ -21,6 +21,8 @@ import { AdminDashboardController } from './admin-dashboard.controller';
 import { AdminDashboardService } from './admin-dashboard.service';
 import { AdminSystemController } from './admin-system.controller';
 import { AdminSystemService } from './admin-system.service';
+import { AdminWorkloadController } from './admin-workload.controller';
+import { AdminWorkloadService } from './admin-workload.service';
 
 /**
  * The Super Admin / Admin operations area.
@@ -48,12 +50,17 @@ import { AdminSystemService } from './admin-system.service';
     ]),
     FilesModule,
   ],
-  controllers: [AdminDashboardController, AdminSystemController],
+  controllers: [
+    AdminDashboardController,
+    AdminSystemController,
+    AdminWorkloadController,
+  ],
   providers: [
     AdminDashboardService,
     AdminAttentionService,
     AdminActivityService,
     AdminSystemService,
+    AdminWorkloadService,
   ],
 })
 export class AdminModule {}
