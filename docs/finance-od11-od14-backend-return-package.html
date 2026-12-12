@@ -1,0 +1,635 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Finance OD-01 / OD-11 / OD-14 — Backend Return Package</title>
+<style>
+  :root {
+    --ink:      #191C21;
+    --muted:    #5E6672;
+    --faint:    #8A9199;
+    --line:     #DCE0E3;
+    --hairline: #EDF0F1;
+    --surface:  #F4F7F7;
+    --accent:   #0F5D62;
+    --accent-d: #0A4347;
+    --good:     #2C6A4E;
+    --partial:  #8A6212;
+    --gap:      #9C382A;
+    --get:      #1F5C8B;
+    --post:     #2C6A4E;
+    --patch:    #8A6212;
+    --del:      #9C382A;
+
+    --serif: Georgia, "Iowan Old Style", "Palatino Linotype", Palatino, serif;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: "Cascadia Mono", Consolas, "SF Mono", Menlo, "DejaVu Sans Mono", monospace;
+    --ar: "Segoe UI", Tahoma, "Noto Naskh Arabic", "Traditional Arabic", Arial, sans-serif;
+  }
+
+  @page { size: A4; margin: 16mm 14mm 14mm; }
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0; background: #FFF; color: var(--ink);
+    font-family: var(--sans); font-size: 9.5pt; line-height: 1.55;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+
+  .cover { page-break-after: always; padding-top: 3mm; }
+  .cover__block { background: var(--accent); color: #FFF; padding: 15mm 12mm 13mm; }
+  .cover__eyebrow {
+    font-family: var(--mono); font-size: 8pt; letter-spacing: .18em;
+    text-transform: uppercase; color: #A7CFD1; margin: 0 0 7mm;
+  }
+  .cover__title { font-family: var(--serif); font-size: 27pt; line-height: 1.1; font-weight: 400; margin: 0 0 3mm; }
+  .cover__title-ar { font-family: var(--ar); font-size: 18pt; margin: 0 0 5mm; direction: rtl; color: #DCEDEE; }
+  .cover__sub { font-size: 10.8pt; line-height: 1.5; color: #CFE3E4; margin: 0; max-width: 118mm; }
+  .cover__meta {
+    margin-top: 11mm; display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 6mm; border-top: 1px solid var(--line); padding-top: 5mm;
+  }
+  .cover__meta dt {
+    font-family: var(--mono); font-size: 7.4pt; letter-spacing: .13em;
+    text-transform: uppercase; color: var(--faint); margin: 0 0 1.5mm;
+  }
+  .cover__meta dd { margin: 0; font-size: 9.5pt; }
+
+  h2 {
+    font-family: var(--serif); font-size: 14pt; font-weight: 400;
+    margin: 9mm 0 3mm; padding-bottom: 1.5mm; border-bottom: 1px solid var(--line);
+    page-break-after: avoid;
+  }
+  h2:first-of-type { margin-top: 0; }
+  h2 .sec { font-family: var(--mono); font-size: 9pt; color: var(--accent); margin-right: 2.5mm; }
+  h3 { font-size: 10.3pt; font-weight: 650; margin: 6mm 0 2mm; page-break-after: avoid; }
+  h4 {
+    font-family: var(--mono); font-size: 8pt; letter-spacing: .1em; text-transform: uppercase;
+    color: var(--muted); font-weight: 600; margin: 4mm 0 1.8mm; page-break-after: avoid;
+  }
+  p { margin: 0 0 2.5mm; max-width: 168mm; }
+  ul, ol { margin: 0 0 3mm; padding-left: 5.5mm; max-width: 168mm; }
+  li { margin-bottom: 1.1mm; }
+  strong { font-weight: 650; }
+  em { color: var(--muted); }
+
+  code {
+    font-family: var(--mono); font-size: .89em; background: var(--surface);
+    padding: .5pt 2pt; border-radius: 2px; word-break: break-word;
+  }
+  pre {
+    font-family: var(--mono); font-size: 7.9pt; line-height: 1.45;
+    background: var(--surface); border-left: 2pt solid var(--accent);
+    padding: 3mm 4mm; margin: 0 0 3mm; white-space: pre-wrap;
+    word-break: break-word; break-inside: avoid;
+  }
+  pre code { background: none; padding: 0; font-size: inherit; }
+  pre .cm { color: var(--faint); }
+  pre .bad { color: var(--gap); }
+  pre .ok { color: var(--good); }
+
+  /* arabic */
+  .ar {
+    direction: rtl; text-align: right; font-family: var(--ar);
+    font-size: 10.2pt; line-height: 1.85; background: var(--surface);
+    border-right: 2.5pt solid var(--accent); padding: 3.5mm 4.5mm;
+    margin: 0 0 4mm; break-inside: avoid;
+  }
+  .ar p { margin: 0 0 2mm; max-width: none; }
+  .ar p:last-child { margin-bottom: 0; }
+  .ar__label {
+    font-family: var(--mono); direction: ltr; text-align: right;
+    font-size: 7.2pt; letter-spacing: .12em; text-transform: uppercase;
+    color: var(--accent); margin: 0 0 2mm; font-weight: 600;
+  }
+  .ar code { direction: ltr; display: inline-block; }
+
+  /* tables */
+  table {
+    width: 100%; border-collapse: collapse; margin: 0 0 3.5mm;
+    font-size: 8.5pt; font-variant-numeric: tabular-nums;
+  }
+  caption {
+    caption-side: top; text-align: left; font-family: var(--mono);
+    font-size: 7.5pt; letter-spacing: .1em; text-transform: uppercase;
+    color: var(--muted); padding-bottom: 1.5mm;
+  }
+  th {
+    text-align: left; font-weight: 650; font-size: 8pt;
+    border-bottom: 1.2pt solid var(--ink); padding: 1.7mm 2mm; vertical-align: bottom;
+  }
+  td { border-bottom: 1px solid var(--hairline); padding: 1.6mm 2mm; vertical-align: top; }
+  tbody tr:nth-child(even) { background: #FAFCFC; }
+  tr { break-inside: avoid; }
+  th.c, td.c { text-align: center; }
+  td.mono, th.mono { font-family: var(--mono); font-size: 7.9pt; }
+  .yes { color: var(--good); font-weight: 650; }
+  .no { color: var(--gap); font-weight: 650; }
+
+  /* endpoint cards */
+  .ep {
+    border: 1px solid var(--line); border-left: 2.5pt solid var(--accent);
+    padding: 3.5mm 4mm 3mm; margin: 0 0 4mm; break-inside: avoid;
+  }
+  .ep--wide { break-inside: auto; }
+  .ep__head { display: flex; align-items: baseline; gap: 2.5mm; margin: 0 0 1.5mm; flex-wrap: wrap; }
+  .ep__url { font-family: var(--mono); font-size: 8.8pt; font-weight: 650; word-break: break-all; }
+  .verb {
+    font-family: var(--mono); font-size: 7.4pt; font-weight: 700; letter-spacing: .08em;
+    color: #FFF; padding: .8mm 2mm; border-radius: 2px;
+  }
+  .verb--get { background: var(--get); }
+  .verb--post { background: var(--post); }
+  .verb--patch { background: var(--patch); }
+  .verb--delete { background: var(--del); }
+  .ep__who {
+    font-family: var(--mono); font-size: 7.6pt; color: var(--muted);
+    margin: 0 0 2.5mm; padding-bottom: 1.5mm; border-bottom: 1px solid var(--hairline);
+  }
+  .ep p:last-child, .ep pre:last-child, .ep ul:last-child { margin-bottom: 0; }
+
+  .chip {
+    display: inline-block; font-family: var(--mono); font-size: 7pt;
+    letter-spacing: .07em; text-transform: uppercase; padding: .7mm 1.7mm;
+    border-radius: 2px; font-weight: 600; white-space: nowrap;
+  }
+  .chip--live { background: #E4EFE9; color: var(--good); }
+  .chip--dep { background: #F6EEDC; color: var(--partial); }
+
+  /* role pills, as the UI should render them */
+  .pill {
+    display: inline-block; font-size: 7.6pt; font-weight: 600;
+    background: #E7EFEF; color: var(--accent-d); border-radius: 9px;
+    padding: .6mm 2.2mm; margin-right: 1.2mm;
+  }
+  .pill--muted { background: var(--hairline); color: var(--muted); }
+
+  .callout {
+    border-left: 2.5pt solid var(--accent); background: var(--surface);
+    padding: 3.5mm 4.5mm; margin: 0 0 4mm; break-inside: avoid;
+  }
+  .callout--warn { border-left-color: var(--partial); background: #FCF8EF; }
+  .callout--good { border-left-color: var(--good); background: #F3F8F5; }
+  .callout--gap { border-left-color: var(--gap); background: #FBF3F1; }
+  .callout p:last-child { margin-bottom: 0; }
+  .callout__label {
+    font-family: var(--mono); font-size: 7.3pt; letter-spacing: .12em;
+    text-transform: uppercase; color: var(--accent); margin: 0 0 1.5mm; font-weight: 600;
+  }
+  .callout--warn .callout__label { color: var(--partial); }
+  .callout--good .callout__label { color: var(--good); }
+  .callout--gap .callout__label { color: var(--gap); }
+
+  .ba { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; margin: 0 0 4mm; break-inside: avoid; }
+  .ba__col { border: 1px solid var(--line); padding: 3mm 3.5mm; }
+  .ba__col h4 { margin-top: 0; }
+  .ba__col--before { border-top: 2.5pt solid var(--faint); }
+  .ba__col--after { border-top: 2.5pt solid var(--good); }
+  .ba__col pre { margin-bottom: 0; border-left-width: 1.5pt; }
+
+  .footer-note {
+    margin-top: 8mm; padding-top: 3mm; border-top: 1px solid var(--line);
+    font-size: 8.3pt; color: var(--faint);
+  }
+
+  /* On a screen this is read in a browser, not printed, so it needs the
+     margins @page only gives to paper. Print output is untouched. */
+  @media screen {
+    body { max-width: 980px; margin: 0 auto; padding: 28px 20px 40px; font-size: 11pt; }
+    pre { font-size: 9.5pt; }
+    table { font-size: 10pt; }
+    .table-wrap { overflow-x: auto; }
+  }
+
+  @media screen and (max-width: 640px) {
+    body { padding: 20px 16px 32px; }
+    .ba, .cover__meta { grid-template-columns: 1fr; }
+    .cover__block { padding: 22px 18px; }
+    .cover__title { font-size: 22pt; }
+    table { display: block; overflow-x: auto; white-space: normal; }
+  }
+</style>
+</head><body>
+
+<!-- ================= COVER ================= -->
+<section class="cover">
+  <div class="cover__block">
+    <p class="cover__eyebrow">Finance · Backend Return Package · Revision 1.1 response</p>
+    <h1 class="cover__title">Finance OD-01 / OD-11 / OD-14 — Backend Response</h1>
+    <p class="cover__sub">The backend's answer to <i>Finance Backend Change Requirements v1.1</i> and <i>Finance Product
+      Owner Decisions v1.1</i> (10 December 2026): what was implemented and tested, the updated API contract, permission
+      and state-transition specifications, migration, the proposed contracts for the electronic access review and the
+      Sprint 02 approval workflow, the remaining decisions, and the recommended sequence.</p>
+  </div>
+
+  <dl class="cover__meta">
+    <div><dt>For</dt><dd>Product Owner · Frontend lead · QA · Backend</dd></div>
+    <div><dt>Commit</dt><dd><code>10ebceeeb436d31fd5715150d0f72a7bf4d7d409</code> on <code>task-draft</code></dd></div>
+    <div><dt>Status</dt><dd>Sprint 01 reconciliation implemented and tested · proposals for CR-06 and CR-07 · not deployed</dd></div>
+    <div><dt>Date</dt><dd>12 December 2026</dd></div>
+  </dl>
+
+  <div class="callout callout--warn" style="margin-top:7mm">
+    <p class="callout__label">Release position</p>
+    <p>Nothing is deployed and nothing is activated. <code>expenseRequests</code> and <code>approvals</code> stay
+      <code>false</code>. Operational go-live still needs the electronic monthly review (CR-06), OD-15 confirmation
+      (CQ-40), OD-03/OD-16, the Sprint 02 approval workflow and a real frontend–backend test run. FIN-BE identifiers,
+      sprint boundaries and FIN-BE-026 (Sprint 03) are unchanged.</p>
+  </div>
+</section>
+
+<!-- ================= 0 ================= -->
+<h2><span class="sec">0</span>Implementation assessment</h2>
+<table>
+  <thead><tr><th style="width:9%">Ref</th><th style="width:16%">Disposition</th><th>What was done / why</th><th style="width:15%">Placement</th></tr></thead>
+  <tbody>
+    <tr><td>CR-01</td><td class="ok">Accepted · done</td><td><code>MANAGE_CLASSIFICATIONS</code> is FM only (categories, Budget Lines, mappings). ACC and GM lose it; ACC keeps reading the dictionaries.</td><td>Sprint 01 reconciliation</td></tr>
+    <tr><td>CR-02</td><td class="ok">Accepted · done</td><td><code>MANAGE_PERIODS</code> is GM only. Units and currencies stay with FM and GM, with every existing invariant.</td><td>Sprint 01 reconciliation</td></tr>
+    <tr><td>CR-03</td><td class="ok">Accepted · done, with one guarded part</td><td>Proposal → independent approval that activates, in one transaction; self-approval refused across roles; new action <code>CHANGE_CASHBOX_STATUS</code> (FM, GM). Deactivating or reactivating an <b>approved</b> cashbox is refused with <code>LIFECYCLE_CHECKS_UNAVAILABLE</code> until the obligation checks exist (Sprint 03); a pending proposal can be withdrawn.</td><td>Sprint 01 reconciliation; checks in Sprint 03</td></tr>
+    <tr><td>CR-04</td><td class="ok">Accepted · done</td><td>Target-role authority (Super Admin → GM, global GM → FM/ACC/CSH), GM global only, mandatory reasons, last-GM protection serialised under concurrency, role lists limited to the caller's reach.</td><td>Sprint 01 reconciliation</td></tr>
+    <tr><td>CR-05 · CQ-38 · D-17</td><td class="ok">Accepted · done</td><td><code>GET /api/finance/role-assignments/eligible-users</code>, searchable and paged, minimum fields.</td><td>Sprint 01 reconciliation</td></tr>
+    <tr><td>CR-06</td><td>Proposal</td><td>Electronic monthly access review: contract, data model and plan in section 6. Not built: it needs backlog placement and the decisions listed there.</td><td>To be placed by the PO (separate from FIN-BE-001…070)</td></tr>
+    <tr><td>CR-07</td><td>Proposal</td><td>Sprint 02 approval workflow contract in section 7: OD-01 routes, OD-01-A exception, OD-01-B re-review, versioned decisions. No code until agreed.</td><td>Sprint 02 (FIN-BE-011…019)</td></tr>
+    <tr><td>CR-08 · CQ-40 · D-18</td><td>Done provisionally · blocked on OD-15</td><td>Fail-closed default: the opening amount and note are withheld (<code>null</code> + <code>openingWithheld: true</code>, never zero) from anyone who does not propose, approve or manage cashboxes in that unit (so Cashiers). OD-15 still has to confirm or adjust it.</td><td>Sprint 01; OD-15</td></tr>
+    <tr><td>CQ-39 · D-19</td><td class="ok">Done</td><td><code>features.cashFlow</code> and <code>features.overview</code>, both <code>false</code>. Neither module is built.</td><td>—</td></tr>
+    <tr><td>CQ-41</td><td class="ok">Done</td><td>Audit entries carry <code>actor: { id, fullName } | null</code>, one extra query per page. Redaction unchanged.</td><td>—</td></tr>
+    <tr><td>CQ-42 · D-20</td><td class="ok">Done</td><td>Assignment rows carry <code>grantReason</code> and <code>revokeReason</code>. Revocation keeps its row lock; a second revoke is still 404. No version field added.</td><td>—</td></tr>
+    <tr><td>D-21</td><td class="ok">Resolved on the server</td><td>Settings permissions follow OD-11. The frontend still has to update its mappings.</td><td>Frontend</td></tr>
+  </tbody>
+</table>
+
+<h3>Impact</h3>
+<ul>
+  <li><b>Breaking for the current finance frontend</b> (section 2): grant and revoke now require <code>reason</code>; the
+    settings tabs see different actions; a new cashbox starts <code>PENDING_APPROVAL</code>; deactivate/activate need
+    a new action and a reason; <code>openingAmount</code> can be <code>null</code>. Finance is not live, so no user is affected.</li>
+  <li><b>No other module is touched.</b> No change outside <code>/api/finance</code>.</li>
+  <li><b>Existing finance data is not rewritten</b> by the migration (section 5).</li>
+</ul>
+
+<!-- ================= 1 ================= -->
+<h2><span class="sec">1</span>Permission specification</h2>
+<table>
+  <caption>Effective actions per role (from <code>GET /api/finance/permissions/me</code>)</caption>
+  <thead><tr><th style="width:30%">Action</th><th>EMP</th><th>CSH</th><th>ACC</th><th>FM</th><th>GM</th><th>Super Admin</th><th style="width:11%">Unit-scoped</th></tr></thead>
+  <tbody>
+    <tr><td class="mono">VIEW_DICTIONARIES</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>no</td></tr>
+    <tr><td class="mono">MANAGE_UNITS</td><td></td><td></td><td></td><td>✓</td><td>✓</td><td></td><td>no</td></tr>
+    <tr><td class="mono">MANAGE_CURRENCIES</td><td></td><td></td><td></td><td>✓</td><td>✓</td><td></td><td>no</td></tr>
+    <tr><td class="mono">MANAGE_CLASSIFICATIONS</td><td></td><td></td><td><s>✓</s></td><td>✓ <span class="chip chip--live">new</span></td><td></td><td></td><td>no</td></tr>
+    <tr><td class="mono">MANAGE_PERIODS</td><td></td><td></td><td><s>✓</s></td><td></td><td>✓ <span class="chip chip--live">new</span></td><td></td><td>no</td></tr>
+    <tr><td class="mono">VIEW_CASHBOXES</td><td></td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td></td><td>yes</td></tr>
+    <tr><td class="mono">MANAGE_CASHBOXES</td><td colspan="2"></td><td>✓ propose / amend</td><td></td><td></td><td></td><td>yes</td></tr>
+    <tr><td class="mono">APPROVE_CASHBOX_OPENING</td><td colspan="3"></td><td>✓ approve + activate</td><td>✓</td><td></td><td>yes</td></tr>
+    <tr><td class="mono">CHANGE_CASHBOX_STATUS <span class="chip chip--live">new</span></td><td colspan="3"></td><td>✓</td><td>✓</td><td></td><td>yes</td></tr>
+    <tr><td class="mono">VIEW_AUDIT</td><td colspan="2"></td><td>✓</td><td>✓</td><td>✓</td><td></td><td>no</td></tr>
+    <tr><td class="mono">VIEW_PAYROLL_SENSITIVE</td><td colspan="2"></td><td>✓</td><td>✓</td><td>✓</td><td></td><td>no</td></tr>
+    <tr><td class="mono">MANAGE_ROLE_ASSIGNMENTS</td><td colspan="4"></td><td>✓ FM/ACC/CSH (global GM only)</td><td>✓ GM only</td><td>no</td></tr>
+  </tbody>
+</table>
+<ul>
+  <li><b>Authority, not labels.</b> <code>MANAGE_ROLE_ASSIGNMENTS</code> is granted only if the caller can grant at least
+    one role, and every grant, revoke and lookup is checked against its <b>target role</b>. A Super Admin who also holds a
+    global GM role can grant all four (dual authority adds up; neither escalates the other). A GM held for one unit (from
+    before OD-14) has no role-assignment authority.</li>
+  <li><b>No platform-admin bypass.</b> A Super Admin sees dictionaries and GM role metadata only: no cashboxes, amounts,
+    payroll or audit log (tested).</li>
+  <li><b>Independence is by person.</b> Self-approval is checked on the user id (proposer and creator), so holding ACC and FM
+    together does not allow approving one's own proposal (tested with a mixed-role account).</li>
+  <li>Offboarding: an inactive account is refused on every request already (JWT validation reads the account status), so loss of
+    access is immediate and independent of the monthly review.</li>
+</ul>
+
+<!-- ================= 2 ================= -->
+<h2><span class="sec">2</span>Updated API contract (changes only)</h2>
+<p>Everything not listed is unchanged from the <i>Sprint 01 Foundation API Contract</i> of 1 December 2026.</p>
+
+<h3>2.1 Role assignment (OD-14, CQ-38, CQ-42)</h3>
+<div class="ep">
+  <p class="ep__head"><span class="verb verb--post">POST</span><span class="ep__url">/api/finance/role-assignments</span><span class="chip chip--live">changed</span></p>
+  <p class="ep__who"><code>reason</code> is now required (not blank, ≤ 2000)</p>
+  <pre><code>{ "userId": "uuid", "role": "FINANCE_MANAGER", "unitId": "uuid (optional)", "reason": "Appointed for UAE" }
+→ 201 { id, userId, role, unitId, scopeKey, grantedById, grantedAt, grantReason, revokedById, revokedAt, revokeReason }</code></pre>
+  <table><tbody>
+    <tr><td style="width:44%">Missing or blank <code>reason</code></td><td>400</td></tr>
+    <tr><td>Target role outside the caller's authority (e.g. GM granting GM, Super Admin granting FM)</td><td>403 <code>ROLE_NOT_MANAGEABLE</code></td></tr>
+    <tr><td><code>GENERAL_MANAGER</code> with a <code>unitId</code></td><td>422 <code>INVALID_GM_SCOPE</code></td></tr>
+    <tr><td>Self-assignment</td><td>403 <code>SELF_ASSIGNMENT</code></td></tr>
+    <tr><td>Inactive account or client contact</td><td>422 <code>NOT_AN_EMPLOYEE</code></td></tr>
+    <tr><td>Same role and scope already held</td><td>409 <code>DUPLICATE_ASSIGNMENT</code></td></tr>
+  </tbody></table>
+</div>
+
+<div class="ep">
+  <p class="ep__head"><span class="verb verb--post">POST</span><span class="ep__url">/api/finance/role-assignments/:id/revoke</span><span class="chip chip--live">changed</span></p>
+  <p class="ep__who">Body <code>{ "reason": "…" }</code>, required. No <code>version</code> (unchanged).</p>
+  <table><tbody>
+    <tr><td style="width:44%">Missing or blank <code>reason</code></td><td>400</td></tr>
+    <tr><td>Role outside the caller's authority</td><td>403 <code>ROLE_NOT_MANAGEABLE</code></td></tr>
+    <tr><td>Last active global GM held by an active account</td><td>409 <code>LAST_GENERAL_MANAGER</code> — appoint a replacement first</td></tr>
+    <tr><td>Already revoked / unknown</td><td>404 (unchanged)</td></tr>
+  </tbody></table>
+</div>
+
+<div class="ep">
+  <p class="ep__head"><span class="verb verb--get">GET</span><span class="ep__url">/api/finance/role-assignments</span><span class="chip chip--live">changed</span></p>
+  <p class="ep__who">Returns only the roles the caller administers: GM rows for a Super Admin, FM/ACC/CSH rows for a GM. Rows gain <code>grantReason</code>, <code>revokeReason</code>.</p>
+</div>
+
+<div class="ep">
+  <p class="ep__head"><span class="verb verb--get">GET</span><span class="ep__url">/api/finance/role-assignments/eligible-users?q=&amp;role=&amp;limit=&amp;offset=</span><span class="chip chip--live">new · CQ-38</span></p>
+  <p class="ep__who">Needs <code>MANAGE_ROLE_ASSIGNMENTS</code> (a non-admin GM works). <code>role</code>, if sent, must be one the caller may grant (else 403).</p>
+  <pre><code>→ 200 { "items": [ { "id": "uuid", "fullName": "…", "email": "…" } ], "total": 12, "limit": 25, "offset": 0 }</code></pre>
+  <p>Active staff only (same rule as the grant), never the caller or a client contact, sorted by name. The grant re-checks everything, so a typed id is still validated.</p>
+</div>
+
+<div class="ep">
+  <p class="ep__head"><span class="verb verb--get">GET</span><span class="ep__url">/api/finance/permissions/me</span><span class="chip chip--live">changed</span></p>
+  <pre><code>{ …, "actions": [ … ],
+  "roleAdministration": { "grantableRoles": [ { "role": "GENERAL_MANAGER", "scopes": ["GLOBAL"] },
+                                              { "role": "FINANCE_MANAGER", "scopes": ["GLOBAL", "UNIT"] } ] },
+  "features": { …, "cashFlow": false, "overview": false } }</code></pre>
+</div>
+
+<h3>2.2 Cashboxes (OD-11, CQ-40)</h3>
+<table>
+  <caption>Cashbox response — new and changed fields</caption>
+  <tbody>
+    <tr><td style="width:28%" class="mono">status</td><td><code>PENDING_APPROVAL</code> <span class="chip chip--live">new</span> · <code>ACTIVE</code> · <code>INACTIVE</code></td></tr>
+    <tr><td class="mono">operational</td><td><code>true</code> only when <code>ACTIVE</code> and the opening is <code>APPROVED</code>. Later money operations (Sprint 03) accept only these.</td></tr>
+    <tr><td class="mono">openingAmount, openingNote</td><td><code>null</code> when withheld (CQ-40), never <code>0</code></td></tr>
+    <tr><td class="mono">openingWithheld</td><td><code>true</code> for a caller without <code>MANAGE_CASHBOXES</code>, <code>APPROVE_CASHBOX_OPENING</code> or <code>CHANGE_CASHBOX_STATUS</code> in that unit</td></tr>
+    <tr><td class="mono">allowedActions</td><td><code>UPDATE</code>, <code>APPROVE_OPENING</code> (never to the proposer or creator), <code>WITHDRAW</code> (proposal not yet approved). <code>ACTIVATE</code>/<code>DEACTIVATE</code> are no longer offered: section 3.</td></tr>
+  </tbody>
+</table>
+<table>
+  <caption>Cashbox routes</caption>
+  <thead><tr><th style="width:36%">Route</th><th style="width:22%">Action</th><th>Behaviour</th></tr></thead>
+  <tbody>
+    <tr><td><code>POST /cashboxes</code></td><td>MANAGE_CASHBOXES</td><td>Creates <code>PENDING_APPROVAL</code>. Another live (active or pending) box for the same unit and currency → 409 <code>DUPLICATE_ACTIVE_CASHBOX</code>.</td></tr>
+    <tr><td><code>PATCH /cashboxes/:id</code></td><td>MANAGE_CASHBOXES</td><td>Unchanged; opening fields cannot change once approved (409 <code>OPENING_ALREADY_APPROVED</code>) or on an inactive box (409 <code>INVALID_STATE</code>).</td></tr>
+    <tr><td><code>POST /cashboxes/:id/approve-opening</code> <code>{ version, reason? }</code></td><td>APPROVE_CASHBOX_OPENING</td><td>Approves the opening <b>and</b> activates, atomically. 403 <code>SELF_APPROVAL</code>; 409 <code>STALE_VERSION</code>; 409 <code>INVALID_STATE</code> on a withdrawn proposal; 422 <code>IN_USE</code> if its unit or currency is inactive.</td></tr>
+    <tr><td><code>POST /cashboxes/:id/deactivate</code> <code>{ version, reason }</code></td><td>CHANGE_CASHBOX_STATUS</td><td>Proposal not approved → withdrawn (<code>INACTIVE</code>). Approved box → 409 <code>LIFECYCLE_CHECKS_UNAVAILABLE</code>. Reason missing → 400.</td></tr>
+    <tr><td><code>POST /cashboxes/:id/activate</code> <code>{ version, reason }</code></td><td>CHANGE_CASHBOX_STATUS</td><td>Never-approved box → 409 <code>OPENING_NOT_APPROVED</code>. Approved inactive box → 409 <code>LIFECYCLE_CHECKS_UNAVAILABLE</code>.</td></tr>
+    <tr><td><code>GET /cashboxes</code></td><td>VIEW_CASHBOXES</td><td>Without <code>includeInactive</code>: active <b>and pending</b> boxes.</td></tr>
+  </tbody>
+</table>
+
+<h3>2.3 Audit log (CQ-41)</h3>
+<p>Each entry gains <code>actor: { id, fullName } | null</code>. New action names: <code>CASHBOX_APPROVED_AND_ACTIVATED</code>,
+  <code>CASHBOX_PROPOSAL_WITHDRAWN</code>. <code>CASHBOX_OPENING_APPROVED</code> remains for cashboxes created before OD-11.
+  Grant entries now carry the reason. Refused requests write no success entry (tested).</p>
+
+<h3>2.4 New error codes</h3>
+<table><tbody>
+  <tr><td style="width:36%" class="mono">ROLE_NOT_MANAGEABLE</td><td>403 — target role outside the caller's authority</td></tr>
+  <tr><td class="mono">INVALID_GM_SCOPE</td><td>422 — GM for one unit</td></tr>
+  <tr><td class="mono">LAST_GENERAL_MANAGER</td><td>409 — revoking the last active global GM</td></tr>
+  <tr><td class="mono">LIFECYCLE_CHECKS_UNAVAILABLE</td><td>409 — obligation checks not available yet</td></tr>
+  <tr><td class="mono">OPENING_NOT_APPROVED</td><td>409 — activating a cashbox that was never approved</td></tr>
+  <tr><td class="mono">INVALID_STATE</td><td>409 — the record's state does not allow the action</td></tr>
+</tbody></table>
+
+<!-- ================= 3 ================= -->
+<h2><span class="sec">3</span>Cashbox state transitions</h2>
+<pre><code>             propose (ACC)                       approve-opening (independent FM/GM, one transaction)
+  (none) ───────────────────▶ PENDING_APPROVAL ─────────────────────────────────▶ ACTIVE · opening APPROVED
+                                   │                                               (operational)
+                                   │ deactivate = withdraw (FM/GM, reason)            │
+                                   ▼                                                  │ deactivate / activate (FM/GM, reason)
+                               INACTIVE · never approved                              ▼
+                               (approve → INVALID_STATE,                  409 LIFECYCLE_CHECKS_UNAVAILABLE
+                                activate → OPENING_NOT_APPROVED)          until the Sprint 03 obligation checks</code></pre>
+<ul>
+  <li><b>Obligation checks.</b> Candidate set for Sprint 03: authoritative balance (FIN-BE-026), unresolved movements, money in
+    transit, open payments and advances, open reconciliation. Until they exist the server refuses rather than treat missing data
+    as zero. A pending proposal can always be withdrawn: it was never operational, so nothing can be owed through it.</li>
+  <li><b>Concurrency.</b> One live box per unit and currency is a database constraint, so two simultaneous proposals give one 201
+    and one 409 (tested), and approving can never create a second active box. Every transition checks <code>version</code>.</li>
+  <li><b>Multiple pending proposals</b> for the same pair are <b>not</b> permitted: withdraw one before proposing another.</li>
+  <li><b>Metadata edits.</b> An accountant may rename a box at any time and amend the opening while it is pending. An amendment
+    makes the editor a proposer too, so they cannot approve it either.</li>
+</ul>
+
+<!-- ================= 4 ================= -->
+<h2><span class="sec">4</span>Role assignment rules</h2>
+<ul>
+  <li>Grant and revoke check the target role on every request (section 1). GM grants have no unit.</li>
+  <li><b>Last GM.</b> Revoking a global GM first locks every active global GM row in one order, then counts the others held by
+    active accounts. Two revocations at once cannot both pass: tested with the last two GMs revoked in parallel → one 200, one 409.</li>
+  <li><b>Recovery.</b> If the last GM leaves, their account is deactivated and their access ends at once. A Super Admin then
+    appoints a replacement (allowed at any time) and revokes the old assignment for the record. No inactive account keeps access.</li>
+  <li><b>Reasons.</b> Stored on the assignment (<code>grantReason</code>, <code>revokeReason</code>) and in the immutable audit entry.</li>
+</ul>
+
+<!-- ================= 5 ================= -->
+<h2><span class="sec">5</span>Database migration and existing records</h2>
+<table><tbody>
+  <tr><td style="width:28%"><b>Migration</b></td><td><code>1791300000000-FinanceAccessPolicy</code>: adds the cashbox status <code>PENDING_APPROVAL</code>; replaces the
+    active-box unique index with one covering active and pending boxes; adds <code>grant_reason</code> and <code>revoke_reason</code> to
+    role assignments. Runs at start-up, idempotent. <b>No existing row is changed.</b></td></tr>
+  <tr><td><b>Existing cashboxes</b></td><td>Sprint 01 created every cashbox <code>ACTIVE</code>. Those with the opening still pending stay <code>ACTIVE</code>
+    but are <code>operational: false</code>; an independent FM or GM approves them with <code>approve-opening</code> (no silent activation,
+    no deletion). Approved inactive boxes cannot be reactivated until Sprint 03.</td></tr>
+  <tr><td><b>Existing assignments</b></td><td>Pre-OD-14 rows keep a <code>null</code> reason. A GM held for one unit keeps its unit-scoped cashbox rights
+    but loses role-assignment authority: revoke it, or re-grant globally — a PO/Super Admin decision.</td></tr>
+  <tr><td><b>Inventory</b></td><td><code>scripts/audits/finance-od11-od14-inventory.sql</code> — read-only (transaction opened read-only and rolled back).
+    Lists pending-opening active boxes, approved inactive boxes, unit-scoped GMs, assignments of inactive or client accounts, and the
+    active global GMs. Run it in any environment where finance was used; nothing in production is changed without approval.</td></tr>
+  <tr><td><b>Verified</b></td><td>Database built at production commit <code>1501c60</code> → previous build <code>8bdf9ae</code> booted (15 migrations) →
+    Sprint 01 records added (pending-opening active box, approved inactive box, unit-scoped GM) → new build booted: migration 16 ran,
+    the records were untouched, and development mode (synchronize) agreed with the schema.</td></tr>
+</tbody></table>
+
+<!-- ================= 6 ================= -->
+<h2><span class="sec">6</span>CR-06 — Electronic monthly access review (proposal)</h2>
+<p>Not implemented. Proposed so that the PO can place it and settle the open points; it is a new requirement, not one of
+  FIN-BE-001…070.</p>
+
+<h3>6.1 Data model</h3>
+<table><tbody>
+  <tr><td style="width:30%" class="mono">finance_access_reviews</td><td><code>id, cycle (YYYY-MM), scope (ORDINARY | GENERAL_MANAGER), status (OPEN | COMPLETED), dueDate,
+    snapshotAt, openedBy, completedBy, completedAt, version</code>. One review per cycle and scope.</td></tr>
+  <tr><td class="mono">finance_access_review_items</td><td><code>reviewId, assignmentId, userId, role, unitId, holderActive, holderIsStaff</code> (snapshot), then
+    <code>decision (RETAIN | REVOKE | FOLLOW_UP), reason, decidedBy, decidedAt, revokedAssignmentAt, followUpClosedAt, followUpNote</code>.</td></tr>
+  <tr><td>History</td><td>Every decision and completion is an audit entry (<code>ACCESS_REVIEW_*</code>). Completed reviews are immutable; a later
+    correction is a new audited entry, never an edit.</td></tr>
+</tbody></table>
+
+<h3>6.2 Routes (candidate names)</h3>
+<table><tbody>
+  <tr><td style="width:46%"><code>GET /api/finance/access-reviews?cycle=&amp;scope=</code></td><td>List, with due / overdue status</td></tr>
+  <tr><td><code>POST /api/finance/access-reviews</code> <code>{ cycle, scope }</code></td><td>Open a cycle: snapshot of the active assignments in scope</td></tr>
+  <tr><td><code>GET /api/finance/access-reviews/:id</code></td><td>Items, plus assignments granted, changed or revoked since the snapshot</td></tr>
+  <tr><td><code>POST /…/:id/refresh</code> <code>{ version }</code></td><td>Add assignments granted after the snapshot</td></tr>
+  <tr><td><code>POST /…/:id/items/:itemId/decision</code> <code>{ decision, reason, version }</code></td><td>RETAIN, REVOKE or FOLLOW_UP. REVOKE executes the real revocation (existing rules, same reason) in the same transaction.</td></tr>
+  <tr><td><code>POST /…/:id/complete</code> <code>{ version }</code></td><td>Only when every item is decided and nothing changed since the last refresh; otherwise 409</td></tr>
+</tbody></table>
+
+<h3>6.3 Rules</h3>
+<ul>
+  <li><b>Ownership:</b> ORDINARY (FM, ACC, CSH) reviewed by a global GM; GENERAL_MANAGER reviewed by a Super Admin, with role metadata only.</li>
+  <li><b>No self-attestation:</b> an item about the reviewer's own assignment must be decided by another eligible reviewer; if none
+    exists, the item stays FOLLOW_UP with that reason and the cycle cannot complete.</li>
+  <li><b>Separation:</b> review rights give no access to cashboxes, amounts, payroll or the general audit log.</li>
+  <li><b>Decision ≠ revocation:</b> FOLLOW_UP never claims access was removed; REVOKE succeeds only if the revocation does (last-GM rule included).</li>
+  <li><b>Overdue:</b> shown, not enforced. No automatic suspension (not approved).</li>
+</ul>
+
+<h3>6.4 Effort, dependencies, decisions needed</h3>
+<p>Backend about 4–5 working days with tests; frontend one review screen. Depends on the OD-14 work above (done). Decisions needed:</p>
+<ol>
+  <li>Cycle boundaries, timezone and due day (with OD-16).</li>
+  <li>Reviewer of a dual-authority person (Super Admin who is also GM), and of the only GM's own assignments.</li>
+  <li>Reminder and escalation for overdue cycles (notification channel, recipients).</li>
+  <li>Who closes a FOLLOW_UP item, and with what evidence.</li>
+  <li>Backlog placement: proposed as a separate work package before operational go-live, in parallel with Sprint 02.</li>
+</ol>
+
+<!-- ================= 7 ================= -->
+<h2><span class="sec">7</span>CR-07 — Sprint 02 approval workflow (contract proposal, FIN-BE-011…019)</h2>
+<p>No code yet. Proposed so the frontend and QA can agree it before implementation. <code>approvals</code> stays <code>false</code>
+  until implementation, real-API acceptance and activation authorisation.</p>
+
+<h3>7.1 Request states</h3>
+<pre><code>DRAFT ──submit──▶ IN_REVIEW ──review: approve──▶ AWAITING_APPROVAL ──final: approve──▶ APPROVED
+  ▲                  │  │                              │  │                               (payment eligibility,
+  │   return         │  │ reject                       │  │ reject                         consumed in Sprint 03)
+  └──────────────────┘  ▼                              │  ▼
+  └─────────────────────────────── return ────────────┘ REJECTED
+DRAFT / IN_REVIEW / AWAITING_APPROVAL / UNROUTABLE ──cancel (requester)──▶ CANCELLED
+submit with no eligible reviewer or approver ──▶ UNROUTABLE (reason) ──re-route──▶ IN_REVIEW</code></pre>
+<p>Request, payment, settlement and reconciliation states stay separate. Approval creates no cash movement.</p>
+
+<h3>7.2 Routing (OD-01, OD-01-A)</h3>
+<table>
+  <thead><tr><th style="width:26%">Requester (route role)</th><th>Review</th><th>Final approval</th></tr></thead>
+  <tbody>
+    <tr><td>EMP / CSH</td><td>independent ACC</td><td>FM</td></tr>
+    <tr><td>ACC, another eligible ACC exists</td><td>another ACC</td><td>independent FM</td></tr>
+    <tr><td>ACC, none exists (OD-01-A)</td><td>independent FM</td><td>a different GM (3 distinct people)</td></tr>
+    <tr><td>FM</td><td>independent ACC</td><td>GM</td></tr>
+    <tr><td>GM</td><td>independent ACC</td><td>independent FM</td></tr>
+  </tbody>
+</table>
+<ul>
+  <li><b>Route role</b> (proposal): the most senior finance role the requester holds with reach over the request's unit,
+    GM &gt; FM &gt; ACC &gt; others. Senior first means a multi-role requester cannot pick a weaker route.</li>
+  <li><b>Eligible</b>: active account, holds the role with reach over the unit, and is not the requester; the final approver is also
+    not the reviewer of the same revision.</li>
+  <li><b>Available ACC</b> (OD-01-A): at least one eligible ACC other than the requester exists <b>at submission</b>. The exception's
+    basis (<code>NO_INDEPENDENT_ACCOUNTANT</code>) and the candidate count are stored in the route snapshot. The route is fixed per
+    revision.</li>
+  <li><b>Unroutable</b>: no eligible reviewer or approver → <code>UNROUTABLE</code> with a reason; never approved automatically.
+    FM/GM see these in the pending list (CQ-10) and can re-route after roles change.</li>
+  <li><b>Route snapshot</b> (CQ-11): <code>{ state, kind, ruleVersion, referenceCurrency: null, steps[], problem, exceptionBasis }</code>.
+    No thresholds and no FX conversion (manual mode).</li>
+</ul>
+
+<h3>7.3 Material change and re-review (OD-01-B)</h3>
+<ul>
+  <li><b>Every edit after submission is material</b> (proposal). That covers amount, currency, unit, payee, purpose,
+    category or Budget Line, expense date, description, and adding, removing or replacing evidence. Only notes and comments are
+    not edits. This is the fail-closed reading of "ambiguous changes require review".</li>
+  <li>Edits are possible only in <code>DRAFT</code> or after a <b>return</b>. Resubmission creates <b>revision n+1</b>: a new
+    route, all earlier decisions kept as history and void for the new revision.</li>
+  <li>Every decision carries <code>{ version, revision }</code>; a decision on an older revision or version → 409
+    <code>STALE_VERSION</code> / <code>REVISION_SUPERSEDED</code>. A repeated decision → 409 <code>ALREADY_DECIDED</code>.</li>
+  <li>Classification by the reviewing ACC (new action <code>CLASSIFY_EXPENSES</code>, separate from
+    <code>MANAGE_CLASSIFICATIONS</code>) is part of the review decision on the same revision. The final approver approves that classified revision.</li>
+  <li><b>Amendment after approval</b> (proposal): <b>not supported</b> in Sprint 02. Cancel and file a new request. If the PO
+    wants amendments, they reopen as a new revision and payment eligibility is removed in the same transaction.</li>
+</ul>
+
+<h3>7.4 Routes (candidate)</h3>
+<table><tbody>
+  <tr><td style="width:46%"><code>POST /api/finance/expenses</code>, <code>PATCH /expenses/:id</code> <code>{ version, … }</code></td><td>Draft and edit (CQ-06 limits: description ≤ 500, comment ≤ 1000)</td></tr>
+  <tr><td><code>POST /expenses/:id/submit</code> <code>{ version }</code></td><td>Routes the revision</td></tr>
+  <tr><td><code>POST /expenses/:id/review</code> <code>{ version, revision, decision, comment, classification? }</code></td><td>APPROVE / RETURN / REJECT by the routed reviewer</td></tr>
+  <tr><td><code>POST /expenses/:id/approve</code> <code>{ version, revision, decision, comment }</code></td><td>Final decision by the routed approver</td></tr>
+  <tr><td><code>POST /expenses/:id/cancel</code> <code>{ version }</code> (CQ-04) · <code>POST /expenses/:id/notes</code> <code>{ body }</code> (CQ-05)</td><td>Notes returned only to cleared roles</td></tr>
+  <tr><td><code>GET /expenses?scope=mine|review&amp;q&amp;type&amp;requestStatus&amp;paymentStatus&amp;unitId&amp;currencyCode</code> (CQ-09)</td><td><code>{ items, total, limit, offset }</code></td></tr>
+  <tr><td><code>GET /expenses/:id</code>, <code>GET /expenses/:id/history</code> (CQ-15), <code>GET /approvals/pending</code> (CQ-10)</td><td>History entry <code>{ id, action, actor, actorRole, at, note, stepOrder, revision, ruleVersion }</code></td></tr>
+</tbody></table>
+<p>Attachments (CQ-07): finance-scoped uploads (PDF, JPG, PNG, HEIC, WebP ≤ 10 MB) with signed downloads, readable only by the
+  requester and the routed and cleared roles.</p>
+
+<!-- ================= 8 ================= -->
+<h2><span class="sec">8</span>Test evidence</h2>
+<p>Backend commit <code>10ebcee</code>; production mode; PostgreSQL 16 (embedded, disposable); database upgraded from Sprint 01 data
+  (section 5). Disposable accounts only; no production system touched.</p>
+<table>
+  <thead><tr><th style="width:30%">Suite</th><th style="width:12%">Result</th><th>Covers</th></tr></thead>
+  <tbody>
+    <tr><td>Finance unit spec</td><td class="ok">43 / 43</td><td>OD-11 matrix per action, unit scope of status changes, OD-14 authority (Super Admin, global GM, unit GM, FM/ACC/CSH, dual authority), Super Admin sees no finance data, <code>roleAdministration</code>, CQ-39 flags, money and dates.</td></tr>
+    <tr><td>HTTP end to end</td><td class="ok">113 / 113</td><td>Every acceptance row of CR-01…CR-05, CR-08 and CR-09 — listed below.</td></tr>
+    <tr><td>Full unit suite (whole API)</td><td class="ok">285 passed</td><td>No regression outside finance.</td></tr>
+  </tbody>
+</table>
+<table>
+  <caption>HTTP checks mapped to the acceptance criteria</caption>
+  <tbody>
+    <tr><td style="width:22%"><b>CR-01</b></td><td>FM creates budget line, category, mapping (201); ACC and GM 403 on budget line, mapping and category edit; ACC still reads dictionaries.</td></tr>
+    <tr><td><b>CR-02</b></td><td>GM creates a period (201); duplicate 409 <code>PERIOD_EXISTS</code>; ACC and FM 403. FM creates a unit; ACC 403.</td></tr>
+    <tr><td><b>CR-03</b></td><td>ACC proposal is <code>PENDING_APPROVAL</code>, not operational, <code>"1500.50"</code> kept; duplicate pending 409; two concurrent proposals → one 201, one 409; ACC approve/deactivate 403; stale version 409 with no change; independent FM approve → active, approved, operational, audit <code>CASHBOX_APPROVED_AND_ACTIVATED</code> with reason; approved opening immutable; ACC+FM person cannot approve own proposal (403 <code>SELF_APPROVAL</code>), an independent GM can; withdrawal with reason; approve after withdrawal 409; activate never-approved 409; deactivate/reactivate approved 409 <code>LIFECYCLE_CHECKS_UNAVAILABLE</code> with no change; deactivate without reason 400; pre-OD-11 box approved and stays active.</td></tr>
+    <tr><td><b>CR-04</b></td><td>Missing or blank reason 400; Super Admin GM grant global 201 with reason on row and audit; unit GM 422; Super Admin grants FM 403; GM grants GM 403; self 403; client contact and inactive 422; duplicate 409; FM and unit-scoped GM have no authority; role lists limited per authority; revoke without reason 400; revoke with reason 200 and reason on row; next request by the revoked person 403; second revoke 404; GM revokes GM 403; last GM 409; concurrent revocation of the last two GMs → one 200, one 409, one GM left; refused grants write no success audit entry.</td></tr>
+    <tr><td><b>CR-05</b></td><td>Non-admin GM lookup 200; caller, client contact and inactive excluded; only id/fullName/email; search; pagination; GM asking for GM candidates 403; Super Admin GM lookup 200; FM/ACC/CSH/EMP/client 403.</td></tr>
+    <tr><td><b>CR-08</b></td><td>Cashier list and detail: amount and note <code>null</code>, <code>openingWithheld: true</code>, the figure not anywhere in the body; other unit 404; ACC and ACC+FM (in unit) see the amount; cashier audit log 403.</td></tr>
+    <tr><td><b>CR-09 · other</b></td><td>Actor names on audit entries; <code>cashFlow</code>/<code>overview</code> false; <code>permissions/me</code> per role; Super Admin reads no cashboxes and no audit log.</td></tr>
+  </tbody>
+</table>
+
+<!-- ================= 9 ================= -->
+<h2><span class="sec">9</span>Isolated test environment</h2>
+<p>A hosted staging environment needs the server owner and the PO's written authorisation; none exists yet. Until then the frontend
+  can run the backend locally, fully isolated:</p>
+<ol>
+  <li><code>docker compose up -d postgres redis minio</code> from the repository root (disposable volumes).</li>
+  <li>In <code>api/</code>: copy <code>.env.example</code> to <code>.env</code>; set the database to the container, <code>NODE_ENV=production</code>
+    (migrations run at start-up), <code>FRONTEND_URL=http://localhost:5173</code>, and <code>BOOTSTRAP_ADMIN_EMAIL</code>/<code>PASSWORD</code> for the first Super Admin.</li>
+  <li><code>git checkout task-draft</code> (at or after <code>10ebcee</code>), <code>npm ci</code>, <code>npm run build</code>, <code>node dist/main.js</code>.</li>
+  <li>Frontend: <code>VITE_API_BASE_URL=http://localhost:3000/api</code>, <code>VITE_DEMO_MODE=false</code>.</li>
+  <li>Bootstrap: create the <code>fin-test-*</code> accounts as Super Admin; Super Admin grants the test GM (with a reason); the GM grants the rest.</li>
+</ol>
+<table>
+  <caption>Live test plan — expectations superseded by this release</caption>
+  <tbody>
+    <tr><td style="width:20%">B-2, B-5, V-5</td><td>Grant and revoke bodies include <code>reason</code>.</td></tr>
+    <tr><td>B-4</td><td>Employee ID field replaced by the eligible-staff lookup.</td></tr>
+    <tr><td>P-1…P-8</td><td>Use the matrix in section 1 (ACC: no classifications or periods; FM: classifications; GM: periods; FM/GM: <code>CHANGE_CASHBOX_STATUS</code>; <code>roleAdministration</code>).</td></tr>
+    <tr><td>D-8…D-11</td><td>Budget lines, categories, mappings as FM; periods as GM. ACC now 403.</td></tr>
+    <tr><td>C-1, C-7</td><td>Created <code>PENDING_APPROVAL</code>; approval also activates.</td></tr>
+    <tr><td>C-10</td><td>Retest: cashier sees <code>null</code> + <code>openingWithheld</code>. Confirm against OD-15.</td></tr>
+    <tr><td>C-12, cleanup 2</td><td>Deactivating an approved box returns 409 <code>LIFECYCLE_CHECKS_UNAVAILABLE</code>. Withdraw test boxes before approval where possible; otherwise record their ids.</td></tr>
+    <tr><td>Cleanup 5</td><td>The last test GM cannot be revoked; record it, or appoint a second test GM first.</td></tr>
+  </tbody>
+</table>
+
+<!-- ================= 10 ================= -->
+<h2><span class="sec">10</span>Remaining dependencies and Product Owner clarifications</h2>
+<ol>
+  <li><b>OD-15</b> — confirm the CQ-40 visibility rule (who sees the opening amount and note, per role and unit). The current
+    fail-closed default can be relaxed in one place.</li>
+  <li><b>CR-06</b> — placement and the five decisions in section 6.4.</li>
+  <li><b>CR-07</b> — agree section 7, especially: route-role precedence (senior first); "every edit is material"; no
+    amendment after approval in Sprint 02; when ACC availability is evaluated.</li>
+  <li><b>Cashbox metadata</b> — confirm that an accountant may rename an approved cashbox (allowed now), and that withdrawal is FM/GM only (not the proposing ACC).</li>
+  <li><b>Unit-scoped GMs from Sprint 01</b> — revoke or re-grant globally (inventory script).</li>
+  <li><b>OD-03, OD-16</b> before real cashbox and period creation; <b>OD-10</b> for closing; Sprint 03 obligation checks before deactivation/reactivation.</li>
+  <li><b>Hosted environment</b> — server owner and written authorisation for an isolated staging database.</li>
+  <li><b>Scheduling</b> — the Employee Workload instruction of the same day said to keep Finance on hold; this work was done
+    on the Finance request of 10 December. It is a separate commit and can be held back from a deployment if the PO prefers.</li>
+</ol>
+
+<!-- ================= 11 ================= -->
+<h2><span class="sec">11</span>Recommended sequence</h2>
+<ol>
+  <li>Frontend updates to section 2 (reasons, lookup, action mapping, pending cashboxes, withheld amounts); QA reruns the
+    revised Sprint 01 plan in the isolated environment.</li>
+  <li>PO: OD-15, CR-07 points, CR-06 placement and decisions.</li>
+  <li>Backend: Sprint 02 approval workflow (FIN-BE-011…019) on the agreed contract, <code>approvals</code> off.</li>
+  <li>Backend: electronic access review, as placed, before go-live.</li>
+  <li>Sprint 03: obligation checks and FIN-BE-026; then deactivation/reactivation of approved cashboxes is enabled.</li>
+  <li>Real-API acceptance, then activation authorisation, one feature switch at a time.</li>
+</ol>
+
+<p class="footer-note">Finance OD-01/OD-11/OD-14 backend response · commit 10ebcee on task-draft · 12 December 2026</p>
+</body></html>
