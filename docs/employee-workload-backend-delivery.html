@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Employee Workload API</title>
+<style>
+  :root {
+    --ink:      #191C21;
+    --muted:    #5E6672;
+    --faint:    #8A9199;
+    --line:     #DCE0E3;
+    --hairline: #EDF0F1;
+    --surface:  #F4F7F7;
+    --accent:   #0F5D62;
+    --accent-d: #0A4347;
+    --good:     #2C6A4E;
+    --partial:  #8A6212;
+    --gap:      #9C382A;
+    --get:      #1F5C8B;
+    --post:     #2C6A4E;
+    --patch:    #8A6212;
+    --del:      #9C382A;
+
+    --serif: Georgia, "Iowan Old Style", "Palatino Linotype", Palatino, serif;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: "Cascadia Mono", Consolas, "SF Mono", Menlo, "DejaVu Sans Mono", monospace;
+    --ar: "Segoe UI", Tahoma, "Noto Naskh Arabic", "Traditional Arabic", Arial, sans-serif;
+  }
+
+  @page { size: A4; margin: 16mm 14mm 14mm; }
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0; background: #FFF; color: var(--ink);
+    font-family: var(--sans); font-size: 9.5pt; line-height: 1.55;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+
+  .cover { page-break-after: always; padding-top: 3mm; }
+  .cover__block { background: var(--accent); color: #FFF; padding: 15mm 12mm 13mm; }
+  .cover__eyebrow {
+    font-family: var(--mono); font-size: 8pt; letter-spacing: .18em;
+    text-transform: uppercase; color: #A7CFD1; margin: 0 0 7mm;
+  }
+  .cover__title { font-family: var(--serif); font-size: 27pt; line-height: 1.1; font-weight: 400; margin: 0 0 3mm; }
+  .cover__title-ar { font-family: var(--ar); font-size: 18pt; margin: 0 0 5mm; direction: rtl; color: #DCEDEE; }
+  .cover__sub { font-size: 10.8pt; line-height: 1.5; color: #CFE3E4; margin: 0; max-width: 118mm; }
+  .cover__meta {
+    margin-top: 11mm; display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 6mm; border-top: 1px solid var(--line); padding-top: 5mm;
+  }
+  .cover__meta dt {
+    font-family: var(--mono); font-size: 7.4pt; letter-spacing: .13em;
+    text-transform: uppercase; color: var(--faint); margin: 0 0 1.5mm;
+  }
+  .cover__meta dd { margin: 0; font-size: 9.5pt; }
+
+  h2 {
+    font-family: var(--serif); font-size: 14pt; font-weight: 400;
+    margin: 9mm 0 3mm; padding-bottom: 1.5mm; border-bottom: 1px solid var(--line);
+    page-break-after: avoid;
+  }
+  h2:first-of-type { margin-top: 0; }
+  h2 .sec { font-family: var(--mono); font-size: 9pt; color: var(--accent); margin-right: 2.5mm; }
+  h3 { font-size: 10.3pt; font-weight: 650; margin: 6mm 0 2mm; page-break-after: avoid; }
+  h4 {
+    font-family: var(--mono); font-size: 8pt; letter-spacing: .1em; text-transform: uppercase;
+    color: var(--muted); font-weight: 600; margin: 4mm 0 1.8mm; page-break-after: avoid;
+  }
+  p { margin: 0 0 2.5mm; max-width: 168mm; }
+  ul, ol { margin: 0 0 3mm; padding-left: 5.5mm; max-width: 168mm; }
+  li { margin-bottom: 1.1mm; }
+  strong { font-weight: 650; }
+  em { color: var(--muted); }
+
+  code {
+    font-family: var(--mono); font-size: .89em; background: var(--surface);
+    padding: .5pt 2pt; border-radius: 2px; word-break: break-word;
+  }
+  pre {
+    font-family: var(--mono); font-size: 7.9pt; line-height: 1.45;
+    background: var(--surface); border-left: 2pt solid var(--accent);
+    padding: 3mm 4mm; margin: 0 0 3mm; white-space: pre-wrap;
+    word-break: break-word; break-inside: avoid;
+  }
+  pre code { background: none; padding: 0; font-size: inherit; }
+  pre .cm { color: var(--faint); }
+  pre .bad { color: var(--gap); }
+  pre .ok { color: var(--good); }
+
+  /* arabic */
+  .ar {
+    direction: rtl; text-align: right; font-family: var(--ar);
+    font-size: 10.2pt; line-height: 1.85; background: var(--surface);
+    border-right: 2.5pt solid var(--accent); padding: 3.5mm 4.5mm;
+    margin: 0 0 4mm; break-inside: avoid;
+  }
+  .ar p { margin: 0 0 2mm; max-width: none; }
+  .ar p:last-child { margin-bottom: 0; }
+  .ar__label {
+    font-family: var(--mono); direction: ltr; text-align: right;
+    font-size: 7.2pt; letter-spacing: .12em; text-transform: uppercase;
+    color: var(--accent); margin: 0 0 2mm; font-weight: 600;
+  }
+  .ar code { direction: ltr; display: inline-block; }
+
+  /* tables */
+  table {
+    width: 100%; border-collapse: collapse; margin: 0 0 3.5mm;
+    font-size: 8.5pt; font-variant-numeric: tabular-nums;
+  }
+  caption {
+    caption-side: top; text-align: left; font-family: var(--mono);
+    font-size: 7.5pt; letter-spacing: .1em; text-transform: uppercase;
+    color: var(--muted); padding-bottom: 1.5mm;
+  }
+  th {
+    text-align: left; font-weight: 650; font-size: 8pt;
+    border-bottom: 1.2pt solid var(--ink); padding: 1.7mm 2mm; vertical-align: bottom;
+  }
+  td { border-bottom: 1px solid var(--hairline); padding: 1.6mm 2mm; vertical-align: top; }
+  tbody tr:nth-child(even) { background: #FAFCFC; }
+  tr { break-inside: avoid; }
+  th.c, td.c { text-align: center; }
+  td.mono, th.mono { font-family: var(--mono); font-size: 7.9pt; }
+  .yes { color: var(--good); font-weight: 650; }
+  .no { color: var(--gap); font-weight: 650; }
+
+  /* endpoint cards */
+  .ep {
+    border: 1px solid var(--line); border-left: 2.5pt solid var(--accent);
+    padding: 3.5mm 4mm 3mm; margin: 0 0 4mm; break-inside: avoid;
+  }
+  .ep--wide { break-inside: auto; }
+  .ep__head { display: flex; align-items: baseline; gap: 2.5mm; margin: 0 0 1.5mm; flex-wrap: wrap; }
+  .ep__url { font-family: var(--mono); font-size: 8.8pt; font-weight: 650; word-break: break-all; }
+  .verb {
+    font-family: var(--mono); font-size: 7.4pt; font-weight: 700; letter-spacing: .08em;
+    color: #FFF; padding: .8mm 2mm; border-radius: 2px;
+  }
+  .verb--get { background: var(--get); }
+  .verb--post { background: var(--post); }
+  .verb--patch { background: var(--patch); }
+  .verb--delete { background: var(--del); }
+  .ep__who {
+    font-family: var(--mono); font-size: 7.6pt; color: var(--muted);
+    margin: 0 0 2.5mm; padding-bottom: 1.5mm; border-bottom: 1px solid var(--hairline);
+  }
+  .ep p:last-child, .ep pre:last-child, .ep ul:last-child { margin-bottom: 0; }
+
+  .chip {
+    display: inline-block; font-family: var(--mono); font-size: 7pt;
+    letter-spacing: .07em; text-transform: uppercase; padding: .7mm 1.7mm;
+    border-radius: 2px; font-weight: 600; white-space: nowrap;
+  }
+  .chip--live { background: #E4EFE9; color: var(--good); }
+  .chip--dep { background: #F6EEDC; color: var(--partial); }
+
+  /* role pills, as the UI should render them */
+  .pill {
+    display: inline-block; font-size: 7.6pt; font-weight: 600;
+    background: #E7EFEF; color: var(--accent-d); border-radius: 9px;
+    padding: .6mm 2.2mm; margin-right: 1.2mm;
+  }
+  .pill--muted { background: var(--hairline); color: var(--muted); }
+
+  .callout {
+    border-left: 2.5pt solid var(--accent); background: var(--surface);
+    padding: 3.5mm 4.5mm; margin: 0 0 4mm; break-inside: avoid;
+  }
+  .callout--warn { border-left-color: var(--partial); background: #FCF8EF; }
+  .callout--good { border-left-color: var(--good); background: #F3F8F5; }
+  .callout--gap { border-left-color: var(--gap); background: #FBF3F1; }
+  .callout p:last-child { margin-bottom: 0; }
+  .callout__label {
+    font-family: var(--mono); font-size: 7.3pt; letter-spacing: .12em;
+    text-transform: uppercase; color: var(--accent); margin: 0 0 1.5mm; font-weight: 600;
+  }
+  .callout--warn .callout__label { color: var(--partial); }
+  .callout--good .callout__label { color: var(--good); }
+  .callout--gap .callout__label { color: var(--gap); }
+
+  .ba { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; margin: 0 0 4mm; break-inside: avoid; }
+  .ba__col { border: 1px solid var(--line); padding: 3mm 3.5mm; }
+  .ba__col h4 { margin-top: 0; }
+  .ba__col--before { border-top: 2.5pt solid var(--faint); }
+  .ba__col--after { border-top: 2.5pt solid var(--good); }
+  .ba__col pre { margin-bottom: 0; border-left-width: 1.5pt; }
+
+  .footer-note {
+    margin-top: 8mm; padding-top: 3mm; border-top: 1px solid var(--line);
+    font-size: 8.3pt; color: var(--faint);
+  }
+
+  /* On a screen this is read in a browser, not printed, so it needs the
+     margins @page only gives to paper. Print output is untouched. */
+  @media screen {
+    body { max-width: 980px; margin: 0 auto; padding: 28px 20px 40px; font-size: 11pt; }
+    pre { font-size: 9.5pt; }
+    table { font-size: 10pt; }
+    .table-wrap { overflow-x: auto; }
+  }
+
+  @media screen and (max-width: 640px) {
+    body { padding: 20px 16px 32px; }
+    .ba, .cover__meta { grid-template-columns: 1fr; }
+    .cover__block { padding: 22px 18px; }
+    .cover__title { font-size: 22pt; }
+    table { display: block; overflow-x: auto; white-space: normal; }
+  }
+</style>
+</head><body>
+<!-- ================= COVER ================= -->
+<section class="cover">
+  <div class="cover__block">
+    <p class="cover__eyebrow">Backend Delivery · Employee Workload</p>
+    <h1 class="cover__title">Employee Workload API — Final Contract &amp; Test Results</h1>
+    <p class="cover__sub">The three read-only admin endpoints from the approved handoff of 10 December 2026: one row of
+      counts per employee across every client, an employee's assigned task steps, and the reviews waiting on them. What
+      we checked in the existing backend, the final contract, the few points the handoff left open and how they were
+      settled, the migration, and the test results.</p>
+  </div>
+
+  <dl class="cover__meta">
+    <div><dt>For</dt><dd>Frontend developer · Product Owner</dd></div>
+    <div><dt>Commit</dt><dd><code>8666b5b7f960d85eb93932c97bcfaae5dd4a2d16</code> on <code>task-draft</code></dd></div>
+    <div><dt>Status</dt><dd>Pushed · not deployed</dd></div>
+    <div><dt>Date</dt><dd>12 December 2026</dd></div>
+  </dl>
+
+  <div class="callout callout--good" style="margin-top:7mm">
+    <p class="callout__label">Contract unchanged</p>
+    <p>Routes, parameters, field names and enum values are <b>exactly as written in the handoff</b>, sections 4–6. Nothing
+      was renamed and nothing was removed. You can build against the handoff document; this file adds the answers to
+      V-1…V-12, the clarifications in section 3, and the evidence.</p>
+  </div>
+</section>
+
+<!-- ================= 0 ================= -->
+<h2><span class="sec">0</span>Summary</h2>
+<table>
+  <tbody>
+    <tr><td style="width:26%"><b>Endpoints</b></td><td><code>GET /api/admin/workload</code> (WL-1) ·
+      <code>GET /api/admin/workload/employees/:employeeId/assignments</code> (WL-2) ·
+      <code>GET /api/admin/workload/employees/:employeeId/reviews</code> (WL-3)</td></tr>
+    <tr><td><b>Who</b></td><td><code>SUPER_ADMIN</code> and <code>AGENCY_ADMIN</code> only — the guards of the admin dashboard.
+      Everybody else 403, no token 401.</td></tr>
+    <tr><td><b>Writes</b></td><td>None. Nothing is changed, marked as seen or notified.</td></tr>
+    <tr><td><b>Workspace header</b></td><td>Not needed and not read (checked with enforcement set to <code>required</code>).</td></tr>
+    <tr><td><b>Migration</b></td><td>One, indexes only: <code>1791200000000-WorkloadIndexes</code> (section 5). Runs by itself at start-up.</td></tr>
+    <tr><td><b>Existing endpoints</b></td><td>Unchanged, including <code>/api/admin/dashboard/team-workload</code>.</td></tr>
+    <tr><td><b>Tests</b></td><td>Section 8 fixture: every number matches. 15 unit, 40 database integration and 56 HTTP checks
+      pass; the full unit suite (273) passes. Section 6.</td></tr>
+    <tr><td><b>Deployment</b></td><td>Not deployed. It ships with the next deployment of <code>task-draft</code>. Until then
+      the routes answer the API's normal 404; show "Not available yet".</td></tr>
+  </tbody>
+</table>
+
+<!-- ================= 1 ================= -->
+<h2><span class="sec">1</span>Verification of the existing backend (V-1 … V-12)</h2>
+<p>Checked against <code>task-draft</code> at <code>79c773b</code> (the latest pushed commit before this work). Everything you
+  believed on 2 December still holds.</p>
+<table>
+  <thead><tr><th style="width:7%">#</th><th style="width:15%">Result</th><th>Detail</th></tr></thead>
+  <tbody>
+    <tr><td>V-1</td><td class="ok">Confirmed</td><td>No existing endpoint returns step-level workload across clients. The three routes are new.</td></tr>
+    <tr><td>V-2</td><td class="ok">Confirmed</td><td><code>team-workload</code> counts <code>tasks.assigned_to_id</code>, lists every <code>ACTIVE</code> user (client accounts too), and <code>urgent</code> includes <code>HIGH</code>. Left untouched.</td></tr>
+    <tr><td>V-3</td><td class="ok">Confirmed</td><td>The per-client task list is one company and does not serve Upcoming.</td></tr>
+    <tr><td>V-4</td><td class="ok">Confirmed</td><td><code>task_assignees</code>: one row per person, role and step, with <code>status</code>, <code>approver_id</code>, <code>reached_at</code>, <code>started_at</code>, <code>submitted_at</code>, <code>completed_at</code>.</td></tr>
+    <tr><td>V-5</td><td class="ok">Confirmed</td><td><code>mirrorCurrentStep</code> copies the live step onto the task. The workload never adds <code>assigned_to_id</code> on a task that has steps.</td></tr>
+    <tr><td>V-6</td><td class="ok">Confirmed</td><td>Cancelling changes the task status only; step rows are left as they were.</td></tr>
+    <tr><td>V-7</td><td class="ok">Confirmed</td><td>Due dates exist on tasks only.</td></tr>
+    <tr><td>V-8</td><td class="ok">Confirmed</td><td><code>userTypeOf</code> is the rule; the workload applies the same rule in SQL (admins, people with no membership, or anyone holding a non-client role on any membership, past or present).</td></tr>
+    <tr><td>V-9</td><td class="ok">Confirmed</td><td>On a task with steps only <code>IN_PROGRESS</code> and <code>CANCELED</code> are accepted, so <code>BLOCKED</code> is set only on tasks without steps. Section 3.3 is applied either way.</td></tr>
+    <tr><td>V-10</td><td class="ok">Confirmed</td><td><code>/api/admin/*</code> does not use the workspace guard.</td></tr>
+    <tr><td>V-11</td><td class="ok">Confirmed</td><td>A <code>DONE</code> step row keeps its status and <code>completed_at</code> on cancel; a task without steps has <code>completed_at</code> cleared.</td></tr>
+    <tr><td>V-12</td><td class="ok">Confirmed</td><td><code>GET /api/users?type=employees</code> returns every employee whatever their status, with <code>status</code>. No change was needed.</td></tr>
+  </tbody>
+</table>
+<p><b>Reused:</b> <code>JwtAuthGuard</code> + <code>PlatformRolesGuard</code>, the <code>userTypeOf</code> rule, the timezone helpers
+  (<code>monthRange</code>, <code>currentMonth</code>, <code>startOfDay</code>, <code>endOfDay</code>), the dashboard's page envelope
+  and its page/limit rules. <code>resolveDateRange</code> was not used, as the handoff asked.</p>
+
+<!-- ================= 2 ================= -->
+<h2><span class="sec">2</span>Final contract</h2>
+<p>Identical to handoff sections 4–6. In short:</p>
+
+<div class="ep">
+  <p class="ep__head"><span class="verb verb--get">GET</span><span class="ep__url">/api/admin/workload</span><span class="chip chip--live">WL-1</span></p>
+  <p class="ep__who">Query: <code>clientId</code>, <code>role</code>, <code>state</code>, <code>overdue</code>, <code>noDueDate</code>,
+    <code>from</code>, <code>to</code>, <code>period</code>, <code>employeeId</code>, <code>page</code>, <code>limit</code>,
+    <code>sort</code> (<code>name, open, todo, inProgress, awaitingReview, blocked, upcoming, completed, overdue, pendingReviews</code>), <code>order</code></p>
+  <pre><code>{ asOf, timeZone, dateFilter: { mode, unfinishedDue, completed },
+  totals: { employees, open, todo, inProgress, awaitingReview, blocked, upcoming, completed,
+            overdue, pastDueTasks, total, pendingReviews },          // each group: { assignments, tasks }
+  items: [ { employee: { id, fullName, email, status, platformRole }, roles, clientCount,
+             open … total (as totals), pendingReviews } ],
+  pagination: { page, limit, total, totalPages } }</code></pre>
+</div>
+
+<div class="ep">
+  <p class="ep__head"><span class="verb verb--get">GET</span><span class="ep__url">/api/admin/workload/employees/:employeeId/assignments</span><span class="chip chip--live">WL-2</span></p>
+  <p class="ep__who">Query: as WL-1 without <code>employeeId</code>; <code>sort</code> = <code>dueDate</code> (default), <code>priority</code>, <code>client</code>, <code>state</code>, <code>title</code>, <code>completedAt</code></p>
+  <pre><code>{ asOf, timeZone, dateFilter,
+  items: [ { assignmentId, taskId, title, client: { id, name, status }, stepOrder, stepCount, role,
+             state, stepStatus, taskStatus, priority, dueDate, assignmentOverdue, taskOverdue,
+             overdueSeconds, approver: { id, fullName } | null,
+             reachedAt, startedAt, submittedAt, completedAt } ],
+  pagination }</code></pre>
+</div>
+
+<div class="ep">
+  <p class="ep__head"><span class="verb verb--get">GET</span><span class="ep__url">/api/admin/workload/employees/:employeeId/reviews</span><span class="chip chip--live">WL-3</span></p>
+  <p class="ep__who">Query: <code>clientId</code>, <code>page</code>, <code>limit</code>, <code>sort</code> = <code>waitingSince</code> (default), <code>dueDate</code>, <code>priority</code>, <code>client</code>, <code>order</code>. No date filter.</p>
+  <pre><code>{ asOf, timeZone,
+  items: [ { taskId, title, client: { id, name, status }, stepOrder, stepCount,
+             submitters: [ { id, fullName, role } ], priority, dueDate, taskOverdue,
+             overdueSeconds, waitingSince } ],
+  pagination }</code></pre>
+</div>
+
+<table>
+  <caption>Errors (handoff 4.5)</caption>
+  <thead><tr><th style="width:52%">Case</th><th>Response</th></tr></thead>
+  <tbody>
+    <tr><td>Bad UUID, enum, date or number; unknown parameter; <code>from</code> after <code>to</code>; a date that does not exist (<code>2026-02-30</code>); <code>period</code> with <code>from</code>/<code>to</code>; <code>overdue</code> with <code>noDueDate</code>; <code>limit</code> 0 or &gt; 100; <code>page</code> 0; a parameter another route takes (e.g. <code>state</code> on WL-3)</td><td>400</td></tr>
+    <tr><td>No or invalid token / not an admin</td><td>401 / 403, no data in the body</td></tr>
+    <tr><td><code>:employeeId</code> unknown <b>or</b> a client account (WL-2, WL-3)</td><td>404, the same body for both:<br><code>{"message":"Employee not found","error":"Not Found","statusCode":404}</code></td></tr>
+    <tr><td><code>employeeId</code> on WL-1 unknown or a client account</td><td>200, empty <code>items</code>, zero totals</td></tr>
+    <tr><td>Unknown <code>clientId</code></td><td>200, empty or all zero</td></tr>
+    <tr><td><code>page</code> past the end</td><td>200, empty <code>items</code>, correct <code>total</code></td></tr>
+  </tbody>
+</table>
+
+<!-- ================= 3 ================= -->
+<h2><span class="sec">3</span>Points the handoff left open, and how they were settled</h2>
+<p>None of these changes a field or a route. Tell us if any of them should behave differently.</p>
+<table>
+  <thead><tr><th style="width:5%">#</th><th style="width:28%">Point</th><th>Behaviour</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td><code>overdue=false</code>, <code>noDueDate=false</code></td><td>Accepted and mean "off". Any other value is 400.</td></tr>
+    <tr><td>2</td><td><code>clientCount</code></td><td>Distinct clients among the employee's <b>counted</b> unfinished assignments, so it follows the filters in use.</td></tr>
+    <tr><td>3</td><td><code>roles</code></td><td>Distinct roles on the employee's active memberships across <b>all</b> clients, alphabetical, whatever <code>clientId</code> is.</td></tr>
+    <tr><td>4</td><td>Who is listed with <code>clientId</code></td><td>Employees with an active membership on that client, or any counted assignment or pending review on it. A deactivated employee needs unfinished work or a pending review <b>on that client</b>.</td></tr>
+    <tr><td>5</td><td>When a step counts as a pending review</td><td>At least one row of the step is <code>IN_REVIEW</code>, every other row is <code>IN_REVIEW</code> (or <code>DONE</code>), and the step names an approver. A step with someone still working or only <code>SUBMITTED</code> is not a review yet (E-3, E-6).</td></tr>
+    <tr><td>6</td><td><code>waitingSince</code></td><td>For a step: the latest <code>submittedAt</code> on it. For a task without steps: <code>submittedForReviewAt</code>.</td></tr>
+    <tr><td>7</td><td><code>submitters</code> order</td><td>By name, then role. Client accounts are left out (E-18).</td></tr>
+    <tr><td>8</td><td><code>sort=name&amp;order=desc</code></td><td>The id tie-breaker follows the same direction. For count sorts the tie-breakers stay name ascending, then id.</td></tr>
+    <tr><td>9</td><td>Approver who is a client account</td><td>Still shown on a WL-2 row as <code>approver</code> (it is the task's data); it has no workload row (E-20).</td></tr>
+    <tr><td>10</td><td>Timezone</td><td><code>DASHBOARD_TIMEZONE</code>, default <code>Asia/Amman</code>, echoed in <code>timeZone</code>.</td></tr>
+  </tbody>
+</table>
+
+<!-- ================= 4 ================= -->
+<h2><span class="sec">4</span>Counting — as implemented</h2>
+<ul>
+  <li>One assignment per <code>task_assignees</code> row; one for <code>assigned_to_id</code> on a task <b>without</b> steps; never both on the same task. Drafts are excluded.</li>
+  <li>State by the first matching line of handoff 3.3. A <code>DONE</code> step on a cancelled task stays <code>COMPLETED</code>, dated by its own <code>completedAt</code>. Anything else on a done or cancelled task counts nowhere.</li>
+  <li><code>assignmentOverdue</code>: <code>TODO</code>, <code>IN_PROGRESS</code> or <code>BLOCKED</code> and due before <code>asOf</code>. <code>taskOverdue</code>: task not done or cancelled and due before <code>asOf</code>. Due exactly at <code>asOf</code> is not overdue.</li>
+  <li>Pending reviews are counted only in <code>pendingReviews</code> and listed only by WL-3, for the <b>named</b> approver.</li>
+  <li>Unique task counts in <code>totals</code> are distinct across the whole result, so a shared task counts once.</li>
+  <li>Who is listed is decided <b>before</b> role, state, overdue, no-due-date and the date filter; those narrow the counts only.</li>
+  <li>Every count, sort and page is computed in the database. Queries per request: WL-1 2, WL-2 3, WL-3 3, whatever the number of employees or tasks (tested).</li>
+</ul>
+
+<!-- ================= 5 ================= -->
+<h2><span class="sec">5</span>Migration</h2>
+<table>
+  <tbody>
+    <tr><td style="width:30%"><b>Name</b></td><td><code>1791200000000-WorkloadIndexes</code></td></tr>
+    <tr><td><b>What it does</b></td><td>Creates two indexes: <code>task_assignees (user_id, status)</code> and <code>task_assignees (approver_id, status)</code>. No table, column or data change.</td></tr>
+    <tr><td><b>How it runs</b></td><td>By itself when the API starts, like every migration in this project. Idempotent (<code>IF NOT EXISTS</code>). Rollback drops the two indexes.</td></tr>
+    <tr><td><b>Verified</b></td><td>On a database shaped like production at <code>1501c60</code>: all 15 pending migrations ran in one start, this one last. Development mode (synchronize) agrees with the same index names; no duplicates.</td></tr>
+  </tbody>
+</table>
+
+<!-- ================= 6 ================= -->
+<h2><span class="sec">6</span>Test results</h2>
+<table>
+  <thead><tr><th style="width:30%">Suite</th><th style="width:14%">Result</th><th>What it covers</th></tr></thead>
+  <tbody>
+    <tr><td><code>workload-dates.spec.ts</code> (unit)</td><td class="ok">15 / 15</td><td>Default month, a year change, midnight in Amman, a leap February, from only, to only, same day, all time, overdue and no-due-date ignoring a valid period, every 400 case.</td></tr>
+    <tr><td><code>admin-workload.integration.spec.ts</code> (real Postgres)</td><td class="ok">40 / 40</td><td>The section 8 fixture: the WL-1 default table, <code>period=ALL</code>, and all 13 other requests, each also checked against WL-2's total (criterion 16). Carla's review under every filter. WL-2 and WL-3 fields. Edge cases E-1…E-29, the Amman month boundary (23:59:59.999 in, 00:00 out), every sort in both directions paged one row at a time with no repeat or gap, nulls last, page past the end, and the fixed query count.</td></tr>
+    <tr><td>HTTP checks against the running API (production mode)</td><td class="ok">56 / 56</td><td>Super Admin and Agency Admin 200 on all three routes with no workspace header; Account Manager and client account 403 with no data; no token or bad token 401; <code>POST</code> is not a route; 23 validation cases 400; client account and unknown id 404 with the same body; criteria 16 and 17 for every employee on the production-shaped data; <code>team-workload</code> response unchanged.</td></tr>
+    <tr><td>Full unit suite</td><td class="ok">273 passed</td><td>The integration suite is skipped there because it needs a database.</td></tr>
+  </tbody>
+</table>
+<p>To run the integration suite yourself:
+  <code>WORKLOAD_IT_DATABASE_URL=postgres://user:pass@host:5432/postgres npx jest admin-workload</code> — it creates a
+  temporary database, loads the fixture and drops the database afterwards.</p>
+
+<table>
+  <caption>Section 8 — WL-1 default view, returned by the API (assignments / unique tasks)</caption>
+  <thead><tr><th></th><th>Amal</th><th>Basil</th><th>Carla</th><th>Totals</th></tr></thead>
+  <tbody>
+    <tr><td>open</td><td>3 / 3</td><td>2 / 2</td><td>0 / 0</td><td><b>5 / 4</b></td></tr>
+    <tr><td>todo</td><td>1 / 1</td><td>1 / 1</td><td>0 / 0</td><td><b>2 / 2</b></td></tr>
+    <tr><td>inProgress</td><td>1 / 1</td><td>0 / 0</td><td>0 / 0</td><td><b>1 / 1</b></td></tr>
+    <tr><td>awaitingReview</td><td>1 / 1</td><td>1 / 1</td><td>0 / 0</td><td><b>2 / 1</b></td></tr>
+    <tr><td>upcoming</td><td>1 / 1</td><td>1 / 1</td><td>0 / 0</td><td><b>2 / 1</b></td></tr>
+    <tr><td>completed</td><td>1 / 1</td><td>2 / 2</td><td>0 / 0</td><td><b>3 / 3</b></td></tr>
+    <tr><td>overdue</td><td>1 / 1</td><td>0 / 0</td><td>0 / 0</td><td><b>1 / 1</b></td></tr>
+    <tr><td>pastDueTasks</td><td>3 / 2</td><td>2 / 2</td><td>0 / 0</td><td><b>5 / 2</b></td></tr>
+    <tr><td>total</td><td>5 / 4</td><td>5 / 4</td><td>0 / 0</td><td><b>10 / 6</b></td></tr>
+    <tr><td>pendingReviews</td><td>0</td><td>0</td><td>1</td><td><b>1</b></td></tr>
+  </tbody>
+</table>
+<p>Identical to the handoff. Dana (client account) does not appear. <code>period=ALL</code> adds only T7 (Amal completed 2 / 2,
+  total 6 / 5; totals completed 4 / 4, total 11 / 7). All 13 per-employee requests of section 8 return the numbers shown in the handoff.</p>
+
+<!-- ================= 7 ================= -->
+<h2><span class="sec">7</span>For the frontend</h2>
+<ul>
+  <li>Build against the handoff's sections 4–6. No field, enum or route differs.</li>
+  <li>Send no <code>X-Workspace-Context</code> header on these routes.</li>
+  <li>Send <code>state</code> as one comma-separated value: <code>state=TODO,IN_PROGRESS</code>.</li>
+  <li>Send <code>overdue=true</code> or <code>noDueDate=true</code>, or leave them out. The two together are 400.</li>
+  <li>Label the period control from <code>dateFilter</code>. In <code>RANGE</code> mode, <code>from</code> or <code>to</code> is <code>null</code> when only the other one was sent.</li>
+  <li>For the employee picker, keep <code>GET /api/users?type=employees</code>: deactivated employees are included, with <code>status</code>.</li>
+  <li>Until the backend is deployed, these routes answer 404; show "Not available yet". Deployment needs the server owner and is not part of this delivery.</li>
+</ul>
+
+<p class="footer-note">Employee Workload — backend delivery · commit 8666b5b on task-draft · 12 December 2026</p>
+</body></html>
