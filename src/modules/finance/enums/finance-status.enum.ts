@@ -9,9 +9,15 @@ export enum FinancialPeriodStatus {
   CLOSED = 'CLOSED',
 }
 
+/**
+ * PENDING_APPROVAL: proposed, not operational, waiting for an independent
+ * FM or GM (OD-11). ACTIVE: approved and in use. INACTIVE: withdrawn before
+ * approval, or deactivated after.
+ */
 export enum CashboxStatus {
   ACTIVE = 'ACTIVE',
   INACTIVE = 'INACTIVE',
+  PENDING_APPROVAL = 'PENDING_APPROVAL',
 }
 
 /**

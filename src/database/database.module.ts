@@ -17,6 +17,7 @@ import { AuthSessions1790900000000 } from './migrations/1790900000000-AuthSessio
 import { ClientReportVisibility1791000000000 } from './migrations/1791000000000-ClientReportVisibility';
 import { ReportVisibilityHistory1791100000000 } from './migrations/1791100000000-ReportVisibilityHistory';
 import { WorkloadIndexes1791200000000 } from './migrations/1791200000000-WorkloadIndexes';
+import { FinanceAccessPolicy1791300000000 } from './migrations/1791300000000-FinanceAccessPolicy';
 
 @Module({
   imports: [
@@ -51,6 +52,7 @@ import { WorkloadIndexes1791200000000 } from './migrations/1791200000000-Workloa
           ClientReportVisibility1791000000000,
           ReportVisibilityHistory1791100000000,
           WorkloadIndexes1791200000000,
+          FinanceAccessPolicy1791300000000,
         ],
 
         // Production has no other way to change the schema — there is no

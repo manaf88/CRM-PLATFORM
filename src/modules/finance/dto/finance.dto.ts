@@ -181,6 +181,15 @@ export class CashboxActionDto extends Versioned {
   reason?: string;
 }
 
+/** Withdraw, deactivate or reactivate: the reason is mandatory (OD-11). */
+export class CashboxStatusChangeDto extends Versioned {
+  @Transform(trim)
+  @IsString()
+  @MinLength(1, { message: 'reason must not be blank' })
+  @MaxLength(2000)
+  reason!: string;
+}
+
 export class FindCashboxesQueryDto extends FinancePageQueryDto {
   @IsOptional()
   @IsUUID()
@@ -316,18 +325,41 @@ export class GrantFinanceRoleDto {
   @IsEnum(FinanceRole)
   role!: FinanceRole;
 
-  /** Left out: every unit. */
+  /** Left out: every unit. Never sent for GENERAL_MANAGER (OD-14). */
   @IsOptional()
   @IsUUID()
   unitId?: string;
+
+  /** Mandatory, not blank (OD-14). Kept on the assignment and in the audit log. */
+  @Transform(trim)
+  @IsString()
+  @MinLength(1, { message: 'reason must not be blank' })
+  @MaxLength(2000)
+  reason!: string;
 }
 
 export class RevokeFinanceRoleDto {
+  /** Mandatory, not blank (OD-14). Kept on the assignment and in the audit log. */
+  @Transform(trim)
+  @IsString()
+  @MinLength(1, { message: 'reason must not be blank' })
+  @MaxLength(2000)
+  reason!: string;
+}
+
+/** CQ-38: staff a role manager may appoint. */
+export class EligibleUsersQueryDto extends FinancePageQueryDto {
+  /** Part of the name or e-mail. */
   @IsOptional()
   @Transform(trim)
   @IsString()
-  @MaxLength(2000)
-  reason?: string;
+  @MaxLength(120)
+  q?: string;
+
+  /** The role about to be granted; must be one the caller may grant. */
+  @IsOptional()
+  @IsEnum(FinanceRole)
+  role?: FinanceRole;
 }
 
 export class FindRoleAssignmentsQueryDto extends FinancePageQueryDto {

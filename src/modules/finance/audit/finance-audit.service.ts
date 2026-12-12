@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { EntityManager, Repository } from 'typeorm';
+import { EntityManager, In, Repository } from 'typeorm';
+
+import { User } from '../../users/entities/user.entity';
 
 import { FinanceAccess } from '../access/finance-access.service';
 import { FinanceAction } from '../enums/finance-action.enum';
@@ -107,6 +109,34 @@ export class FinanceAuditService {
 
     const [items, total] = await qb.getManyAndCount();
 
-    return pageOf(items, total, query);
+    // CQ-41: who acted, by name — one query for the page, not one per row.
+    const actorIds = [
+      ...new Set(
+        items
+          .map((item) => item.actorUserId)
+          .filter((id): id is string => !!id),
+      ),
+    ];
+    const actors = actorIds.length
+      ? await this.auditRepository.manager.getRepository(User).find({
+          where: { id: In(actorIds) },
+          select: { id: true, fullName: true },
+        })
+      : [];
+    const names = new Map(actors.map((user) => [user.id, user.fullName]));
+
+    return pageOf(
+      items.map((item) => ({
+        ...item,
+        actor: item.actorUserId
+          ? {
+              id: item.actorUserId,
+              fullName: names.get(item.actorUserId) ?? null,
+            }
+          : null,
+      })),
+      total,
+      query,
+    );
   }
 }

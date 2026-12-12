@@ -13,7 +13,8 @@ import {
   EMPLOYEE_ACTIONS,
   FINANCE_FEATURES,
   FINANCE_ROLE_ACTIONS,
-  SUPER_ADMIN_ACTIONS,
+  GENERAL_MANAGER_GRANTS,
+  SUPER_ADMIN_GRANTS,
   UNIT_SCOPED_ACTIONS,
 } from './finance-permissions';
 
@@ -31,8 +32,34 @@ export class FinanceAccess {
     readonly userId: string,
     readonly isEmployee: boolean,
     readonly assignments: { role: FinanceRole; unitId: string | null }[],
-    private readonly extraActions: FinanceAction[],
+    /** Platform Super Admin: appoints General Managers, nothing else here. */
+    readonly isSuperAdmin = false,
   ) {}
+
+  /**
+   * The finance roles this person may grant and revoke (OD-14), from the
+   * authority they actually hold. Dual authority adds up; neither escalates
+   * the other.
+   */
+  grantableRoles(): FinanceRole[] {
+    const roles = new Set<FinanceRole>();
+
+    if (this.isSuperAdmin) {
+      SUPER_ADMIN_GRANTS.forEach((role) => roles.add(role));
+    }
+
+    if (this.holdsGlobalGeneralManager()) {
+      GENERAL_MANAGER_GRANTS.forEach((role) => roles.add(role));
+    }
+
+    return [...roles];
+  }
+
+  holdsGlobalGeneralManager(): boolean {
+    return this.assignments.some(
+      (a) => a.role === FinanceRole.GENERAL_MANAGER && a.unitId === null,
+    );
+  }
 
   get roles(): FinanceRole[] {
     return [...new Set(this.assignments.map((a) => a.role))];
@@ -40,8 +67,9 @@ export class FinanceAccess {
 
   /** Units the action reaches: ALL, a list, or [] for none at all. */
   unitsFor(action: FinanceAction): UnitScope {
-    if (this.extraActions.includes(action)) {
-      return ALL_UNITS;
+    // Role assignment follows authority, not the role table (OD-14).
+    if (action === FinanceAction.MANAGE_ROLE_ASSIGNMENTS) {
+      return this.grantableRoles().length > 0 ? ALL_UNITS : [];
     }
 
     if (this.isEmployee && EMPLOYEE_ACTIONS.includes(action)) {
@@ -94,6 +122,16 @@ export class FinanceAccess {
         unitId: a.unitId,
       })),
       actions,
+      // OD-14: which roles this caller may grant and revoke, and for what scope.
+      roleAdministration: {
+        grantableRoles: this.grantableRoles().map((role) => ({
+          role,
+          scopes:
+            role === FinanceRole.GENERAL_MANAGER
+              ? ['GLOBAL']
+              : ['GLOBAL', 'UNIT'],
+        })),
+      },
       features: FINANCE_FEATURES,
     };
   }
@@ -117,7 +155,7 @@ export class FinanceAccessService {
       user.id,
       await this.isEmployee(user.id, user.platformRole),
       assignments.map((a) => ({ role: a.role, unitId: a.unitId })),
-      user.platformRole === PlatformRole.SUPER_ADMIN ? SUPER_ADMIN_ACTIONS : [],
+      user.platformRole === PlatformRole.SUPER_ADMIN,
     );
   }
 

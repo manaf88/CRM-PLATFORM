@@ -1,5 +1,4 @@
 import { FinanceAccess, ALL_UNITS } from './access/finance-access.service';
-import { SUPER_ADMIN_ACTIONS } from './access/finance-permissions';
 import {
   monthBounds,
   businessDate,
@@ -25,7 +24,7 @@ describe('Finance foundation', () => {
       'me',
       options.isEmployee ?? true,
       assignments,
-      options.superAdmin ? SUPER_ADMIN_ACTIONS : [],
+      options.superAdmin ?? false,
     );
 
   describe('who may do what', () => {
@@ -69,7 +68,7 @@ describe('Finance foundation', () => {
     });
 
     it('grants agency-wide actions for a role held in any unit', () => {
-      const me = access([{ role: FinanceRole.ACCOUNTANT, unitId: SY }]);
+      const me = access([{ role: FinanceRole.FINANCE_MANAGER, unitId: SY }]);
 
       expect(me.unitsFor(FinanceAction.MANAGE_CLASSIFICATIONS)).toBe(ALL_UNITS);
     });
@@ -111,6 +110,129 @@ describe('Finance foundation', () => {
       ]);
       expect(described.features.payments).toBe(false);
       expect(described.features.cashboxes).toBe(true);
+    });
+  });
+
+  describe('OD-11: finance settings', () => {
+    const can = (role: FinanceRole, action: FinanceAction) =>
+      access([{ role, unitId: null }]).can(action);
+    const who = (action: FinanceAction) =>
+      Object.values(FinanceRole).filter((role) => can(role, action));
+
+    it('classification dictionaries: FM only', () => {
+      expect(who(FinanceAction.MANAGE_CLASSIFICATIONS)).toEqual([
+        FinanceRole.FINANCE_MANAGER,
+      ]);
+    });
+
+    it('creating periods: GM only', () => {
+      expect(who(FinanceAction.MANAGE_PERIODS)).toEqual([
+        FinanceRole.GENERAL_MANAGER,
+      ]);
+    });
+
+    it('units and currencies: FM and GM', () => {
+      for (const action of [
+        FinanceAction.MANAGE_UNITS,
+        FinanceAction.MANAGE_CURRENCIES,
+      ]) {
+        expect(who(action)).toEqual([
+          FinanceRole.FINANCE_MANAGER,
+          FinanceRole.GENERAL_MANAGER,
+        ]);
+      }
+    });
+
+    it('cashboxes: ACC proposes; FM and GM approve and change status', () => {
+      expect(who(FinanceAction.MANAGE_CASHBOXES)).toEqual([
+        FinanceRole.ACCOUNTANT,
+      ]);
+      for (const action of [
+        FinanceAction.APPROVE_CASHBOX_OPENING,
+        FinanceAction.CHANGE_CASHBOX_STATUS,
+      ]) {
+        expect(who(action)).toEqual([
+          FinanceRole.FINANCE_MANAGER,
+          FinanceRole.GENERAL_MANAGER,
+        ]);
+      }
+    });
+
+    it('cashbox status changes are limited to the units held', () => {
+      const me = access([{ role: FinanceRole.FINANCE_MANAGER, unitId: SY }]);
+
+      expect(me.canInUnit(FinanceAction.CHANGE_CASHBOX_STATUS, SY)).toBe(true);
+      expect(me.canInUnit(FinanceAction.CHANGE_CASHBOX_STATUS, AE)).toBe(false);
+    });
+
+    it('switches cash flow and overview off (CQ-39)', () => {
+      const { features } = access([]).describe();
+
+      expect(features.cashFlow).toBe(false);
+      expect(features.overview).toBe(false);
+    });
+  });
+
+  describe('OD-14: who may grant which role', () => {
+    const GM = FinanceRole.GENERAL_MANAGER;
+
+    it('Super Admin: General Manager only', () => {
+      const me = access([], { superAdmin: true });
+
+      expect(me.grantableRoles()).toEqual([GM]);
+      expect(me.can(FinanceAction.MANAGE_ROLE_ASSIGNMENTS)).toBe(true);
+    });
+
+    it('global GM: FM, ACC and CSH only', () => {
+      expect(access([{ role: GM, unitId: null }]).grantableRoles()).toEqual([
+        FinanceRole.FINANCE_MANAGER,
+        FinanceRole.ACCOUNTANT,
+        FinanceRole.CASHIER,
+      ]);
+    });
+
+    it('a unit-scoped GM, FM, ACC or CSH: nothing', () => {
+      for (const assignment of [
+        { role: GM, unitId: SY },
+        { role: FinanceRole.FINANCE_MANAGER, unitId: null },
+        { role: FinanceRole.ACCOUNTANT, unitId: null },
+        { role: FinanceRole.CASHIER, unitId: null },
+      ]) {
+        const me = access([assignment]);
+
+        expect(me.grantableRoles()).toEqual([]);
+        expect(me.can(FinanceAction.MANAGE_ROLE_ASSIGNMENTS)).toBe(false);
+      }
+    });
+
+    it('dual authority adds up, without escalating either side', () => {
+      const me = access([{ role: GM, unitId: null }], { superAdmin: true });
+
+      expect(me.grantableRoles().sort()).toEqual(
+        Object.values(FinanceRole).sort(),
+      );
+    });
+
+    it('a Super Admin gains no financial data from appointing GMs', () => {
+      const me = access([], { superAdmin: true });
+
+      for (const action of Object.values(FinanceAction)) {
+        if (action === FinanceAction.MANAGE_ROLE_ASSIGNMENTS) continue;
+        if (action === FinanceAction.VIEW_DICTIONARIES) continue;
+        expect(me.can(action)).toBe(false);
+      }
+    });
+
+    it('tells the frontend the target roles and scopes', () => {
+      expect(
+        access([{ role: GM, unitId: null }], { superAdmin: true }).describe()
+          .roleAdministration.grantableRoles,
+      ).toEqual([
+        { role: GM, scopes: ['GLOBAL'] },
+        { role: FinanceRole.FINANCE_MANAGER, scopes: ['GLOBAL', 'UNIT'] },
+        { role: FinanceRole.ACCOUNTANT, scopes: ['GLOBAL', 'UNIT'] },
+        { role: FinanceRole.CASHIER, scopes: ['GLOBAL', 'UNIT'] },
+      ]);
     });
   });
 

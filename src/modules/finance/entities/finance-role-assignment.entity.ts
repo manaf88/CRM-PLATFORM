@@ -56,9 +56,17 @@ export class FinanceRoleAssignment {
   @CreateDateColumn({ name: 'granted_at', type: 'timestamptz' })
   grantedAt!: Date;
 
+  /** Why it was granted (OD-14). Null on assignments from before OD-14. */
+  @Column({ name: 'grant_reason', type: 'text', nullable: true })
+  grantReason!: string | null;
+
   @Column({ name: 'revoked_by_id', type: 'uuid', nullable: true })
   revokedById!: string | null;
 
   @Column({ name: 'revoked_at', type: 'timestamptz', nullable: true })
   revokedAt!: Date | null;
+
+  /** Why it was revoked (OD-14, CQ-42). Also in the audit entry. */
+  @Column({ name: 'revoke_reason', type: 'text', nullable: true })
+  revokeReason!: string | null;
 }

@@ -18,6 +18,7 @@ import {
 import { pageOf } from '../common/pagination';
 import {
   CashboxActionDto,
+  CashboxStatusChangeDto,
   CreateCashboxDto,
   FindCashboxesQueryDto,
   UpdateCashboxDto,
@@ -32,9 +33,18 @@ import {
   CashboxStatus,
 } from '../enums/finance-status.enum';
 
-/** A cashbox as the API returns it: amounts at the currency's own scale. */
-export type CashboxView = Omit<Cashbox, 'openingAmount'> & {
-  openingAmount: string;
+/**
+ * A cashbox as the API returns it: amounts at the currency's own scale.
+ * `openingAmount` and `openingNote` are null, with `openingWithheld: true`,
+ * for a caller who neither proposes, approves nor manages cashboxes in that
+ * unit (CQ-40) — withheld, never zero.
+ */
+export type CashboxView = Omit<Cashbox, 'openingAmount' | 'openingNote'> & {
+  openingAmount: string | null;
+  openingNote: string | null;
+  openingWithheld: boolean;
+  /** Approved and active: the only state later money operations accept. */
+  operational: boolean;
   allowedActions: string[];
 };
 
@@ -68,8 +78,11 @@ export class CashboxesService {
       qb.andWhere('cashbox.unitId IN (:...units)', { units: scope });
     }
 
+    // Proposals waiting for approval are listed with the active ones.
     if (!query.includeInactive) {
-      qb.andWhere('cashbox.status = :active', { active: CashboxStatus.ACTIVE });
+      qb.andWhere('cashbox.status <> :inactive', {
+        inactive: CashboxStatus.INACTIVE,
+      });
     }
 
     if (query.unitId) {
@@ -133,7 +146,8 @@ export class CashboxesService {
             unitId: unit.id,
             currencyCode: currency.code,
             name: dto.name,
-            status: CashboxStatus.ACTIVE,
+            // OD-11: not operational until an independent FM or GM approves.
+            status: CashboxStatus.PENDING_APPROVAL,
             openingAmount,
             openingEffectiveDate: dto.openingEffectiveDate,
             openingNote: dto.openingNote || null,
@@ -182,6 +196,13 @@ export class CashboxesService {
         dto.openingAmount !== undefined ||
         dto.openingEffectiveDate !== undefined ||
         dto.openingNote !== undefined;
+
+      if (touchesOpening && cashbox.status === CashboxStatus.INACTIVE) {
+        throw financeErrors.conflict(
+          FinanceErrorCode.INVALID_STATE,
+          'This cashbox is inactive; its opening balance can no longer change.',
+        );
+      }
 
       if (
         touchesOpening &&
@@ -235,109 +256,67 @@ export class CashboxesService {
   }
 
   /**
-   * Somebody other than the person who entered the opening balance confirms
-   * it. From then on it is fixed.
+   * OD-11: one independent FM or GM approves a proposed cashbox and its
+   * opening balance together, and the same transaction activates it. The
+   * proposer — whatever other roles they hold — cannot. From then on the
+   * opening is fixed.
+   *
+   * A cashbox created ACTIVE before OD-11 with its opening still pending is
+   * approved the same way and stays ACTIVE.
    */
   async approveOpening(id: string, dto: CashboxActionDto, actor: FinanceActor) {
-    await this.dataSource.transaction(async (manager) => {
-      const cashbox = await this.lock(
-        manager,
-        id,
-        actor,
-        FinanceAction.APPROVE_CASHBOX_OPENING,
-      );
-
-      assertVersion(cashbox, dto.version);
-
-      if (cashbox.openingStatus === CashboxOpeningStatus.APPROVED) {
-        throw financeErrors.conflict(
-          FinanceErrorCode.OPENING_ALREADY_APPROVED,
-          'The opening balance is already approved',
-        );
-      }
-
-      if (
-        cashbox.openingProposedById === actor.access.userId ||
-        cashbox.createdById === actor.access.userId
-      ) {
-        throw financeErrors.forbidden(
-          'You entered this opening balance; somebody else has to approve it',
-          { code: FinanceErrorCode.SELF_APPROVAL },
-        );
-      }
-
-      const before = this.snapshot(cashbox);
-
-      cashbox.openingStatus = CashboxOpeningStatus.APPROVED;
-      cashbox.openingApprovedById = actor.access.userId;
-      cashbox.openingApprovedAt = new Date();
-
-      const saved = await manager.getRepository(Cashbox).save(cashbox);
-
-      await this.audit.record(manager, {
-        actorUserId: actor.access.userId,
-        action: 'CASHBOX_OPENING_APPROVED',
-        entityType: 'CASHBOX',
-        entityId: saved.id,
-        unitId: saved.unitId,
-        correlationId: actor.correlationId,
-        reason: dto.reason ?? null,
-        before,
-        after: this.snapshot(saved),
-      });
-    });
-
-    return this.findOne(id, actor);
-  }
-
-  async setActive(
-    id: string,
-    active: boolean,
-    dto: CashboxActionDto,
-    actor: FinanceActor,
-  ) {
     try {
       await this.dataSource.transaction(async (manager) => {
         const cashbox = await this.lock(
           manager,
           id,
           actor,
-          FinanceAction.MANAGE_CASHBOXES,
+          FinanceAction.APPROVE_CASHBOX_OPENING,
         );
 
         assertVersion(cashbox, dto.version);
 
-        const target = active ? CashboxStatus.ACTIVE : CashboxStatus.INACTIVE;
-
-        if (cashbox.status === target) {
-          return;
+        if (cashbox.openingStatus === CashboxOpeningStatus.APPROVED) {
+          throw financeErrors.conflict(
+            FinanceErrorCode.OPENING_ALREADY_APPROVED,
+            'The opening balance is already approved',
+          );
         }
 
-        if (active) {
-          const currency = await manager
-            .getRepository(Currency)
-            .findOne({ where: { code: cashbox.currencyCode } });
-          const unit = await manager
-            .getRepository(FinancialUnit)
-            .findOne({ where: { id: cashbox.unitId } });
-
-          if (!currency?.active || !unit?.active) {
-            throw financeErrors.invalid(
-              FinanceErrorCode.IN_USE,
-              'Its unit or currency is inactive; reactivate that first',
-            );
-          }
+        if (cashbox.status === CashboxStatus.INACTIVE) {
+          throw financeErrors.conflict(
+            FinanceErrorCode.INVALID_STATE,
+            'This proposal was withdrawn. Propose a new cashbox instead.',
+          );
         }
 
-        // Later sprints add the checks for money still owed through this
-        // cashbox (open payments, transit, advances) before it may close.
+        if (
+          cashbox.openingProposedById === actor.access.userId ||
+          cashbox.createdById === actor.access.userId
+        ) {
+          throw financeErrors.forbidden(
+            'You proposed this cashbox; somebody else has to approve it',
+            { code: FinanceErrorCode.SELF_APPROVAL },
+          );
+        }
+
+        await this.assertUnitAndCurrencyActive(manager, cashbox);
+
         const before = this.snapshot(cashbox);
-        cashbox.status = target;
+        const activating = cashbox.status === CashboxStatus.PENDING_APPROVAL;
+
+        cashbox.openingStatus = CashboxOpeningStatus.APPROVED;
+        cashbox.openingApprovedById = actor.access.userId;
+        cashbox.openingApprovedAt = new Date();
+        cashbox.status = CashboxStatus.ACTIVE;
+
         const saved = await manager.getRepository(Cashbox).save(cashbox);
 
         await this.audit.record(manager, {
           actorUserId: actor.access.userId,
-          action: active ? 'CASHBOX_ACTIVATED' : 'CASHBOX_DEACTIVATED',
+          action: activating
+            ? 'CASHBOX_APPROVED_AND_ACTIVATED'
+            : 'CASHBOX_OPENING_APPROVED',
           entityType: 'CASHBOX',
           entityId: saved.id,
           unitId: saved.unitId,
@@ -354,6 +333,79 @@ export class CashboxesService {
 
       throw error;
     }
+
+    return this.findOne(id, actor);
+  }
+
+  /**
+   * OD-11: status changes by an FM or GM, with a reason.
+   *
+   * - A proposal never approved can be withdrawn (deactivate): it has never
+   *   been operational, so nothing can be owed through it.
+   * - An approved cashbox may be deactivated or reactivated only after the
+   *   obligation checks — balance, money in transit, open payments,
+   *   reconciliation. Those need the financial operations of Sprint 03
+   *   (FIN-BE-026 and related); until then the change is refused with
+   *   LIFECYCLE_CHECKS_UNAVAILABLE rather than run on missing data.
+   * - A proposal is activated by approve-opening, never here.
+   */
+  async changeStatus(
+    id: string,
+    active: boolean,
+    dto: CashboxStatusChangeDto,
+    actor: FinanceActor,
+  ) {
+    await this.dataSource.transaction(async (manager) => {
+      const cashbox = await this.lock(
+        manager,
+        id,
+        actor,
+        FinanceAction.CHANGE_CASHBOX_STATUS,
+      );
+
+      assertVersion(cashbox, dto.version);
+
+      const approved = cashbox.openingStatus === CashboxOpeningStatus.APPROVED;
+
+      if (active) {
+        if (cashbox.status === CashboxStatus.ACTIVE) {
+          return;
+        }
+
+        if (!approved) {
+          throw financeErrors.conflict(
+            FinanceErrorCode.OPENING_NOT_APPROVED,
+            'This cashbox was never approved. A proposal is activated by approving its opening balance.',
+          );
+        }
+
+        throw this.lifecycleChecksUnavailable('reactivated');
+      }
+
+      if (cashbox.status === CashboxStatus.INACTIVE) {
+        return;
+      }
+
+      if (approved) {
+        throw this.lifecycleChecksUnavailable('deactivated');
+      }
+
+      const before = this.snapshot(cashbox);
+      cashbox.status = CashboxStatus.INACTIVE;
+      const saved = await manager.getRepository(Cashbox).save(cashbox);
+
+      await this.audit.record(manager, {
+        actorUserId: actor.access.userId,
+        action: 'CASHBOX_PROPOSAL_WITHDRAWN',
+        entityType: 'CASHBOX',
+        entityId: saved.id,
+        unitId: saved.unitId,
+        correlationId: actor.correlationId,
+        reason: dto.reason,
+        before,
+        after: this.snapshot(saved),
+      });
+    });
 
     return this.findOne(id, actor);
   }
@@ -432,34 +484,80 @@ export class CashboxesService {
   private duplicateActive(currencyCode?: string) {
     return financeErrors.conflict(
       FinanceErrorCode.DUPLICATE_ACTIVE_CASHBOX,
-      `This unit already has an active cashbox${currencyCode ? ` in ${currencyCode}` : ' in that currency'}`,
+      `This unit already has an active or proposed cashbox${currencyCode ? ` in ${currencyCode}` : ' in that currency'}`,
     );
+  }
+
+  private lifecycleChecksUnavailable(what: string) {
+    return financeErrors.conflict(
+      FinanceErrorCode.LIFECYCLE_CHECKS_UNAVAILABLE,
+      `An approved cashbox can be ${what} only after its obligations are checked (balance, money in transit, open payments). Those checks arrive with the financial operations of Sprint 03.`,
+    );
+  }
+
+  private async assertUnitAndCurrencyActive(
+    manager: EntityManager,
+    cashbox: Cashbox,
+  ): Promise<void> {
+    const currency = await manager
+      .getRepository(Currency)
+      .findOne({ where: { code: cashbox.currencyCode } });
+    const unit = await manager
+      .getRepository(FinancialUnit)
+      .findOne({ where: { id: cashbox.unitId } });
+
+    if (!currency?.active || !unit?.active) {
+      throw financeErrors.invalid(
+        FinanceErrorCode.IN_USE,
+        'Its unit or currency is inactive; reactivate that first',
+      );
+    }
   }
 
   private view(cashbox: Cashbox, actor: FinanceActor): CashboxView {
     const scale = cashbox.currency?.decimalScale ?? 6;
     const unitId = cashbox.unitId;
+    const can = (action: FinanceAction) =>
+      actor.access.canInUnit(action, unitId);
     const allowedActions: string[] = [];
+    const approved = cashbox.openingStatus === CashboxOpeningStatus.APPROVED;
+    const live = cashbox.status !== CashboxStatus.INACTIVE;
 
-    if (actor.access.canInUnit(FinanceAction.MANAGE_CASHBOXES, unitId)) {
+    if (can(FinanceAction.MANAGE_CASHBOXES)) {
       allowedActions.push('UPDATE');
-      allowedActions.push(
-        cashbox.status === CashboxStatus.ACTIVE ? 'DEACTIVATE' : 'ACTIVATE',
-      );
     }
 
     if (
-      cashbox.openingStatus === CashboxOpeningStatus.PENDING_APPROVAL &&
-      actor.access.canInUnit(FinanceAction.APPROVE_CASHBOX_OPENING, unitId) &&
+      !approved &&
+      live &&
+      can(FinanceAction.APPROVE_CASHBOX_OPENING) &&
       cashbox.openingProposedById !== actor.access.userId &&
       cashbox.createdById !== actor.access.userId
     ) {
       allowedActions.push('APPROVE_OPENING');
     }
 
+    // Deactivate/reactivate of an approved box waits for the obligation
+    // checks (Sprint 03), so they are not offered yet.
+    if (!approved && live && can(FinanceAction.CHANGE_CASHBOX_STATUS)) {
+      allowedActions.push('WITHDRAW');
+    }
+
+    // CQ-40 (provisional until OD-15 is confirmed): the opening figures go
+    // to those who propose, approve or manage cashboxes in this unit.
+    const seesOpening =
+      can(FinanceAction.MANAGE_CASHBOXES) ||
+      can(FinanceAction.APPROVE_CASHBOX_OPENING) ||
+      can(FinanceAction.CHANGE_CASHBOX_STATUS);
+
     return {
       ...cashbox,
-      openingAmount: moneyForCurrency(cashbox.openingAmount, scale),
+      openingAmount: seesOpening
+        ? moneyForCurrency(cashbox.openingAmount, scale)
+        : null,
+      openingNote: seesOpening ? cashbox.openingNote : null,
+      openingWithheld: !seesOpening,
+      operational: cashbox.status === CashboxStatus.ACTIVE && approved,
       allowedActions,
     };
   }

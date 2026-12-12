@@ -28,10 +28,12 @@ import { FinancialUnit } from './financial-unit.entity';
 // Negative opening balances wait for an approved policy.
 @Check('CHK_cashboxes_opening_not_negative', `"opening_amount" >= 0`)
 @Index('IDX_cashboxes_unit', ['unitId'])
-// One active cashbox per unit and currency; inactive ones may pile up.
-@Index('UQ_cashboxes_active_unit_currency', ['unitId', 'currencyCode'], {
+// One live cashbox per unit and currency — active, or proposed and waiting
+// for approval (OD-11) — so approving a proposal can never produce a second
+// active box. Inactive ones may pile up.
+@Index('UQ_cashboxes_live_unit_currency', ['unitId', 'currencyCode'], {
   unique: true,
-  where: `"status" = 'ACTIVE'`,
+  where: `"status" <> 'INACTIVE'`,
 })
 export class Cashbox {
   @PrimaryGeneratedColumn('uuid')

@@ -30,6 +30,7 @@ import { FinanceExceptionFilter } from './common/finance-exception.filter';
 import { FinanceAuditQueryDto } from './dto/finance-audit-query.dto';
 import {
   CashboxActionDto,
+  CashboxStatusChangeDto,
   CreateBudgetLineDto,
   CreateCashboxDto,
   CreateCurrencyDto,
@@ -37,6 +38,7 @@ import {
   CreateFinancialPeriodDto,
   CreateFinancialUnitDto,
   DictionaryQueryDto,
+  EligibleUsersQueryDto,
   FindCashboxesQueryDto,
   FindPeriodsQueryDto,
   FindRoleAssignmentsQueryDto,
@@ -89,8 +91,21 @@ export class FinanceController {
 
   @FinanceRoute(FinanceAction.MANAGE_ROLE_ASSIGNMENTS)
   @Get('role-assignments')
-  findRoleAssignments(@Query() query: FindRoleAssignmentsQueryDto) {
-    return this.roleAssignments.findAll(query);
+  findRoleAssignments(
+    @Query() query: FindRoleAssignmentsQueryDto,
+    @CurrentFinanceAccess() access: FinanceAccess,
+  ) {
+    return this.roleAssignments.findAll(query, access);
+  }
+
+  /** CQ-38: staff the caller may appoint, without platform-admin rights. */
+  @FinanceRoute(FinanceAction.MANAGE_ROLE_ASSIGNMENTS)
+  @Get('role-assignments/eligible-users')
+  findEligibleUsers(
+    @Query() query: EligibleUsersQueryDto,
+    @CurrentFinanceAccess() access: FinanceAccess,
+  ) {
+    return this.roleAssignments.findEligibleUsers(query, access);
   }
 
   @FinanceRoute(FinanceAction.MANAGE_ROLE_ASSIGNMENTS)
@@ -226,6 +241,10 @@ export class FinanceController {
     return this.cashboxes.update(id, dto, actorOf(access, correlationId));
   }
 
+  /**
+   * One independent FM or GM approves a proposed cashbox and its opening
+   * balance together; the same step activates it (OD-11).
+   */
   @FinanceRoute(FinanceAction.APPROVE_CASHBOX_OPENING)
   @HttpCode(HttpStatus.OK)
   @Post('cashboxes/:id/approve-opening')
@@ -242,16 +261,17 @@ export class FinanceController {
     );
   }
 
-  @FinanceRoute(FinanceAction.MANAGE_CASHBOXES)
+  /** Withdraws a pending proposal, or deactivates an approved cashbox (OD-11). */
+  @FinanceRoute(FinanceAction.CHANGE_CASHBOX_STATUS)
   @HttpCode(HttpStatus.OK)
   @Post('cashboxes/:id/deactivate')
   deactivateCashbox(
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: CashboxActionDto,
+    @Body() dto: CashboxStatusChangeDto,
     @CurrentFinanceAccess() access: FinanceAccess,
     @CorrelationId() correlationId: string,
   ) {
-    return this.cashboxes.setActive(
+    return this.cashboxes.changeStatus(
       id,
       false,
       dto,
@@ -259,16 +279,20 @@ export class FinanceController {
     );
   }
 
-  @FinanceRoute(FinanceAction.MANAGE_CASHBOXES)
+  /**
+   * Reactivates a previously approved cashbox (OD-11). A proposal is
+   * activated by approve-opening, never here.
+   */
+  @FinanceRoute(FinanceAction.CHANGE_CASHBOX_STATUS)
   @HttpCode(HttpStatus.OK)
   @Post('cashboxes/:id/activate')
   activateCashbox(
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: CashboxActionDto,
+    @Body() dto: CashboxStatusChangeDto,
     @CurrentFinanceAccess() access: FinanceAccess,
     @CorrelationId() correlationId: string,
   ) {
-    return this.cashboxes.setActive(
+    return this.cashboxes.changeStatus(
       id,
       true,
       dto,

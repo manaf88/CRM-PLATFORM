@@ -2,22 +2,20 @@ import { FinanceAction } from '../enums/finance-action.enum';
 import { FinanceRole } from '../enums/finance-role.enum';
 
 /**
- * Who may do what — the brief's baseline (section 02), with only its "Y"
- * cells granted. Its "C" cells (conditional on a policy not yet signed) are
- * deliberately left out: they are added here, one line each, once approved.
+ * Who may do what. The brief's baseline (section 02), with only its "Y"
+ * cells granted, reconciled with the Product Owner decisions of
+ * 10 December 2026 (OD-11 settings, OD-14 role assignment).
  *
- * The settings rows are not in the brief's table; they are a proposal,
- * marked below, pending confirmation.
+ * Role assignment is not in this table: what a person may grant depends on
+ * the authority they hold, not on a role label (see `grantableRoles`).
  */
 export const FINANCE_ROLE_ACTIONS: Record<FinanceRole, FinanceAction[]> = {
   [FinanceRole.CASHIER]: [FinanceAction.VIEW_CASHBOXES],
 
   [FinanceRole.ACCOUNTANT]: [
     FinanceAction.VIEW_CASHBOXES,
-    // proposal: the accountant sets up cashboxes and keeps the dictionaries
+    // OD-11: proposes new cashboxes and their opening balance
     FinanceAction.MANAGE_CASHBOXES,
-    FinanceAction.MANAGE_CLASSIFICATIONS,
-    FinanceAction.MANAGE_PERIODS,
     FinanceAction.VIEW_AUDIT,
     // confirmed: individual payroll visibility for GM, FM and ACC
     FinanceAction.VIEW_PAYROLL_SENSITIVE,
@@ -25,11 +23,14 @@ export const FINANCE_ROLE_ACTIONS: Record<FinanceRole, FinanceAction[]> = {
 
   [FinanceRole.FINANCE_MANAGER]: [
     FinanceAction.VIEW_CASHBOXES,
-    // proposal: an opening balance is approved by management, not by the
-    // person who entered it
+    // OD-11: approves and activates a proposed cashbox (independently)
     FinanceAction.APPROVE_CASHBOX_OPENING,
+    // OD-11: deactivates / reactivates an existing cashbox
+    FinanceAction.CHANGE_CASHBOX_STATUS,
     FinanceAction.MANAGE_UNITS,
     FinanceAction.MANAGE_CURRENCIES,
+    // OD-11: categories, budget lines and their mapping — FM only
+    FinanceAction.MANAGE_CLASSIFICATIONS,
     FinanceAction.VIEW_AUDIT,
     FinanceAction.VIEW_PAYROLL_SENSITIVE,
   ],
@@ -37,14 +38,32 @@ export const FINANCE_ROLE_ACTIONS: Record<FinanceRole, FinanceAction[]> = {
   [FinanceRole.GENERAL_MANAGER]: [
     FinanceAction.VIEW_CASHBOXES,
     FinanceAction.APPROVE_CASHBOX_OPENING,
+    FinanceAction.CHANGE_CASHBOX_STATUS,
     FinanceAction.MANAGE_UNITS,
     FinanceAction.MANAGE_CURRENCIES,
+    // OD-11: financial periods are created by the GM only
+    FinanceAction.MANAGE_PERIODS,
     FinanceAction.VIEW_AUDIT,
     FinanceAction.VIEW_PAYROLL_SENSITIVE,
-    // proposal: the GM decides who holds finance roles
-    FinanceAction.MANAGE_ROLE_ASSIGNMENTS,
   ],
 };
+
+/**
+ * OD-14. What each authority may grant and revoke — checked on the target
+ * role of every request, not on a broad flag:
+ * - platform Super Admin: General Manager only, for every unit;
+ * - a General Manager held for every unit: FM, ACC and CSH, for every unit
+ *   or one.
+ * A unit-scoped General Manager assignment (from before OD-14) carries no
+ * role-assignment authority.
+ */
+export const SUPER_ADMIN_GRANTS: FinanceRole[] = [FinanceRole.GENERAL_MANAGER];
+
+export const GENERAL_MANAGER_GRANTS: FinanceRole[] = [
+  FinanceRole.FINANCE_MANAGER,
+  FinanceRole.ACCOUNTANT,
+  FinanceRole.CASHIER,
+];
 
 /** What every staff account (EMP) may do without any finance role. */
 export const EMPLOYEE_ACTIONS: FinanceAction[] = [
@@ -60,14 +79,7 @@ export const UNIT_SCOPED_ACTIONS: FinanceAction[] = [
   FinanceAction.VIEW_CASHBOXES,
   FinanceAction.MANAGE_CASHBOXES,
   FinanceAction.APPROVE_CASHBOX_OPENING,
-];
-
-/**
- * The one thing a platform Super Admin gets here: appointing the first
- * finance people. Nothing else in finance follows from a platform role.
- */
-export const SUPER_ADMIN_ACTIONS: FinanceAction[] = [
-  FinanceAction.MANAGE_ROLE_ASSIGNMENTS,
+  FinanceAction.CHANGE_CASHBOX_STATUS,
 ];
 
 /**
@@ -89,4 +101,7 @@ export const FINANCE_FEATURES = {
   payroll: false,
   reports: false,
   periodClosing: false,
+  // CQ-39: their own switches, off until the modules exist
+  cashFlow: false,
+  overview: false,
 } as const;
