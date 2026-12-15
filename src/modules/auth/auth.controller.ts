@@ -59,7 +59,11 @@ export class AuthController {
   ) {
     const result = await this.authService.login(dto);
 
-    this.setRefreshTokenCookie(response, result.refreshToken);
+    this.setRefreshTokenCookie(
+      response,
+      result.refreshToken,
+      result.refreshTokenExpiresAt,
+    );
 
     return {
       user: result.user,
@@ -73,7 +77,7 @@ export class AuthController {
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ) {
-    const refreshToken = request.cookies?.[this.getRefreshCookieName()];
+    const refreshToken = this.refreshCookieOf(request);
 
     if (!refreshToken) {
       throw new UnauthorizedException('Missing refresh token');
@@ -81,7 +85,11 @@ export class AuthController {
 
     const result = await this.authService.refresh(refreshToken);
 
-    this.setRefreshTokenCookie(response, result.refreshToken);
+    this.setRefreshTokenCookie(
+      response,
+      result.refreshToken,
+      result.refreshTokenExpiresAt,
+    );
 
     return {
       user: result.user,
@@ -89,18 +97,22 @@ export class AuthController {
     };
   }
 
-  @UseGuards(JwtAuthGuard)
+  /**
+   * Ends the session of this browser. Works with the refresh cookie alone (an
+   * expired access token must not stop anybody signing out) or with the
+   * access token alone, and always clears the cookie. Requests from other
+   * sites never reach it: CORS refuses any origin but the frontend's.
+   */
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
   @Post('logout')
   async logout(
-    @CurrentUser() user: RequestUser,
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ) {
-    // Only this device's session ends; the cookie says which one it is.
-    await this.authService.logout(
-      user.id,
-      request.cookies?.[this.getRefreshCookieName()],
-    );
+    await this.authService.logout({
+      refreshToken: this.refreshCookieOf(request),
+      accessToken: this.bearerTokenOf(request),
+    });
 
     this.clearRefreshTokenCookie(response);
 
@@ -117,15 +129,16 @@ export class AuthController {
     };
   }
 
+  /** The cookie lives exactly as long as the refresh token inside it. */
   private setRefreshTokenCookie(
     response: Response,
     refreshToken: string,
+    expiresAt: Date,
   ): void {
-    response.cookie(
-      this.getRefreshCookieName(),
-      refreshToken,
-      this.getRefreshCookieOptions(),
-    );
+    response.cookie(this.getRefreshCookieName(), refreshToken, {
+      ...this.getRefreshCookieOptions(),
+      maxAge: Math.max(0, expiresAt.getTime() - Date.now()),
+    });
   }
 
   private clearRefreshTokenCookie(response: Response): void {
@@ -148,7 +161,19 @@ export class AuthController {
       secure: isProduction,
       sameSite: isProduction ? 'none' : 'lax',
       path: '/api/auth',
-      maxAge: 30 * 24 * 60 * 60 * 1000,
     };
+  }
+
+  private refreshCookieOf(request: Request): string | undefined {
+    const cookies = request.cookies as Record<string, unknown> | undefined;
+    const value = cookies?.[this.getRefreshCookieName()];
+
+    return typeof value === 'string' && value !== '' ? value : undefined;
+  }
+
+  private bearerTokenOf(request: Request): string | undefined {
+    const header = request.headers.authorization;
+
+    return header?.startsWith('Bearer ') ? header.slice(7).trim() : undefined;
   }
 }

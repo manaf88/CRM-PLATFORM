@@ -126,33 +126,72 @@ describe('AuthService — sessions', () => {
     await expect(service.refresh(second.refreshToken)).resolves.toBeDefined();
   });
 
-  it('answers two tabs refreshing with the same token with the same new token', async () => {
-    const { service, signIn } = await build();
-
-    const start = await signIn();
-    const [tabA, tabB] = [
-      await service.refresh(start.refreshToken),
-      await service.refresh(start.refreshToken),
-    ];
-
-    expect(tabB.refreshToken).toBe(tabA.refreshToken);
-    await expect(service.refresh(tabA.refreshToken)).resolves.toBeDefined();
-  });
-
-  it('ends the session when a replaced token comes back after the grace window', async () => {
+  // Staging finding 1: the replaced token used to be accepted for 30 s and
+  // answered with the session's current token.
+  it('refuses a replaced token immediately and ends the session', async () => {
     const { service, sessions, signIn } = await build();
 
     const start = await signIn();
     const next = await service.refresh(start.refreshToken);
 
-    sessions[0].rotatedAt = new Date(Date.now() - 60_000);
-
     await expect(service.refresh(start.refreshToken)).rejects.toMatchObject({
       message: 'Invalid refresh token',
     });
     expect(sessions[0].revokedReason).toBe('REUSE_DETECTED');
-    // The thief and the owner are both out of that session.
+    // The token the replay would have been exchanged for is dead too.
     await expect(service.refresh(next.refreshToken)).rejects.toBeDefined();
+  });
+
+  it('never stores the current token in a recoverable form', async () => {
+    const { service, sessions, signIn } = await build();
+
+    const start = await signIn();
+    const next = await service.refresh(start.refreshToken);
+
+    expect(sessions[0].graceToken).toBeNull();
+    expect(JSON.stringify(sessions[0])).not.toContain(next.refreshToken);
+  });
+
+  it('refuses any older generation of the session, not only the last one', async () => {
+    const { service, sessions, signIn } = await build();
+
+    const first = await signIn();
+    const second = await service.refresh(first.refreshToken);
+    const third = await service.refresh(second.refreshToken);
+
+    await expect(service.refresh(first.refreshToken)).rejects.toBeDefined();
+    expect(sessions[0].revokedReason).toBe('REUSE_DETECTED');
+    await expect(service.refresh(third.refreshToken)).rejects.toBeDefined();
+  });
+
+  it('ends only the session the copied token belongs to', async () => {
+    const { service, signIn } = await build();
+
+    const laptop = await signIn();
+    const phone = await signIn();
+    await service.refresh(laptop.refreshToken);
+
+    await expect(service.refresh(laptop.refreshToken)).rejects.toBeDefined();
+    await expect(service.refresh(phone.refreshToken)).resolves.toBeDefined();
+  });
+
+  // Staging finding 2: access tokens now name their session.
+  it('puts the session id into the access token', async () => {
+    const { jwt, sessions, signIn } = await build();
+
+    const { accessToken } = await signIn();
+
+    expect(jwt.decode<{ sid?: string }>(accessToken).sid).toBe(sessions[0].id);
+  });
+
+  // Staging finding 3: the cookie must not outlive the token.
+  it('reports when the refresh token expires', async () => {
+    const { jwt, signIn } = await build();
+
+    const result = await signIn();
+    const exp = jwt.decode<{ exp: number }>(result.refreshToken).exp;
+
+    expect(result.refreshTokenExpiresAt.getTime()).toBe(exp * 1000);
   });
 
   it('signs out only the device that logs out', async () => {
@@ -161,10 +200,52 @@ describe('AuthService — sessions', () => {
     const laptop = await signIn();
     const phone = await signIn();
 
-    await service.logout('user-1', laptop.refreshToken);
+    await service.logout({
+      refreshToken: laptop.refreshToken,
+      accessToken: laptop.accessToken,
+    });
 
     await expect(service.refresh(laptop.refreshToken)).rejects.toBeDefined();
     await expect(service.refresh(phone.refreshToken)).resolves.toBeDefined();
+  });
+
+  // Staging finding 4: logout with the refresh cookie alone did nothing.
+  it('signs out with the refresh cookie alone', async () => {
+    const { service, sessions, signIn } = await build();
+
+    const laptop = await signIn();
+
+    await service.logout({ refreshToken: laptop.refreshToken });
+
+    expect(sessions[0].revokedReason).toBe('LOGOUT');
+    await expect(service.refresh(laptop.refreshToken)).rejects.toBeDefined();
+  });
+
+  it('signs out with the access token alone', async () => {
+    const { service, sessions, signIn } = await build();
+
+    const laptop = await signIn();
+
+    await service.logout({ accessToken: laptop.accessToken });
+
+    expect(sessions[0].revokedReason).toBe('LOGOUT');
+  });
+
+  it('ignores forged or foreign tokens at logout', async () => {
+    const { service, sessions, jwt, signIn } = await build();
+
+    const laptop = await signIn();
+    const forged = await jwt.signAsync(
+      { sub: 'user-1', sid: sessions[0].id },
+      { secret: 'not-the-refresh-secret-at-all-0123456789' },
+    );
+
+    await service.logout({ refreshToken: forged, accessToken: 'garbage' });
+    // An access token is not accepted as a refresh token, nor the reverse.
+    await service.logout({ refreshToken: laptop.accessToken });
+
+    expect(sessions[0].revokedAt).toBeNull();
+    await expect(service.refresh(laptop.refreshToken)).resolves.toBeDefined();
   });
 
   it('ends every session started before a password or role change', async () => {
