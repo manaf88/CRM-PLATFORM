@@ -1,0 +1,1722 @@
+{
+  "datasetVersion": "staging-seed-v1",
+  "backendCommit": "8666b5b7f960d85eb93932c97bcfaae5dd4a2d16",
+  "emailDomain": "seed.staging.example.test",
+  "passwords": "All seeded accounts use the password supplied in SEED_ACCOUNT_PASSWORD at run time. It is never written to any file or log.",
+  "clients": [
+    {
+      "key": "C01",
+      "name": "Cedar Lane Bakery (seed)",
+      "industry": "Food & beverage",
+      "city": "Amman",
+      "finalStatus": "ACTIVE"
+    },
+    {
+      "key": "C02",
+      "name": "Northwind Dental Studio (seed)",
+      "industry": "Healthcare",
+      "city": "Dubai",
+      "finalStatus": "ACTIVE"
+    },
+    {
+      "key": "C03",
+      "name": "Harbor & Pine Interiors (seed)",
+      "industry": "Interior design",
+      "city": "Beirut",
+      "finalStatus": "ACTIVE"
+    },
+    {
+      "key": "C04",
+      "name": "Bluefin Swim Academy (seed)",
+      "industry": "Education",
+      "city": "Doha",
+      "finalStatus": "ACTIVE"
+    },
+    {
+      "key": "C05",
+      "name": "Saffron Street Kitchen (seed)",
+      "industry": "Restaurants",
+      "city": "Riyadh",
+      "finalStatus": "ACTIVE"
+    },
+    {
+      "key": "C06",
+      "name": "Atlas Fitness Collective (seed)",
+      "industry": "Fitness",
+      "city": "Muscat",
+      "finalStatus": "ACTIVE"
+    },
+    {
+      "key": "C07",
+      "name": "Lumen Optics (seed)",
+      "industry": "Retail",
+      "city": "Kuwait City",
+      "finalStatus": "ACTIVE"
+    },
+    {
+      "key": "C08",
+      "name": "Quartz Legal Partners (seed)",
+      "industry": "Legal services",
+      "city": "Manama",
+      "finalStatus": "ACTIVE"
+    },
+    {
+      "key": "C09",
+      "name": "Old Mill Coffee Roasters (seed)",
+      "industry": "Food & beverage",
+      "city": "Amman",
+      "finalStatus": "ARCHIVED"
+    },
+    {
+      "key": "C10",
+      "name": "Ivory Coast Travel (seed)",
+      "industry": "Travel",
+      "city": "Cairo",
+      "finalStatus": "INACTIVE"
+    }
+  ],
+  "accounts": [
+    {
+      "key": "E01",
+      "email": "super.admin@seed.staging.example.test",
+      "fullName": "Seed Super Admin",
+      "platformRole": "SUPER_ADMIN",
+      "status": "ACTIVE",
+      "kind": "STAFF",
+      "memberships": []
+    },
+    {
+      "key": "E02",
+      "email": "agency.admin1@seed.staging.example.test",
+      "fullName": "Rana Haddad",
+      "platformRole": "AGENCY_ADMIN",
+      "status": "ACTIVE",
+      "kind": "STAFF",
+      "memberships": []
+    },
+    {
+      "key": "E03",
+      "email": "agency.admin2@seed.staging.example.test",
+      "fullName": "Omar Saleh",
+      "platformRole": "AGENCY_ADMIN",
+      "status": "ACTIVE",
+      "kind": "STAFF",
+      "memberships": [
+        {
+          "client": "C01",
+          "roles": [
+            "ACCOUNT_MANAGER"
+          ],
+          "status": "ACTIVE"
+        }
+      ]
+    },
+    {
+      "key": "E04",
+      "email": "approver.queue@seed.staging.example.test",
+      "fullName": "Lina Mansour",
+      "platformRole": "USER",
+      "status": "ACTIVE",
+      "kind": "STAFF",
+      "memberships": [
+        {
+          "client": "C01",
+          "roles": [
+            "ART_DIRECTOR"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C02",
+          "roles": [
+            "ART_DIRECTOR"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C03",
+          "roles": [
+            "ART_DIRECTOR"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C04",
+          "roles": [
+            "ART_DIRECTOR"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C05",
+          "roles": [
+            "ART_DIRECTOR"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C06",
+          "roles": [
+            "ART_DIRECTOR"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C07",
+          "roles": [
+            "ART_DIRECTOR"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C08",
+          "roles": [
+            "ART_DIRECTOR"
+          ],
+          "status": "SUSPENDED"
+        }
+      ]
+    },
+    {
+      "key": "E05",
+      "email": "notify.inbox@seed.staging.example.test",
+      "fullName": "Karim Nassar",
+      "platformRole": "USER",
+      "status": "ACTIVE",
+      "kind": "STAFF",
+      "memberships": [
+        {
+          "client": "C01",
+          "roles": [
+            "COPYWRITER"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C02",
+          "roles": [
+            "COPYWRITER"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C03",
+          "roles": [
+            "COPYWRITER"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C04",
+          "roles": [
+            "COPYWRITER"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C05",
+          "roles": [
+            "COPYWRITER"
+          ],
+          "status": "ACTIVE"
+        }
+      ]
+    },
+    {
+      "key": "E06",
+      "email": "am.north@seed.staging.example.test",
+      "fullName": "Dana Khoury",
+      "platformRole": "USER",
+      "status": "ACTIVE",
+      "kind": "STAFF",
+      "memberships": [
+        {
+          "client": "C01",
+          "roles": [
+            "ACCOUNT_MANAGER"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C02",
+          "roles": [
+            "ACCOUNT_MANAGER"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C03",
+          "roles": [
+            "ACCOUNT_MANAGER"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C04",
+          "roles": [
+            "ACCOUNT_MANAGER"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C05",
+          "roles": [
+            "ACCOUNT_MANAGER"
+          ],
+          "status": "ACTIVE"
+        }
+      ]
+    },
+    {
+      "key": "E07",
+      "email": "am.south@seed.staging.example.test",
+      "fullName": "Yousef Barakat",
+      "platformRole": "USER",
+      "status": "ACTIVE",
+      "kind": "STAFF",
+      "memberships": [
+        {
+          "client": "C06",
+          "roles": [
+            "ACCOUNT_MANAGER"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C07",
+          "roles": [
+            "ACCOUNT_MANAGER"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C08",
+          "roles": [
+            "ACCOUNT_MANAGER"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C09",
+          "roles": [
+            "ACCOUNT_MANAGER"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C10",
+          "roles": [
+            "ACCOUNT_MANAGER"
+          ],
+          "status": "ACTIVE"
+        }
+      ]
+    },
+    {
+      "key": "E08",
+      "email": "support.one@seed.staging.example.test",
+      "fullName": "Maya Azar",
+      "platformRole": "USER",
+      "status": "ACTIVE",
+      "kind": "STAFF",
+      "memberships": [
+        {
+          "client": "C01",
+          "roles": [
+            "SUPPORTER"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C02",
+          "roles": [
+            "SUPPORTER"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C06",
+          "roles": [
+            "SUPPORTER"
+          ],
+          "status": "ACTIVE"
+        }
+      ]
+    },
+    {
+      "key": "E09",
+      "email": "copy.one@seed.staging.example.test",
+      "fullName": "Tariq Hamdan",
+      "platformRole": "USER",
+      "status": "ACTIVE",
+      "kind": "STAFF",
+      "memberships": [
+        {
+          "client": "C01",
+          "roles": [
+            "COPYWRITER"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C02",
+          "roles": [
+            "COPYWRITER"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C03",
+          "roles": [
+            "COPYWRITER"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C04",
+          "roles": [
+            "COPYWRITER"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C05",
+          "roles": [
+            "COPYWRITER"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C06",
+          "roles": [
+            "COPYWRITER"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C07",
+          "roles": [
+            "COPYWRITER"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C08",
+          "roles": [
+            "COPYWRITER"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C09",
+          "roles": [
+            "COPYWRITER"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C10",
+          "roles": [
+            "COPYWRITER"
+          ],
+          "status": "ACTIVE"
+        }
+      ]
+    },
+    {
+      "key": "E10",
+      "email": "copy.two@seed.staging.example.test",
+      "fullName": "Nour Fares",
+      "platformRole": "USER",
+      "status": "ACTIVE",
+      "kind": "STAFF",
+      "memberships": [
+        {
+          "client": "C01",
+          "roles": [
+            "COPYWRITER"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C03",
+          "roles": [
+            "COPYWRITER"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C05",
+          "roles": [
+            "COPYWRITER"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C07",
+          "roles": [
+            "COPYWRITER"
+          ],
+          "status": "ACTIVE"
+        }
+      ]
+    },
+    {
+      "key": "E11",
+      "email": "design.one@seed.staging.example.test",
+      "fullName": "Sami Odeh",
+      "platformRole": "USER",
+      "status": "ACTIVE",
+      "kind": "STAFF",
+      "memberships": [
+        {
+          "client": "C01",
+          "roles": [
+            "DESIGNER"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C02",
+          "roles": [
+            "DESIGNER"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C03",
+          "roles": [
+            "DESIGNER"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C04",
+          "roles": [
+            "DESIGNER"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C05",
+          "roles": [
+            "DESIGNER"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C06",
+          "roles": [
+            "DESIGNER"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C07",
+          "roles": [
+            "DESIGNER"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C08",
+          "roles": [
+            "DESIGNER"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C09",
+          "roles": [
+            "DESIGNER"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C10",
+          "roles": [
+            "DESIGNER"
+          ],
+          "status": "ACTIVE"
+        }
+      ]
+    },
+    {
+      "key": "E12",
+      "email": "design.two@seed.staging.example.test",
+      "fullName": "Hala Rizk",
+      "platformRole": "USER",
+      "status": "ACTIVE",
+      "kind": "STAFF",
+      "memberships": [
+        {
+          "client": "C01",
+          "roles": [
+            "DESIGNER"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C02",
+          "roles": [
+            "DESIGNER"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C03",
+          "roles": [
+            "DESIGNER"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C04",
+          "roles": [
+            "DESIGNER"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C05",
+          "roles": [
+            "DESIGNER"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C06",
+          "roles": [
+            "DESIGNER"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C07",
+          "roles": [
+            "DESIGNER"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C08",
+          "roles": [
+            "DESIGNER"
+          ],
+          "status": "ACTIVE"
+        }
+      ]
+    },
+    {
+      "key": "E13",
+      "email": "design.three@seed.staging.example.test",
+      "fullName": "Fadi Shami",
+      "platformRole": "USER",
+      "status": "ACTIVE",
+      "kind": "STAFF",
+      "memberships": [
+        {
+          "client": "C02",
+          "roles": [
+            "DESIGNER"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C04",
+          "roles": [
+            "DESIGNER"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C06",
+          "roles": [
+            "DESIGNER"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C08",
+          "roles": [
+            "DESIGNER"
+          ],
+          "status": "ACTIVE"
+        }
+      ]
+    },
+    {
+      "key": "E14",
+      "email": "artdir.two@seed.staging.example.test",
+      "fullName": "Reem Jaber",
+      "platformRole": "USER",
+      "status": "ACTIVE",
+      "kind": "STAFF",
+      "memberships": [
+        {
+          "client": "C01",
+          "roles": [
+            "ART_DIRECTOR"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C02",
+          "roles": [
+            "ART_DIRECTOR"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C03",
+          "roles": [
+            "ART_DIRECTOR"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C04",
+          "roles": [
+            "ART_DIRECTOR"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C05",
+          "roles": [
+            "ART_DIRECTOR"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C06",
+          "roles": [
+            "ART_DIRECTOR"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C07",
+          "roles": [
+            "ART_DIRECTOR"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C08",
+          "roles": [
+            "ART_DIRECTOR"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C09",
+          "roles": [
+            "ART_DIRECTOR"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C10",
+          "roles": [
+            "ART_DIRECTOR"
+          ],
+          "status": "ACTIVE"
+        }
+      ]
+    },
+    {
+      "key": "E15",
+      "email": "marketing.lead@seed.staging.example.test",
+      "fullName": "Khaled Tannous",
+      "platformRole": "USER",
+      "status": "ACTIVE",
+      "kind": "STAFF",
+      "memberships": [
+        {
+          "client": "C01",
+          "roles": [
+            "MARKETING_MANAGER"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C04",
+          "roles": [
+            "MARKETING_MANAGER"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C07",
+          "roles": [
+            "MARKETING_MANAGER"
+          ],
+          "status": "ACTIVE"
+        }
+      ]
+    },
+    {
+      "key": "E16",
+      "email": "video.edit@seed.staging.example.test",
+      "fullName": "Lara Haddad",
+      "platformRole": "USER",
+      "status": "ACTIVE",
+      "kind": "STAFF",
+      "memberships": [
+        {
+          "client": "C02",
+          "roles": [
+            "VIDEO_EDITOR"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C03",
+          "roles": [
+            "VIDEO_EDITOR"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C06",
+          "roles": [
+            "VIDEO_EDITOR"
+          ],
+          "status": "ACTIVE"
+        }
+      ]
+    },
+    {
+      "key": "E17",
+      "email": "video.shoot@seed.staging.example.test",
+      "fullName": "Bassel Karam",
+      "platformRole": "USER",
+      "status": "ACTIVE",
+      "kind": "STAFF",
+      "memberships": [
+        {
+          "client": "C02",
+          "roles": [
+            "VIDEOGRAPHER"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C03",
+          "roles": [
+            "VIDEOGRAPHER"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C06",
+          "roles": [
+            "VIDEOGRAPHER"
+          ],
+          "status": "ACTIVE"
+        }
+      ]
+    },
+    {
+      "key": "E18",
+      "email": "dev.one@seed.staging.example.test",
+      "fullName": "Ziad Mourad",
+      "platformRole": "USER",
+      "status": "ACTIVE",
+      "kind": "STAFF",
+      "memberships": [
+        {
+          "client": "C04",
+          "roles": [
+            "SOFTWARE_DEVELOPER"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C07",
+          "roles": [
+            "SOFTWARE_DEVELOPER"
+          ],
+          "status": "ACTIVE"
+        }
+      ]
+    },
+    {
+      "key": "E19",
+      "email": "social.one@seed.staging.example.test",
+      "fullName": "Joud Sabbagh",
+      "platformRole": "USER",
+      "status": "ACTIVE",
+      "kind": "STAFF",
+      "memberships": [
+        {
+          "client": "C01",
+          "roles": [
+            "SOCIAL_MEDIA_MANAGER"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C02",
+          "roles": [
+            "SOCIAL_MEDIA_MANAGER"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C03",
+          "roles": [
+            "SOCIAL_MEDIA_MANAGER"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C04",
+          "roles": [
+            "SOCIAL_MEDIA_MANAGER"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C05",
+          "roles": [
+            "SOCIAL_MEDIA_MANAGER"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C06",
+          "roles": [
+            "SOCIAL_MEDIA_MANAGER"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C07",
+          "roles": [
+            "SOCIAL_MEDIA_MANAGER"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C08",
+          "roles": [
+            "SOCIAL_MEDIA_MANAGER"
+          ],
+          "status": "ACTIVE"
+        }
+      ]
+    },
+    {
+      "key": "E20",
+      "email": "social.two@seed.staging.example.test",
+      "fullName": "Celine Abboud",
+      "platformRole": "USER",
+      "status": "ACTIVE",
+      "kind": "STAFF",
+      "memberships": [
+        {
+          "client": "C01",
+          "roles": [
+            "SOCIAL_MEDIA_MANAGER"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C02",
+          "roles": [
+            "SOCIAL_MEDIA_MANAGER"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C05",
+          "roles": [
+            "SOCIAL_MEDIA_MANAGER"
+          ],
+          "status": "ACTIVE"
+        }
+      ]
+    },
+    {
+      "key": "E21",
+      "email": "sales.one@seed.staging.example.test",
+      "fullName": "Hadi Nasr",
+      "platformRole": "USER",
+      "status": "ACTIVE",
+      "kind": "STAFF",
+      "memberships": [
+        {
+          "client": "C01",
+          "roles": [
+            "SALES_AGENT"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C05",
+          "roles": [
+            "SALES_AGENT"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C06",
+          "roles": [
+            "SALES_AGENT"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C08",
+          "roles": [
+            "SALES_AGENT"
+          ],
+          "status": "ACTIVE"
+        }
+      ]
+    },
+    {
+      "key": "E22",
+      "email": "multi.role@seed.staging.example.test",
+      "fullName": "Rami Khalil",
+      "platformRole": "USER",
+      "status": "ACTIVE",
+      "kind": "STAFF",
+      "memberships": [
+        {
+          "client": "C01",
+          "roles": [
+            "DESIGNER",
+            "COPYWRITER"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C02",
+          "roles": [
+            "DESIGNER",
+            "COPYWRITER"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C03",
+          "roles": [
+            "DESIGNER",
+            "COPYWRITER"
+          ],
+          "status": "ACTIVE"
+        }
+      ]
+    },
+    {
+      "key": "E23",
+      "email": "approver.other@seed.staging.example.test",
+      "fullName": "Mira Saad",
+      "platformRole": "USER",
+      "status": "ACTIVE",
+      "kind": "STAFF",
+      "memberships": [
+        {
+          "client": "C01",
+          "roles": [
+            "ART_DIRECTOR"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C02",
+          "roles": [
+            "ART_DIRECTOR"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C03",
+          "roles": [
+            "ART_DIRECTOR"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C04",
+          "roles": [
+            "ART_DIRECTOR"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C05",
+          "roles": [
+            "ART_DIRECTOR"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C06",
+          "roles": [
+            "ART_DIRECTOR"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C07",
+          "roles": [
+            "ART_DIRECTOR"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C08",
+          "roles": [
+            "ART_DIRECTOR"
+          ],
+          "status": "ACTIVE"
+        }
+      ]
+    },
+    {
+      "key": "E24",
+      "email": "design.four@seed.staging.example.test",
+      "fullName": "Adam Hijazi",
+      "platformRole": "USER",
+      "status": "ACTIVE",
+      "kind": "STAFF",
+      "memberships": [
+        {
+          "client": "C01",
+          "roles": [
+            "DESIGNER"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C05",
+          "roles": [
+            "DESIGNER"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C07",
+          "roles": [
+            "DESIGNER"
+          ],
+          "status": "ACTIVE"
+        }
+      ]
+    },
+    {
+      "key": "E25",
+      "email": "copy.three@seed.staging.example.test",
+      "fullName": "Yara Daher",
+      "platformRole": "USER",
+      "status": "ACTIVE",
+      "kind": "STAFF",
+      "memberships": [
+        {
+          "client": "C02",
+          "roles": [
+            "COPYWRITER"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C04",
+          "roles": [
+            "COPYWRITER"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C06",
+          "roles": [
+            "COPYWRITER"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C08",
+          "roles": [
+            "COPYWRITER"
+          ],
+          "status": "ACTIVE"
+        }
+      ]
+    },
+    {
+      "key": "E26",
+      "email": "video.two@seed.staging.example.test",
+      "fullName": "Elias Matar",
+      "platformRole": "USER",
+      "status": "ACTIVE",
+      "kind": "STAFF",
+      "memberships": [
+        {
+          "client": "C04",
+          "roles": [
+            "VIDEO_EDITOR"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C05",
+          "roles": [
+            "VIDEO_EDITOR"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C07",
+          "roles": [
+            "VIDEO_EDITOR"
+          ],
+          "status": "ACTIVE"
+        }
+      ]
+    },
+    {
+      "key": "E27",
+      "email": "social.three@seed.staging.example.test",
+      "fullName": "Tala Ghanem",
+      "platformRole": "USER",
+      "status": "ACTIVE",
+      "kind": "STAFF",
+      "memberships": [
+        {
+          "client": "C03",
+          "roles": [
+            "SOCIAL_MEDIA_MANAGER"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C06",
+          "roles": [
+            "SOCIAL_MEDIA_MANAGER"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C08",
+          "roles": [
+            "SOCIAL_MEDIA_MANAGER"
+          ],
+          "status": "ACTIVE"
+        }
+      ]
+    },
+    {
+      "key": "E28",
+      "email": "former.design@seed.staging.example.test",
+      "fullName": "Ghassan Nader",
+      "platformRole": "USER",
+      "status": "INACTIVE",
+      "kind": "STAFF",
+      "memberships": [
+        {
+          "client": "C01",
+          "roles": [
+            "DESIGNER"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C02",
+          "roles": [
+            "DESIGNER"
+          ],
+          "status": "ACTIVE"
+        }
+      ]
+    },
+    {
+      "key": "E29",
+      "email": "former.copy@seed.staging.example.test",
+      "fullName": "Rita Sfeir",
+      "platformRole": "USER",
+      "status": "INACTIVE",
+      "kind": "STAFF",
+      "memberships": [
+        {
+          "client": "C03",
+          "roles": [
+            "COPYWRITER"
+          ],
+          "status": "ACTIVE"
+        }
+      ]
+    },
+    {
+      "key": "E30",
+      "email": "paused.social@seed.staging.example.test",
+      "fullName": "Wael Habib",
+      "platformRole": "USER",
+      "status": "SUSPENDED",
+      "kind": "STAFF",
+      "memberships": [
+        {
+          "client": "C04",
+          "roles": [
+            "SOCIAL_MEDIA_MANAGER"
+          ],
+          "status": "ACTIVE"
+        }
+      ]
+    },
+    {
+      "key": "M01",
+      "email": "mixed.designer@seed.staging.example.test",
+      "fullName": "Nadia Karam",
+      "platformRole": "USER",
+      "status": "ACTIVE",
+      "kind": "MIXED",
+      "memberships": [
+        {
+          "client": "C02",
+          "roles": [
+            "DESIGNER"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C03",
+          "roles": [
+            "CLIENT_OWNER"
+          ],
+          "status": "ACTIVE"
+        }
+      ]
+    },
+    {
+      "key": "M02",
+      "email": "mixed.social@seed.staging.example.test",
+      "fullName": "Samer Aoun",
+      "platformRole": "USER",
+      "status": "ACTIVE",
+      "kind": "MIXED",
+      "memberships": [
+        {
+          "client": "C04",
+          "roles": [
+            "SOCIAL_MEDIA_MANAGER"
+          ],
+          "status": "ACTIVE"
+        },
+        {
+          "client": "C05",
+          "roles": [
+            "CLIENT_REVIEWER"
+          ],
+          "status": "ACTIVE"
+        }
+      ]
+    },
+    {
+      "key": "K01",
+      "email": "c01.owner@seed.staging.example.test",
+      "fullName": "Owner of Cedar Lane Bakery",
+      "platformRole": "USER",
+      "status": "ACTIVE",
+      "kind": "CLIENT",
+      "memberships": [
+        {
+          "client": "C01",
+          "roles": [
+            "CLIENT_OWNER"
+          ],
+          "status": "ACTIVE"
+        }
+      ]
+    },
+    {
+      "key": "K02",
+      "email": "c02.owner@seed.staging.example.test",
+      "fullName": "Owner of Northwind Dental Studio",
+      "platformRole": "USER",
+      "status": "ACTIVE",
+      "kind": "CLIENT",
+      "memberships": [
+        {
+          "client": "C02",
+          "roles": [
+            "CLIENT_OWNER"
+          ],
+          "status": "ACTIVE"
+        }
+      ]
+    },
+    {
+      "key": "K03",
+      "email": "c03.owner@seed.staging.example.test",
+      "fullName": "Owner of Harbor & Pine Interiors",
+      "platformRole": "USER",
+      "status": "ACTIVE",
+      "kind": "CLIENT",
+      "memberships": [
+        {
+          "client": "C03",
+          "roles": [
+            "CLIENT_OWNER"
+          ],
+          "status": "ACTIVE"
+        }
+      ]
+    },
+    {
+      "key": "K04",
+      "email": "c04.owner@seed.staging.example.test",
+      "fullName": "Owner of Bluefin Swim Academy",
+      "platformRole": "USER",
+      "status": "ACTIVE",
+      "kind": "CLIENT",
+      "memberships": [
+        {
+          "client": "C04",
+          "roles": [
+            "CLIENT_OWNER"
+          ],
+          "status": "ACTIVE"
+        }
+      ]
+    },
+    {
+      "key": "K05",
+      "email": "c05.owner@seed.staging.example.test",
+      "fullName": "Owner of Saffron Street Kitchen",
+      "platformRole": "USER",
+      "status": "ACTIVE",
+      "kind": "CLIENT",
+      "memberships": [
+        {
+          "client": "C05",
+          "roles": [
+            "CLIENT_OWNER"
+          ],
+          "status": "ACTIVE"
+        }
+      ]
+    },
+    {
+      "key": "K06",
+      "email": "c06.owner@seed.staging.example.test",
+      "fullName": "Owner of Atlas Fitness Collective",
+      "platformRole": "USER",
+      "status": "ACTIVE",
+      "kind": "CLIENT",
+      "memberships": [
+        {
+          "client": "C06",
+          "roles": [
+            "CLIENT_OWNER"
+          ],
+          "status": "ACTIVE"
+        }
+      ]
+    },
+    {
+      "key": "K07",
+      "email": "c07.owner@seed.staging.example.test",
+      "fullName": "Owner of Lumen Optics",
+      "platformRole": "USER",
+      "status": "ACTIVE",
+      "kind": "CLIENT",
+      "memberships": [
+        {
+          "client": "C07",
+          "roles": [
+            "CLIENT_OWNER"
+          ],
+          "status": "ACTIVE"
+        }
+      ]
+    },
+    {
+      "key": "K08",
+      "email": "c08.owner@seed.staging.example.test",
+      "fullName": "Owner of Quartz Legal Partners",
+      "platformRole": "USER",
+      "status": "ACTIVE",
+      "kind": "CLIENT",
+      "memberships": [
+        {
+          "client": "C08",
+          "roles": [
+            "CLIENT_OWNER"
+          ],
+          "status": "ACTIVE"
+        }
+      ]
+    },
+    {
+      "key": "K09",
+      "email": "c09.owner@seed.staging.example.test",
+      "fullName": "Owner of Old Mill Coffee Roasters",
+      "platformRole": "USER",
+      "status": "ACTIVE",
+      "kind": "CLIENT",
+      "memberships": [
+        {
+          "client": "C09",
+          "roles": [
+            "CLIENT_OWNER"
+          ],
+          "status": "ACTIVE"
+        }
+      ]
+    },
+    {
+      "key": "K10",
+      "email": "c10.owner@seed.staging.example.test",
+      "fullName": "Owner of Ivory Coast Travel",
+      "platformRole": "USER",
+      "status": "ACTIVE",
+      "kind": "CLIENT",
+      "memberships": [
+        {
+          "client": "C10",
+          "roles": [
+            "CLIENT_OWNER"
+          ],
+          "status": "ACTIVE"
+        }
+      ]
+    },
+    {
+      "key": "K11",
+      "email": "c01.reviewer@seed.staging.example.test",
+      "fullName": "Reviewer at Cedar Lane",
+      "platformRole": "USER",
+      "status": "ACTIVE",
+      "kind": "CLIENT",
+      "memberships": [
+        {
+          "client": "C01",
+          "roles": [
+            "CLIENT_REVIEWER"
+          ],
+          "status": "ACTIVE"
+        }
+      ]
+    },
+    {
+      "key": "K12",
+      "email": "c02.reviewer@seed.staging.example.test",
+      "fullName": "Reviewer at Northwind",
+      "platformRole": "USER",
+      "status": "ACTIVE",
+      "kind": "CLIENT",
+      "memberships": [
+        {
+          "client": "C02",
+          "roles": [
+            "CLIENT_REVIEWER"
+          ],
+          "status": "ACTIVE"
+        }
+      ]
+    },
+    {
+      "key": "K13",
+      "email": "c05.reviewer@seed.staging.example.test",
+      "fullName": "Reviewer at Saffron Street",
+      "platformRole": "USER",
+      "status": "ACTIVE",
+      "kind": "CLIENT",
+      "memberships": [
+        {
+          "client": "C05",
+          "roles": [
+            "CLIENT_REVIEWER"
+          ],
+          "status": "ACTIVE"
+        }
+      ]
+    },
+    {
+      "key": "K14",
+      "email": "c07.former@seed.staging.example.test",
+      "fullName": "Former contact at Lumen",
+      "platformRole": "USER",
+      "status": "ACTIVE",
+      "kind": "CLIENT",
+      "memberships": [
+        {
+          "client": "C07",
+          "roles": [
+            "CLIENT_OWNER"
+          ],
+          "status": "SUSPENDED"
+        }
+      ]
+    }
+  ],
+  "responsibilities": [
+    {
+      "client": "C01",
+      "areaKey": "DESIGN",
+      "member": "E04",
+      "type": "TO_APPROVE"
+    },
+    {
+      "client": "C01",
+      "areaKey": "CAPTIONS",
+      "member": "E04",
+      "type": "TO_APPROVE"
+    },
+    {
+      "client": "C01",
+      "areaKey": "CAPTIONS",
+      "member": "E23",
+      "type": "TO_APPROVE"
+    },
+    {
+      "client": "C01",
+      "areaKey": "REELS",
+      "member": "E20",
+      "type": "TO_WORK_ON"
+    },
+    {
+      "client": "C02",
+      "areaKey": "DESIGN",
+      "member": "E04",
+      "type": "TO_APPROVE"
+    },
+    {
+      "client": "C03",
+      "areaKey": "DESIGN",
+      "member": "E23",
+      "type": "TO_APPROVE"
+    }
+  ],
+  "coverage": {
+    "platformRoles": [
+      "SUPER_ADMIN",
+      "AGENCY_ADMIN",
+      "USER",
+      "SUPER_ADMIN (bootstrap, preserved)"
+    ],
+    "membershipRoles": [
+      "ACCOUNT_MANAGER",
+      "ART_DIRECTOR",
+      "CLIENT_OWNER",
+      "CLIENT_REVIEWER",
+      "COPYWRITER",
+      "DESIGNER",
+      "MARKETING_MANAGER",
+      "SALES_AGENT",
+      "SOCIAL_MEDIA_MANAGER",
+      "SOFTWARE_DEVELOPER",
+      "SUPPORTER",
+      "VIDEOGRAPHER",
+      "VIDEO_EDITOR"
+    ],
+    "accountStatuses": [
+      "ACTIVE",
+      "INACTIVE",
+      "SUSPENDED"
+    ],
+    "membershipStatuses": [
+      "ACTIVE",
+      "SUSPENDED"
+    ],
+    "clientStatuses": [
+      "ACTIVE",
+      "ARCHIVED",
+      "INACTIVE"
+    ]
+  },
+  "designated": {
+    "approver": "E04",
+    "notificationRecipient": "E05",
+    "secondApprover": "E23"
+  },
+  "taskFlows": [
+    {
+      "flow": "IN_REVIEW",
+      "count": 60
+    },
+    {
+      "flow": "STEP1_IN_REVIEW",
+      "count": 23
+    },
+    {
+      "flow": "STEP2_IN_REVIEW",
+      "count": 20
+    },
+    {
+      "flow": "TODO",
+      "count": 3
+    },
+    {
+      "flow": "IN_PROGRESS",
+      "count": 3
+    },
+    {
+      "flow": "DRAFT",
+      "count": 2
+    },
+    {
+      "flow": "CANCELED_IN_REVIEW",
+      "count": 2
+    },
+    {
+      "flow": "APPROVED",
+      "count": 5
+    },
+    {
+      "flow": "CHANGES_REQUESTED",
+      "count": 2
+    },
+    {
+      "flow": "OVERDUE_TODO",
+      "count": 25
+    },
+    {
+      "flow": "OVERDUE_IN_PROGRESS",
+      "count": 15
+    },
+    {
+      "flow": "BLOCKED",
+      "count": 12
+    },
+    {
+      "flow": "NO_DUE_TODO",
+      "count": 20
+    },
+    {
+      "flow": "UPCOMING_TODO",
+      "count": 25
+    },
+    {
+      "flow": "UPCOMING_IN_PROGRESS",
+      "count": 20
+    },
+    {
+      "flow": "DONE_NO_APPROVER",
+      "count": 25
+    },
+    {
+      "flow": "STEP1_STARTED",
+      "count": 7
+    },
+    {
+      "flow": "STEP1_ONE_SUBMITTED",
+      "count": 7
+    },
+    {
+      "flow": "ALL_DONE",
+      "count": 8
+    },
+    {
+      "flow": "DRAFT_PLAIN",
+      "count": 6
+    },
+    {
+      "flow": "CANCELED",
+      "count": 6
+    }
+  ]
+}

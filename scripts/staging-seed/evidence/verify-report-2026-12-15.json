@@ -1,0 +1,327 @@
+{
+  "datasetVersion": "staging-seed-v1",
+  "api": "http://127.0.0.1:3921/api",
+  "at": "2026-12-15T06:44:46.616Z",
+  "passed": 53,
+  "failed": 0,
+  "results": [
+    {
+      "id": "S.1",
+      "label": "all 10 seeded clients exist",
+      "ok": true,
+      "detail": "10/10"
+    },
+    {
+      "id": "S.2",
+      "label": "archived and inactive clients have their status",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "U1-1.1",
+      "label": "global queue total",
+      "ok": true,
+      "detail": "85 (expected 85)"
+    },
+    {
+      "id": "U1-3.1",
+      "label": "global queue pages (limit 25)",
+      "ok": true,
+      "detail": "4 pages"
+    },
+    {
+      "id": "U1-3.2",
+      "label": "pages do not overlap and cover every item",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "U1-1.2",
+      "label": "global order = expected (oldest submission first)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "U1-3.3",
+      "label": "C07 approvals lie entirely beyond the first global page",
+      "ok": true,
+      "detail": "C07 on page(s) 4"
+    },
+    {
+      "id": "U1-1.3",
+      "label": "every global item names its client",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "U1-1.4 C01",
+      "label": "per-client queue equals the global queue filtered to C01",
+      "ok": true,
+      "detail": "14 (expected 14)"
+    },
+    {
+      "id": "U1-1.4 C02",
+      "label": "per-client queue equals the global queue filtered to C02",
+      "ok": true,
+      "detail": "13 (expected 13)"
+    },
+    {
+      "id": "U1-1.4 C03",
+      "label": "per-client queue equals the global queue filtered to C03",
+      "ok": true,
+      "detail": "12 (expected 12)"
+    },
+    {
+      "id": "U1-1.4 C04",
+      "label": "per-client queue equals the global queue filtered to C04",
+      "ok": true,
+      "detail": "12 (expected 12)"
+    },
+    {
+      "id": "U1-1.4 C05",
+      "label": "per-client queue equals the global queue filtered to C05",
+      "ok": true,
+      "detail": "12 (expected 12)"
+    },
+    {
+      "id": "U1-1.4 C06",
+      "label": "per-client queue equals the global queue filtered to C06",
+      "ok": true,
+      "detail": "12 (expected 12)"
+    },
+    {
+      "id": "U1-1.4 C07",
+      "label": "per-client queue equals the global queue filtered to C07",
+      "ok": true,
+      "detail": "10 (expected 10)"
+    },
+    {
+      "id": "U1-1.5",
+      "label": "per-client totals add up to the global total",
+      "ok": true,
+      "detail": "85 vs 85"
+    },
+    {
+      "id": "U1-2.1",
+      "label": "stepped items: task and live review step agree (status, approver, people)",
+      "ok": true,
+      "detail": "40/40"
+    },
+    {
+      "id": "U1-2.2",
+      "label": "plain items carry no steps and are in review for E04",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "U1-4.1",
+      "label": "ineligible tasks are absent (not submitted, later step, draft, cancelled, approved, changes requested, suspended client)",
+      "ok": true,
+      "detail": "23 checked"
+    },
+    {
+      "id": "U1-4.2 C01 DESIGN",
+      "label": "approver resolution: one TO_APPROVE holder",
+      "ok": true,
+      "detail": "status 200, approver E04, reason RESOLVED"
+    },
+    {
+      "id": "U1-4.2 C01 CAPTIONS",
+      "label": "approver resolution: two TO_APPROVE holders: ambiguous",
+      "ok": true,
+      "detail": "status 200, approver none, reason MULTIPLE_APPROVERS"
+    },
+    {
+      "id": "U1-4.2 C01 REELS",
+      "label": "approver resolution: area has no approver",
+      "ok": true,
+      "detail": "status 200, approver none, reason NO_APPROVER_IN_AREA"
+    },
+    {
+      "id": "U1-4.2 C01 DESIGN+CAPTIONS",
+      "label": "approver resolution: areas disagree",
+      "ok": true,
+      "detail": "status 200, approver none, reason MULTIPLE_APPROVERS"
+    },
+    {
+      "id": "U1-4.2 C02 DESIGN",
+      "label": "approver resolution: one TO_APPROVE holder",
+      "ok": true,
+      "detail": "status 200, approver E04, reason RESOLVED"
+    },
+    {
+      "id": "U1-4.2 C03 DESIGN",
+      "label": "approver resolution: a different approver per client",
+      "ok": true,
+      "detail": "status 200, approver E23, reason RESOLVED"
+    },
+    {
+      "id": "U1-4.2 C04 DESIGN",
+      "label": "approver resolution: no matrix for this client",
+      "ok": true,
+      "detail": "status 200, approver none, reason NO_MATCHING_AREA"
+    },
+    {
+      "id": "U1-8.1",
+      "label": "second approver sees only their own queue",
+      "ok": true,
+      "detail": "15 (expected 15)"
+    },
+    {
+      "id": "U1-8.2 E05",
+      "label": "empty queue answers 200 with total 0 and no items",
+      "ok": true,
+      "detail": "status 200, total 0"
+    },
+    {
+      "id": "U1-8.2 K01",
+      "label": "empty queue answers 200 with total 0 and no items",
+      "ok": true,
+      "detail": "status 200, total 0"
+    },
+    {
+      "id": "U1-5.1",
+      "label": "mixed account: AGENCY workspace on C02, CLIENT workspace on C03",
+      "ok": true,
+      "detail": "{\"C03\":[\"CLIENT\"],\"C02\":[\"AGENCY\"]}"
+    },
+    {
+      "id": "U1-5.2",
+      "label": "client-only account: one client, CLIENT workspace only",
+      "ok": true,
+      "detail": "[[\"CLIENT\"]]"
+    },
+    {
+      "id": "U1-7.1",
+      "label": "suspended client (C08) is not among the approver's clients",
+      "ok": true,
+      "detail": "7 clients"
+    },
+    {
+      "id": "U1-6 E04",
+      "label": "GET /api/companies/C08/tasks/approval-queue → 403 (membership suspended)",
+      "ok": true,
+      "detail": "got 403"
+    },
+    {
+      "id": "U1-6 E04",
+      "label": "GET /api/companies/C09/tasks → 403 (not a member)",
+      "ok": true,
+      "detail": "got 403"
+    },
+    {
+      "id": "U1-6 K01",
+      "label": "GET /api/companies/C01/tasks/approval-queue → 403 (client contacts have no internal queue)",
+      "ok": true,
+      "detail": "got 403"
+    },
+    {
+      "id": "U1-6 K01",
+      "label": "GET /api/companies/C02/tasks → 403 (another client)",
+      "ok": true,
+      "detail": "got 403"
+    },
+    {
+      "id": "U1-6 K11",
+      "label": "GET /api/companies/C02/tasks → 403 (restricted reviewer, another client)",
+      "ok": true,
+      "detail": "got 403"
+    },
+    {
+      "id": "U1-6 M01",
+      "label": "GET /api/companies/C02/tasks/approval-queue → 200 (staff on C02)",
+      "ok": true,
+      "detail": "got 200"
+    },
+    {
+      "id": "U1-6 M01",
+      "label": "GET /api/companies/C03/tasks/approval-queue → 403 (client contact on C03)",
+      "ok": true,
+      "detail": "got 403"
+    },
+    {
+      "id": "U1-6 K14",
+      "label": "GET /api/companies/C07/tasks → 403 (client membership suspended)",
+      "ok": true,
+      "detail": "got 403"
+    },
+    {
+      "id": "U1-6 E28",
+      "label": "POST /api/auth/login → 401 (inactive account (ACCOUNT_DISABLED))",
+      "ok": true,
+      "detail": "got 401"
+    },
+    {
+      "id": "U1-6 E30",
+      "label": "POST /api/auth/login → 401 (suspended account (ACCOUNT_DISABLED))",
+      "ok": true,
+      "detail": "got 401"
+    },
+    {
+      "id": "U1-10.1",
+      "label": "a second read returns the same queue in the same order",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "UX18-1",
+      "label": "recipient total",
+      "ok": true,
+      "detail": "120"
+    },
+    {
+      "id": "UX18-2",
+      "label": "every notification id and its position match",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "UX18-3",
+      "label": "unread count",
+      "ok": true,
+      "detail": "40 (expected 40)"
+    },
+    {
+      "id": "UX18-4 all",
+      "label": "server-side all: total and first page",
+      "ok": true,
+      "detail": "total 120 (expected 120)"
+    },
+    {
+      "id": "UX18-4 unread",
+      "label": "server-side unread: total and first page",
+      "ok": true,
+      "detail": "total 40 (expected 40)"
+    },
+    {
+      "id": "UX18-4 read",
+      "label": "server-side read: total and first page",
+      "ok": true,
+      "detail": "total 80 (expected 80)"
+    },
+    {
+      "id": "UX18-4 clientC05",
+      "label": "server-side clientC05: total and first page",
+      "ok": true,
+      "detail": "total 18 (expected 18)"
+    },
+    {
+      "id": "UX18-4 typeChangesRequested",
+      "label": "server-side typeChangesRequested: total and first page",
+      "ok": true,
+      "detail": "total 12 (expected 12)"
+    },
+    {
+      "id": "UX18-4 unreadClientC05",
+      "label": "server-side unreadClientC05: total and first page",
+      "ok": true,
+      "detail": "total 2 (expected 2)"
+    },
+    {
+      "id": "UX18-5",
+      "label": "filtering only the first page shows 3 unread / 0 C05 / 0 change requests (server: 40 / 18 / 12)",
+      "ok": true,
+      "detail": "{\"unread\":3,\"clientC05\":0,\"typeChangesRequested\":0}"
+    }
+  ]
+}
