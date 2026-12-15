@@ -4,13 +4,7 @@ import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
 
 import * as argon2 from 'argon2';
-import {
-  createCipheriv,
-  createDecipheriv,
-  createHash,
-  randomBytes,
-  randomUUID,
-} from 'crypto';
+import { createHash, randomUUID } from 'crypto';
 import type { SignOptions } from 'jsonwebtoken';
 import { DataSource, IsNull, Repository } from 'typeorm';
 
@@ -32,7 +26,11 @@ type AuthResult = {
   user: AuthUserResponse;
   accessToken: string;
   refreshToken: string;
+  /** When the refresh token expires; the cookie must not outlive it. */
+  refreshTokenExpiresAt: Date;
 };
+
+type IssuedTokens = Omit<AuthResult, 'user'>;
 
 type TokenUser = {
   id: string;
@@ -40,13 +38,6 @@ type TokenUser = {
   fullName: string;
   platformRole: PlatformRole;
 };
-
-/**
- * How long after a rotation the replaced refresh token is still accepted —
- * long enough for two tabs that refreshed at the same moment, far too short
- * to be useful to somebody who stole an old token.
- */
-const ROTATION_GRACE_MS = 30_000;
 
 const sha256 = (value: string) =>
   createHash('sha256').update(value).digest('hex');
@@ -132,19 +123,39 @@ export class AuthService {
     return this.rotate(payload.sid, refreshToken, user);
   }
 
-  /** Ends this device's session only; the person stays signed in elsewhere. */
-  async logout(userId: string, refreshToken?: string): Promise<void> {
-    const sid = refreshToken ? this.sessionIdOf(refreshToken) : null;
+  /**
+   * Ends this device's session only; the person stays signed in elsewhere.
+   *
+   * Needs no valid access token: the refresh cookie alone identifies the
+   * session, so a browser whose access token already expired can still sign
+   * out. An access token, if sent, identifies its session too. Unknown,
+   * forged or already-ended tokens change nothing, and the answer is the same
+   * either way.
+   */
+  async logout(tokens: {
+    refreshToken?: string;
+    accessToken?: string;
+  }): Promise<void> {
+    const refresh = tokens.refreshToken
+      ? this.verifyQuietly(tokens.refreshToken, this.refreshSecret())
+      : null;
+    const access = tokens.accessToken
+      ? this.verifyQuietly(tokens.accessToken, this.accessSecret())
+      : null;
 
-    if (sid) {
-      await this.sessionsRepository.update(
-        { id: sid, userId, revokedAt: IsNull() },
-        { revokedAt: new Date(), revokedReason: 'LOGOUT', graceToken: null },
-      );
+    for (const payload of [refresh, access]) {
+      if (payload?.sid) {
+        await this.sessionsRepository.update(
+          { id: payload.sid, userId: payload.sub, revokedAt: IsNull() },
+          { revokedAt: new Date(), revokedReason: 'LOGOUT', graceToken: null },
+        );
+      }
     }
 
-    // Clears the pre-session token too, if this device still had one.
-    await this.usersService.clearRefreshTokenHash(userId);
+    // A refresh token from before sessions existed lives on the user row.
+    if (refresh && !refresh.sid) {
+      await this.usersService.clearRefreshTokenHash(refresh.sub);
+    }
   }
 
   // --------------------------------------------------------------- sessions
@@ -157,7 +168,7 @@ export class AuthService {
       id: sessionId,
       userId: user.id,
       tokenHash: sha256(tokens.refreshToken),
-      expiresAt: this.expiryOf(tokens.refreshToken),
+      expiresAt: tokens.refreshTokenExpiresAt,
       lastUsedAt: new Date(),
     });
 
@@ -165,10 +176,15 @@ export class AuthService {
   }
 
   /**
-   * The current token rotates. The token it replaced is accepted for the
-   * grace window and answered with the same new token, so racing tabs end up
-   * holding one valid token. Any other old token means it was copied: the
-   * session ends.
+   * Only the session's current token is accepted, and using it replaces it.
+   * Any earlier token of the session coming back — however soon after the
+   * rotation — means it was copied, so the whole session ends: the copy and
+   * the token it was exchanged for both stop working (refresh token reuse
+   * detection, RFC 9700 §4.14.2). Nothing is ever issued for an old token.
+   *
+   * Two tabs refreshing with the same cookie at the same moment therefore end
+   * their session; the frontend must refresh one request at a time per
+   * browser.
    */
   private async rotate(
     sessionId: string,
@@ -201,35 +217,15 @@ export class AuthService {
         session.previousTokenHash = session.tokenHash;
         session.tokenHash = sha256(tokens.refreshToken);
         session.rotatedAt = now;
-        session.graceToken = this.seal(tokens.refreshToken);
-        session.expiresAt = this.expiryOf(tokens.refreshToken);
+        session.graceToken = null;
+        session.expiresAt = tokens.refreshTokenExpiresAt;
         session.lastUsedAt = now;
         await repository.save(session);
 
         return { kind: 'issued' as const, tokens };
       }
 
-      const inGrace =
-        session.previousTokenHash === presented &&
-        session.rotatedAt !== null &&
-        now.getTime() - session.rotatedAt.getTime() <= ROTATION_GRACE_MS &&
-        session.graceToken !== null;
-
-      if (inGrace) {
-        const current = this.open(session.graceToken as string);
-
-        if (current) {
-          return {
-            kind: 'issued' as const,
-            tokens: {
-              accessToken: await this.signAccessToken(user),
-              refreshToken: current,
-            },
-          };
-        }
-      }
-
-      // An old token came back after it was replaced: it was copied.
+      // A genuine token of this session that is no longer its current one.
       session.revokedAt = now;
       session.revokedReason = 'REUSE_DETECTED';
       session.graceToken = null;
@@ -272,31 +268,39 @@ export class AuthService {
   private async generateTokens(
     user: TokenUser,
     sessionId: string,
-  ): Promise<{ accessToken: string; refreshToken: string }> {
+  ): Promise<IssuedTokens> {
     const refreshExpiresIn = this.configService.getOrThrow<string>(
       'auth.jwtRefreshExpiresIn',
     ) as SignOptions['expiresIn'];
 
     const [accessToken, refreshToken] = await Promise.all([
-      this.signAccessToken(user),
+      this.signAccessToken(user, sessionId),
       this.jwtService.signAsync(
         { ...this.claimsOf(user), sid: sessionId, jti: randomUUID() },
         { secret: this.refreshSecret(), expiresIn: refreshExpiresIn },
       ),
     ]);
 
-    return { accessToken, refreshToken };
+    return {
+      accessToken,
+      refreshToken,
+      refreshTokenExpiresAt: this.expiryOf(refreshToken),
+    };
   }
 
-  private signAccessToken(user: TokenUser): Promise<string> {
+  /**
+   * The access token names its session, so signing out (or the session
+   * ending any other way) stops it at once instead of when it expires.
+   */
+  private signAccessToken(user: TokenUser, sessionId: string): Promise<string> {
     const accessExpiresIn = this.configService.getOrThrow<string>(
       'auth.jwtAccessExpiresIn',
     ) as SignOptions['expiresIn'];
 
-    return this.jwtService.signAsync(this.claimsOf(user), {
-      secret: this.configService.getOrThrow<string>('auth.jwtAccessSecret'),
-      expiresIn: accessExpiresIn,
-    });
+    return this.jwtService.signAsync(
+      { ...this.claimsOf(user), sid: sessionId },
+      { secret: this.accessSecret(), expiresIn: accessExpiresIn },
+    );
   }
 
   private claimsOf(user: TokenUser): JwtPayload {
@@ -313,14 +317,10 @@ export class AuthService {
     return new Date((decoded?.exp ?? 0) * 1000);
   }
 
-  /** The session id inside a refresh token, if it is ours and well formed. */
-  private sessionIdOf(token: string): string | null {
+  /** The claims of a token signed with `secret`, or null if it is not one. */
+  private verifyQuietly(token: string, secret: string): JwtPayload | null {
     try {
-      const payload = this.jwtService.verify<JwtPayload>(token, {
-        secret: this.refreshSecret(),
-      });
-
-      return payload.sid ?? null;
+      return this.jwtService.verify<JwtPayload>(token, { secret });
     } catch {
       return null;
     }
@@ -330,38 +330,8 @@ export class AuthService {
     return this.configService.getOrThrow<string>('auth.jwtRefreshSecret');
   }
 
-  // ------------------------------------------------- grace token encryption
-
-  private graceKey(): Buffer {
-    return createHash('sha256')
-      .update(`${this.refreshSecret()}:session-grace`)
-      .digest();
-  }
-
-  private seal(token: string): string {
-    const iv = randomBytes(12);
-    const cipher = createCipheriv('aes-256-gcm', this.graceKey(), iv);
-    const body = Buffer.concat([cipher.update(token, 'utf8'), cipher.final()]);
-
-    return [iv, cipher.getAuthTag(), body]
-      .map((part) => part.toString('base64'))
-      .join('.');
-  }
-
-  private open(sealed: string): string | null {
-    try {
-      const [iv, tag, body] = sealed
-        .split('.')
-        .map((part) => Buffer.from(part, 'base64'));
-      const decipher = createDecipheriv('aes-256-gcm', this.graceKey(), iv);
-      decipher.setAuthTag(tag);
-
-      return Buffer.concat([decipher.update(body), decipher.final()]).toString(
-        'utf8',
-      );
-    } catch {
-      return null;
-    }
+  private accessSecret(): string {
+    return this.configService.getOrThrow<string>('auth.jwtAccessSecret');
   }
 
   private toAuthUser(user: TokenUser): AuthUserResponse {

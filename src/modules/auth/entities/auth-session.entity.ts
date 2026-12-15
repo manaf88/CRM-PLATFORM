@@ -15,10 +15,9 @@ import { User } from '../../users/entities/user.entity';
  * in on a phone no longer ends the laptop's session, and one bad token ends
  * only the session it belongs to.
  *
- * Refresh tokens rotate on every use. Two tabs of the same browser refreshing
- * at the same moment both send the old token: the first rotates it, the
- * second — arriving within the grace window — gets the same new token back
- * instead of being treated as a thief.
+ * Refresh tokens rotate on every use, and only the current one is accepted:
+ * an earlier token coming back ends the session (reuse detection). Access
+ * tokens carry the session id too, so an ended session stops them at once.
  */
 @Entity('auth_sessions')
 @Index('IDX_auth_sessions_user', ['userId'])
@@ -51,8 +50,9 @@ export class AuthSession {
   rotatedAt!: Date | null;
 
   /**
-   * The current token, encrypted, kept only so a request that raced the last
-   * rotation can be handed the same token. Useless after the grace window.
+   * No longer written (always null). It held the current token for a grace
+   * window that let a replaced token be exchanged again; that window is gone.
+   * Kept so the schema matches deployed databases without a migration.
    */
   @Column({ name: 'grace_token', type: 'text', nullable: true })
   graceToken!: string | null;
